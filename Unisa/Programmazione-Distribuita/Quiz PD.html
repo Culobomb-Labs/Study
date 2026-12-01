@@ -2773,9 +2773,11 @@ function esAsk() {
     <div class="extext">${x.testo}</div>
     <div class="gseg" role="group" aria-label="Guida"><button type="button" data-g="1">Con la guida</button><button type="button" data-g="0">Senza guida</button></div>
     <div id="passi"></div>
-    <div class="answerbox"><label class="label" for="response">La tua risposta</label>
-      <textarea id="response" placeholder="Scrivi qui il codice o la risposta (puoi anche scriverlo su carta)…"></textarea></div>
-    <div class="photo" id="photo"></div>
+    <div id="mine">
+      <div class="answerbox"><label class="label" for="response">La tua risposta</label>
+        <textarea id="response" placeholder="Scrivi qui il codice o la risposta (puoi anche scriverlo su carta)…"></textarea></div>
+      <div class="photo" id="photo"></div>
+    </div>
     <div id="after"></div>`;
   app.querySelector("#quit").onclick = e => { e.preventDefault(); backToList(); };
   const box = app.querySelector("#response");
@@ -2784,8 +2786,10 @@ function esAsk() {
   photoBox(a);
   // con la guida i passi sono aperti; senza guida restano chiusi e si aprono solo se servono (scelta ricordata).
   // Se l'esercizio ha la guida con il codice (x.guida) si mostra quella, altrimenti i passi a parole (x.passi).
+  // La casella della risposta e la foto ci sono solo senza guida: con la guida si segue e si copia il codice.
   const passi = () => {
     const on = load().guida !== false;
+    app.querySelector("#mine").hidden = on;
     app.querySelectorAll(".gseg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.g === "1") === on)));
     const body = x.guida ? guidaHtml(x.guida) : `<div class="passi">${x.passi}</div>`;
     const box = app.querySelector("#passi");
@@ -2806,9 +2810,9 @@ function esAsk() {
     a.open = true;
     const chips = VOTI.map(v => `<button class="vt ${v.k}${a.voto === v.k ? " on" : ""}" type="button" data-v="${v.k}" aria-pressed="${a.voto === v.k}">${v.t}</button>`).join("");
     after.innerHTML = `
-      ${a.photo ? `<p class="label" style="margin-top:18px">Confronta la tua foto con la soluzione</p>` : ""}
+      ${a.photo && load().guida === false ? `<p class="label" style="margin-top:18px">Confronta la tua foto con la soluzione</p>` : ""}
       <div class="fb sol"><b>Soluzione</b>${x.sol}${x.uscita ? `<h4>Cosa deve uscire</h4><pre>${esc(x.uscita)}</pre>` : ""}<p class="crit"><b>Cosa deve esserci</b>: ${esc(x.criteri)}.</p></div>
-      <p class="label" style="margin-top:18px">Com’è andata la tua risposta?</p>
+      <p class="label" style="margin-top:18px">${load().guida === false ? "Com’è andata la tua risposta?" : "Com’è andato l’esercizio?"}</p>
       <div class="vts" role="group" aria-label="Valutazione">${chips}</div>
       <div class="next">
         <button class="btn" type="button" id="list">Tutti gli esercizi</button>
