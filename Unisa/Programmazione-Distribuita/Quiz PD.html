@@ -200,6 +200,33 @@ button{font:inherit;color:inherit}
 .passi{font-size:15px;margin:0 0 18px}
 .passi ol{margin:0;padding-left:22px}
 .passi li{margin:6px 0}
+/* guida con il codice: un passo alla volta, spiegazione → codice da copiare → cosa fa e cosa controllare */
+.guida{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:12px;counter-reset:gs}
+.gstep{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:14px 16px;font-size:15px;counter-increment:gs}
+.gstep h3{display:flex;align-items:baseline;gap:10px;font-size:16px;font-weight:600;line-height:1.3;margin:0 0 8px}
+.gstep h3::before{content:counter(gs);flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:99px;
+  background:var(--c-soft);color:var(--c);font-family:var(--f-mono);font-size:12.5px;font-weight:500}
+.gstep p{margin:0 0 8px}
+.gstep p:last-child{margin-bottom:0}
+.gstep code{font-family:var(--f-mono);font-size:.9em;background:var(--soft);border-radius:4px;padding:1px 5px}
+.gcode{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
+.gcode-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 4px 4px 12px;background:var(--soft);border-bottom:1px solid var(--line);
+  font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.gcode pre{font-family:var(--f-mono);font-size:13px;line-height:1.5;margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;background:var(--surface)}
+.gcode.out pre{background:var(--soft)}
+.gcopy{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 10px;
+  font-family:var(--f-mono);font-size:12px;cursor:pointer}
+.gcopy:hover{border-color:var(--c);color:var(--c)}
+.gcopy:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.gcopy.ok{border-color:var(--ok);color:var(--ok)}
+.gstep .dopo{border-left:3px solid var(--c);padding-left:10px;color:var(--ink)}
+.gnb{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;background:var(--soft)}
+.gnb-h{display:block;font-family:var(--f-mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 6px}
+.gnb ol{margin:0;padding-left:20px}
+.gnb li{margin:4px 0}
+.gnb b{font-weight:600}
+.gmac{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.gnb kbd,.gstep kbd,.gmac kbd{font-family:var(--f-mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
 body.running .lede{display:none}
 @media (hover:none),(max-width:640px){.hint{display:none}}
 @media (max-width:560px){.sim{grid-template-columns:1fr}.sim .btn{grid-row:auto;grid-column:1;justify-self:start;margin-top:8px}.byc li{grid-template-columns:minmax(0,1fr) 70px 46px}}
@@ -1166,7 +1193,9 @@ const TRACCE = [
 /* Esercizi dei capitoli (c = id del capitolo), tutti guidati: consegna, passi, soluzione e cosa deve esserci.
    Due sono sul modello degli esercizi della prof (Hello World e Biblioteca, cap. 30 del quaderno, con anche quello che
    deve uscire); gli altri sul modello delle parti delle tracce, più thread e socket. "Senza guida" nasconde i passi
-   (load().guida === false). teoria: true = domanda di teoria (in "solo pratica" la Sessione la salta).
+   (load().guida === false). Gli esercizi di codice hanno anche guida: i passi con i clic in NetBeans e il codice da
+   copiare (vedi guidaHtml); quelli di teoria
+   costruiscono la risposta un pezzo alla volta. passi resta come riserva. Il codice delle guide usa jakarta.* (GlassFish 7 e 8). teoria: true = domanda di teoria (in "solo pratica" la Sessione la salta).
    Gli esercizi d'esame veri, non guidati, sono le tracce della simulazione dello scritto. min = minuti indicativi. Ci si valuta come nella simulazione dello scritto: giusto, parzialmente giusto, sbagliato;
    l'ultimo voto resta in load().esercizi[id]. Si apre anche da fuori con Quiz%20PD.html#es-<id> (es. dalla Sessione).
    Il codice è stato compilato (con le API Java EE finte) e quello di thread e socket anche eseguito. */
@@ -1180,7 +1209,89 @@ const ESERCIZI = [
     "passi": "<ol><li>In NetBeans crea un progetto <b>EJB Module</b> chiamato <code>ConvertitoreEJB</code> sul server GlassFish. Il nome del progetto deve essere diverso da quello del bean.</li><li>Crea un <b>Session Bean</b> stateless <code>Convertitore</code> nel package <code>conv</code>, con interfaccia <b>remota</b> <code>ConvertitoreRemote</code>.</li><li>Crea <code>beans.xml</code> e metti <code>bean-discovery-mode=\"all\"</code>.</li><li>Crea un progetto Java normale <code>ConvertitoreClient</code>: aggiungi la libreria con <code>gf-client.jar</code> e il jar del progetto EJB (per l’interfaccia remota).</li><li>Fai il deploy di <code>ConvertitoreEJB</code>, poi esegui il client.</li><li>Su GlassFish 8 i package sono <code>jakarta.*</code> al posto di <code>javax.*</code>: il resto è uguale.</li></ol>",
     "sol": "<h4>Interfaccia remota</h4><pre>package conv;\n\nimport javax.ejb.Remote;\n\n@Remote\npublic interface ConvertitoreRemote {\n  double euroInDollari(double euro);\n}</pre><h4>Il bean</h4><pre>package conv;\n\nimport javax.ejb.Stateless;\n\n@Stateless\npublic class Convertitore implements ConvertitoreRemote {\n\n  private static final double CAMBIO = 1.08;\n\n  public double euroInDollari(double euro) {\n    return euro * CAMBIO;\n  }\n}</pre><h4>Il client</h4><pre>package convclient;\n\nimport conv.ConvertitoreRemote;\nimport java.util.Scanner;\nimport javax.naming.Context;\nimport javax.naming.InitialContext;\nimport javax.naming.NamingException;\n\npublic class ConvertitoreClient {\n\n  public static void main(String[] args) throws NamingException {\n    Context ctx = new InitialContext();\n    ConvertitoreRemote conv = (ConvertitoreRemote) ctx.lookup(\n        &quot;java:global/ConvertitoreEJB/Convertitore!conv.ConvertitoreRemote&quot;);\n\n    Scanner in = new Scanner(System.in);\n    System.out.print(&quot;Euro: &quot;);\n    double euro = in.nextDouble();\n    System.out.println(euro + &quot; euro = &quot; + conv.euroInDollari(euro) + &quot; dollari&quot;);\n  }\n}</pre>",
     "uscita": "Euro: 100\n100.0 euro = 108.0 dollari",
-    "criteri": "interfaccia con @Remote; bean con @Stateless che la implementa; nel client InitialContext e lookup con il nome globale java:global/<modulo>/<bean>!<interfaccia> e cast all’interfaccia remota; deploy prima di eseguire il client"
+    "criteri": "interfaccia con @Remote; bean con @Stateless che la implementa; nel client InitialContext e lookup con il nome globale java:global/<modulo>/<bean>!<interfaccia> e cast all’interfaccia remota; deploy prima di eseguire il client",
+    "guida": [
+      {
+        "t": "Crea il progetto EJB",
+        "p": "<p>Due progetti, come in Hello World: il <b>modulo EJB</b>, che gira dentro GlassFish, e il <b>client</b>, un programma Java normale che lo chiama da fuori. Si parte dal modulo EJB.</p><p>Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8. Nelle slide e all’esame trovi <code>javax.*</code>: è la stessa cosa, cambia solo il nome del package.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → <b>Java with Ant</b> → <b>Java Enterprise</b> → <b>EJB Module</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>ConvertitoreEJB</code> → <b>Next</b>.",
+          "<b>Server</b>: GlassFish (quello che usi a lezione), <b>Java EE Version</b>: la più recente (Jakarta EE 10) → <b>Finish</b>."
+        ],
+        "dopo": "<p>Il nome del progetto (<code>ConvertitoreEJB</code>) deve essere diverso da quello del bean (<code>Convertitore</code>): finisce nel nome JNDI che il client cercherà, <code>java:global/ConvertitoreEJB/…</code>.</p>"
+      },
+      {
+        "t": "L’interfaccia remota",
+        "p": "<p>È il “contratto”: il client conosce solo questa interfaccia, non la classe del bean.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>ConvertitoreEJB</code> → <b>New → Java Interface…</b> (se non c’è: <b>New → Other… → Java → Java Interface</b>).",
+          "<b>Interface Name</b>: <code>ConvertitoreRemote</code>, <b>Package</b>: <code>conv</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "ConvertitoreEJB · conv/ConvertitoreRemote.java",
+        "code": "package conv;\n\nimport jakarta.ejb.Remote;\n\n@Remote\npublic interface ConvertitoreRemote {\n  double euroInDollari(double euro);\n}",
+        "dopo": "<p><code>@Remote</code> dice che i metodi si possono chiamare da un’altra JVM, cioè dal client: i parametri e il risultato viaggiano in rete.</p>"
+      },
+      {
+        "t": "Il bean stateless",
+        "p": "<p>La classe che fa davvero il calcolo e implementa l’interfaccia.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>ConvertitoreEJB</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Convertitore</code>, <b>Package</b>: <code>conv</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "ConvertitoreEJB · conv/Convertitore.java",
+        "code": "package conv;\n\nimport jakarta.ejb.Stateless;\n\n@Stateless\npublic class Convertitore implements ConvertitoreRemote {\n\n  private static final double CAMBIO = 1.08;\n\n  @Override\n  public double euroInDollari(double euro) {\n    return euro * CAMBIO;\n  }\n}",
+        "dopo": "<p><code>@Stateless</code>: il bean non ricorda niente tra una chiamata e l’altra, quindi il container tiene un pool di istanze e ne usa una qualsiasi per ogni chiamata. Non lo crei mai con <code>new</code>: lo crea e lo gestisce GlassFish.</p>"
+      },
+      {
+        "t": "Il file beans.xml",
+        "p": "<p>Come nella procedura della prof: con <code>bean-discovery-mode=\"all\"</code> tutte le classi del modulo diventano bean CDI.</p>",
+        "nb": [
+          "Tasto destro sul progetto <code>ConvertitoreEJB</code> → <b>New → Other…</b> → <b>Contexts and Dependency Injection</b> → <b>beans.xml (CDI Configuration File)</b> → <b>Next</b> → <b>Finish</b>.",
+          "Il file finisce in <b>Configuration Files</b>. Aprilo, cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "ConvertitoreEJB · Configuration Files/beans.xml",
+        "code": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<beans xmlns=\"https://jakarta.ee/xml/ns/jakartaee\"\n       xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n       xsi:schemaLocation=\"https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/beans_4_0.xsd\"\n       version=\"4.0\" bean-discovery-mode=\"all\">\n</beans>"
+      },
+      {
+        "t": "Deploy del modulo EJB",
+        "p": "<p>Il bean deve essere su GlassFish <b>prima</b> che il client lo cerchi.</p>",
+        "nb": [
+          "Tasto destro sul progetto <code>ConvertitoreEJB</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>ConvertitoreEJB</code>."
+        ],
+        "dopo": "<p>Nella scheda GlassFish dell’Output compare anche il nome JNDI del bean, del tipo <code>java:global/ConvertitoreEJB/Convertitore!conv.ConvertitoreRemote</code>: è proprio quello da usare nel client.</p>"
+      },
+      {
+        "t": "Il progetto client",
+        "p": "<p>Un progetto Java normale, che vede l’interfaccia remota grazie al jar del progetto EJB.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>ConvertitoreClient</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel progetto client, tasto destro su <b>Libraries</b> → <b>Add JAR/Folder…</b> e scegli <code>gf-client.jar</code>, nella cartella di GlassFish sotto <code>glassfish/lib</code>. Per esempio <code>~/glassfish7/glassfish/lib/gf-client.jar</code> sul Mac, <code>C:\\glassfish7\\glassfish\\lib\\gf-client.jar</code> su Windows.",
+          "Di nuovo tasto destro su <b>Libraries</b> → <b>Add Project…</b> → scegli il progetto <code>ConvertitoreEJB</code> → <b>Add Project JAR Files</b>. Così il client vede le classi del server (l’interfaccia remota e le entità).",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>ConvertitoreClient</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>ConvertitoreClient</code>, <b>Package</b>: <code>convclient</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "ConvertitoreClient · convclient/ConvertitoreClient.java",
+        "code": "package convclient;\n\nimport conv.ConvertitoreRemote;\nimport java.util.Scanner;\nimport javax.naming.Context;\nimport javax.naming.InitialContext;\nimport javax.naming.NamingException;\n\npublic class ConvertitoreClient {\n\n  public static void main(String[] args) throws NamingException {\n    // cerca il bean su GlassFish con il suo nome JNDI globale\n    Context ctx = new InitialContext();\n    ConvertitoreRemote conv = (ConvertitoreRemote) ctx.lookup(\n        \"java:global/ConvertitoreEJB/Convertitore!conv.ConvertitoreRemote\");\n\n    Scanner in = new Scanner(System.in);\n    System.out.print(\"Euro: \");\n    double euro = in.nextDouble();\n    System.out.println(euro + \" euro = \" + conv.euroInDollari(euro) + \" dollari\");\n  }\n}",
+        "dopo": "<p>Il nome è <code>java:global/&lt;modulo&gt;/&lt;bean&gt;!&lt;interfaccia con il package&gt;</code>. Il <code>lookup</code> restituisce un <b>proxy</b>: sembra un oggetto normale, ma ogni chiamata viaggia fino a GlassFish. <code>javax.naming</code> resta <code>javax</code> anche su GlassFish 7 e 8: JNDI fa parte di Java standard.</p>"
+      },
+      {
+        "t": "Esegui il client",
+        "nb": [
+          "Tasto destro su <code>ConvertitoreClient.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso.",
+          "Quando compare <code>Euro:</code> clicca nel pannello Output, scrivi <code>100</code> e premi <kbd>Invio</kbd>."
+        ],
+        "out": true,
+        "code": "Euro: 100\n100.0 euro = 108.0 dollari",
+        "dopo": "<p>Se esce <code>NameNotFoundException</code>, il nome nel <code>lookup</code> non corrisponde: confrontalo con quello scritto nell’Output di GlassFish al deploy, e controlla che il deploy sia andato.</p>"
+      }
+    ]
   },
   {
     "id": "g-videoteca",
@@ -1191,7 +1302,132 @@ const ESERCIZI = [
     "passi": "<ol><li>Avvia Java DB: <i>Services → Databases → Java DB → Start Server</i>. Va fatto prima del deploy.</li><li>Crea il progetto <b>EJB Module</b> <code>Videoteca</code> e, nel package <code>ejb</code>: l’entità <code>Film</code>, l’interfaccia <code>FilmEJBRemote</code>, il bean <code>FilmEJB</code>, <code>DatabaseProducer</code> e <code>DatabasePopulator</code>.</li><li>Crea <code>persistence.xml</code> (persistence unit <code>EsamePU</code>, JTA) e <code>beans.xml</code> in modalità <code>all</code>.</li><li>Controlla che il nome della data source sia <b>lo stesso</b> in <code>@DataSourceDefinition</code> e in <code>persistence.xml</code> (<code>java:global/jdbc/EsameDS</code>), e che le tabelle vengano create (<code>drop-and-create</code>).</li><li>Crea il client <code>VideotecaClient</code> con <code>gf-client.jar</code>, le API di EJB e JPA e il jar di <code>Videoteca</code>. Copia nel client l’entità <code>Film</code> e l’interfaccia remota nello stesso package <code>ejb</code>.</li><li>Deploy di <code>Videoteca</code>, poi esegui il client.</li><li>Su GlassFish 8, se il deploy dice che l’<code>EntityManager</code> è ambiguo, inietta con <code>@PersistenceContext(unitName = \"EsamePU\")</code> al posto di <code>@Inject</code> (come per Biblioteca).</li></ol>",
     "sol": "<h4>Entità Film</h4><pre>@Entity\n@NamedQueries({\n  @NamedQuery(name = Film.FIND_ALL, query = &quot;SELECT f FROM Film f&quot;),\n  @NamedQuery(name = Film.FIND_BY_REGISTA,\n              query = &quot;SELECT f FROM Film f WHERE f.regista = :regista&quot;)\n})\npublic class Film implements Serializable {\n\n  public static final String FIND_ALL = &quot;Film.findAll&quot;;\n  public static final String FIND_BY_REGISTA = &quot;Film.findByRegista&quot;;\n\n  @Id @GeneratedValue\n  private Long id;\n  private String titolo;\n  private String regista;\n  private Integer anno;\n  private Integer durata;\n\n  public Film() { }\n\n  public Film(String titolo, String regista, Integer anno, Integer durata) {\n    this.titolo = titolo;\n    this.regista = regista;\n    this.anno = anno;\n    this.durata = durata;\n  }\n\n  // getter e setter di tutti i campi\n  @Override\n  public String toString() {\n    return id + &quot; - &quot; + titolo + &quot; di &quot; + regista + &quot; (&quot; + anno + &quot;), &quot; + durata + &quot; min&quot;;\n  }\n}</pre><h4>Interfaccia remota</h4><pre>@Remote\npublic interface FilmEJBRemote {\n  List&lt;Film&gt; findFilm();\n  List&lt;Film&gt; findByRegista(String regista);\n  Film createFilm(Film film);\n  Film updateFilm(Film film);\n  void deleteFilm(Film film);\n}</pre><h4>EJB stateless</h4><pre>@Stateless\n@LocalBean\npublic class FilmEJB implements FilmEJBRemote {\n\n  @Inject\n  private EntityManager em;\n\n  public List&lt;Film&gt; findFilm() {\n    return em.createNamedQuery(Film.FIND_ALL, Film.class).getResultList();\n  }\n\n  public List&lt;Film&gt; findByRegista(String regista) {\n    return em.createNamedQuery(Film.FIND_BY_REGISTA, Film.class)\n             .setParameter(&quot;regista&quot;, regista)\n             .getResultList();\n  }\n\n  public Film createFilm(Film film) {\n    em.persist(film);\n    return film;\n  }\n\n  public Film updateFilm(Film film) {\n    return em.merge(film);          // il film arriva detached dal client\n  }\n\n  public void deleteFilm(Film film) {\n    em.remove(em.merge(film));      // remove solo su entità managed\n  }\n}</pre><h4>Producer e singleton all’avvio</h4><pre>public class DatabaseProducer {\n\n  @Produces\n  @PersistenceContext(unitName = &quot;EsamePU&quot;)\n  private EntityManager em;\n}\n\n@Singleton\n@Startup\n@DataSourceDefinition(\n    className = &quot;org.apache.derby.jdbc.EmbeddedDataSource&quot;,\n    name = &quot;java:global/jdbc/EsameDS&quot;,\n    user = &quot;app&quot;,\n    password = &quot;app&quot;,\n    databaseName = &quot;EsameDB&quot;,\n    properties = {&quot;connectionAttributes=;create=true&quot;})\npublic class DatabasePopulator {\n\n  @Inject\n  private FilmEJB filmEJB;\n  private Film f1, f2;\n\n  @PostConstruct\n  private void populateDB() {\n    f1 = filmEJB.createFilm(new Film(&quot;Nuovo Cinema Paradiso&quot;, &quot;Tornatore&quot;, 1988, 155));\n    f2 = filmEJB.createFilm(new Film(&quot;La vita è bella&quot;, &quot;Benigni&quot;, 1997, 116));\n  }\n\n  @PreDestroy\n  private void clearDB() {\n    filmEJB.deleteFilm(f1);\n    filmEJB.deleteFilm(f2);\n  }\n}</pre><h4>persistence.xml</h4><pre>&lt;persistence-unit name=&quot;EsamePU&quot; transaction-type=&quot;JTA&quot;&gt;\n  &lt;jta-data-source&gt;java:global/jdbc/EsameDS&lt;/jta-data-source&gt;\n  &lt;properties&gt;\n    &lt;property name=&quot;javax.persistence.schema-generation.database.action&quot;\n              value=&quot;drop-and-create&quot;/&gt;\n  &lt;/properties&gt;\n&lt;/persistence-unit&gt;</pre><h4>Il client</h4><pre>public class VideotecaClient {\n\n  public static void main(String[] args) throws NamingException {\n    Context ctx = new InitialContext();\n    FilmEJBRemote ejb = (FilmEJBRemote) ctx.lookup(\n        &quot;java:global/Videoteca/FilmEJB!ejb.FilmEJBRemote&quot;);\n\n    for (Film f : ejb.findFilm())\n      System.out.println(&quot;--- &quot; + f);\n\n    Film film = ejb.createFilm(new Film(&quot;Il postino&quot;, &quot;Radford&quot;, 1994, 108));\n    System.out.println(&quot;### Creato: &quot; + film);\n\n    film.setDurata(109);\n    film = ejb.updateFilm(film);\n    System.out.println(&quot;### Aggiornato: &quot; + film);\n\n    ejb.deleteFilm(film);\n    System.out.println(&quot;### Cancellato&quot;);\n  }\n}</pre>",
     "uscita": "--- 1 - Nuovo Cinema Paradiso di Tornatore (1988), 155 min\n--- 2 - La vita è bella di Benigni (1997), 116 min\n### Creato: 3 - Il postino di Radford (1994), 108 min\n### Aggiornato: 3 - Il postino di Radford (1994), 109 min\n### Cancellato",
-    "criteri": "entità Serializable con @Id @GeneratedValue e le named query in costanti; interfaccia @Remote; bean @Stateless con EntityManager iniettato tramite il producer; merge prima di remove; singleton @Startup con @DataSourceDefinition e @PostConstruct; stesso nome della data source in persistence.xml; client con lookup JNDI"
+    "criteri": "entità Serializable con @Id @GeneratedValue e le named query in costanti; interfaccia @Remote; bean @Stateless con EntityManager iniettato tramite il producer; merge prima di remove; singleton @Startup con @DataSourceDefinition e @PostConstruct; stesso nome della data source in persistence.xml; client con lookup JNDI",
+    "guida": [
+      {
+        "t": "Avvia Java DB e crea il progetto EJB",
+        "p": "<p>Come in Biblioteca: un modulo EJB con l’entità, il bean con le operazioni CRUD e un singleton che riempie il database all’avvio, più un client. Per prima cosa il database.</p><p>Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8. Nelle slide e all’esame trovi <code>javax.*</code>: è la stessa cosa, cambia solo il nome del package.</p>",
+        "nb": [
+          "Pannello <b>Services</b> (accanto a Projects; se non c’è: <b>Window → Services</b>) → <b>Databases</b> → tasto destro su <b>Java DB</b> → <b>Start Server</b>.",
+          "<b>File → New Project…</b> → <b>Java with Ant</b> → <b>Java Enterprise</b> → <b>EJB Module</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>Videoteca</code> → <b>Next</b>.",
+          "<b>Server</b>: GlassFish (quello che usi a lezione), <b>Java EE Version</b>: la più recente (Jakarta EE 10) → <b>Finish</b>."
+        ],
+        "dopo": "<p>Java DB va avviato <b>prima</b> del deploy; se riavvii il computer va riavviato.</p>"
+      },
+      {
+        "t": "L’entità Film",
+        "p": "<p>Ogni oggetto <code>Film</code> diventa una riga della tabella <code>FILM</code>. Le named query sono le ricerche già pronte, con il nome in una costante.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Videoteca</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Film</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Videoteca · ejb/Film.java",
+        "code": "package ejb;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.NamedQueries;\nimport jakarta.persistence.NamedQuery;\nimport java.io.Serializable;\n\n@Entity\n@NamedQueries({\n  @NamedQuery(name = Film.FIND_ALL, query = \"SELECT f FROM Film f\"),\n  @NamedQuery(name = Film.FIND_BY_REGISTA,\n              query = \"SELECT f FROM Film f WHERE f.regista = :regista\")\n})\npublic class Film implements Serializable {\n\n  public static final String FIND_ALL = \"Film.findAll\";\n  public static final String FIND_BY_REGISTA = \"Film.findByRegista\";\n\n  @Id @GeneratedValue\n  private Long id;\n  private String titolo;\n  private String regista;\n  private Integer anno;\n  private Integer durata;\n\n  public Film() { }                       // obbligatorio per JPA\n\n  public Film(String titolo, String regista, Integer anno, Integer durata) {\n    this.titolo = titolo;\n    this.regista = regista;\n    this.anno = anno;\n    this.durata = durata;\n  }\n\n  public Long getId() { return id; }\n  public String getTitolo() { return titolo; }\n  public void setTitolo(String titolo) { this.titolo = titolo; }\n  public String getRegista() { return regista; }\n  public void setRegista(String regista) { this.regista = regista; }\n  public Integer getAnno() { return anno; }\n  public void setAnno(Integer anno) { this.anno = anno; }\n  public Integer getDurata() { return durata; }\n  public void setDurata(Integer durata) { this.durata = durata; }\n\n  @Override\n  public String toString() {\n    return id + \" - \" + titolo + \" di \" + regista + \" (\" + anno + \"), \" + durata + \" min\";\n  }\n}",
+        "dopo": "<p><code>@Id @GeneratedValue</code>: la chiave la sceglie il database. <code>Serializable</code> perché i film viaggiano verso il client. All’esame i getter e i setter puoi anche non scriverli tutti: basta dire che ci sono.</p>"
+      },
+      {
+        "t": "L’interfaccia remota",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Videoteca</code> → <b>New → Java Interface…</b> (se non c’è: <b>New → Other… → Java → Java Interface</b>).",
+          "<b>Interface Name</b>: <code>FilmEJBRemote</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Videoteca · ejb/FilmEJBRemote.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.Remote;\nimport java.util.List;\n\n@Remote\npublic interface FilmEJBRemote {\n  List<Film> findFilm();\n  List<Film> findByRegista(String regista);\n  Film createFilm(Film film);\n  Film updateFilm(Film film);\n  void deleteFilm(Film film);\n}",
+        "dopo": "<p>Sono le operazioni <b>CRUD</b> (create, read, update, delete) più la ricerca per regista: è quello che il client potrà chiedere.</p>"
+      },
+      {
+        "t": "Il bean con le operazioni",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Videoteca</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>FilmEJB</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Videoteca · ejb/FilmEJB.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.LocalBean;\nimport jakarta.ejb.Stateless;\nimport jakarta.inject.Inject;\nimport jakarta.persistence.EntityManager;\nimport java.util.List;\n\n@Stateless\n@LocalBean\npublic class FilmEJB implements FilmEJBRemote {\n\n  @Inject\n  private EntityManager em;\n\n  @Override\n  public List<Film> findFilm() {\n    return em.createNamedQuery(Film.FIND_ALL, Film.class).getResultList();\n  }\n\n  @Override\n  public List<Film> findByRegista(String regista) {\n    return em.createNamedQuery(Film.FIND_BY_REGISTA, Film.class)\n             .setParameter(\"regista\", regista)\n             .getResultList();\n  }\n\n  @Override\n  public Film createFilm(Film film) {\n    em.persist(film);\n    return film;\n  }\n\n  @Override\n  public Film updateFilm(Film film) {\n    return em.merge(film);          // il film arriva detached dal client\n  }\n\n  @Override\n  public void deleteFilm(Film film) {\n    em.remove(em.merge(film));      // remove solo su entità managed\n  }\n}",
+        "dopo": "<p><code>@LocalBean</code> permette di usare il bean anche dentro il server (lo userà il singleton). Ogni metodo è già una transazione, gestita dal container. Il film che arriva dal client è <b>detached</b>: per modificarlo serve <code>merge</code>, e per cancellarlo prima lo si riporta managed con <code>merge</code>.</p>"
+      },
+      {
+        "t": "Il producer dell’EntityManager",
+        "p": "<p>Il bean scrive solo <code>@Inject EntityManager</code>: questa classe dice a CDI da dove prenderlo.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Videoteca</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>DatabaseProducer</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Videoteca · ejb/DatabaseProducer.java",
+        "code": "package ejb;\n\nimport jakarta.enterprise.inject.Produces;\nimport jakarta.persistence.EntityManager;\nimport jakarta.persistence.PersistenceContext;\n\npublic class DatabaseProducer {\n\n  @Produces\n  @PersistenceContext(unitName = \"EsamePU\")\n  private EntityManager em;\n}"
+      },
+      {
+        "t": "Il singleton che riempie il database",
+        "p": "<p>Parte da solo al deploy, definisce la data source e inserisce due film.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Videoteca</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>DatabasePopulator</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Videoteca · ejb/DatabasePopulator.java",
+        "code": "package ejb;\n\nimport jakarta.annotation.PostConstruct;\nimport jakarta.annotation.PreDestroy;\nimport jakarta.annotation.sql.DataSourceDefinition;\nimport jakarta.ejb.Singleton;\nimport jakarta.ejb.Startup;\nimport jakarta.inject.Inject;\n\n@Singleton\n@Startup\n@DataSourceDefinition(\n    className = \"org.apache.derby.jdbc.EmbeddedDataSource\",\n    name = \"java:global/jdbc/EsameDS\",\n    user = \"app\",\n    password = \"app\",\n    databaseName = \"EsameDB\",\n    properties = {\"connectionAttributes=;create=true\"})\npublic class DatabasePopulator {\n\n  @Inject\n  private FilmEJB filmEJB;\n  private Film f1, f2;\n\n  @PostConstruct\n  private void populateDB() {\n    f1 = filmEJB.createFilm(new Film(\"Nuovo Cinema Paradiso\", \"Tornatore\", 1988, 155));\n    f2 = filmEJB.createFilm(new Film(\"La vita è bella\", \"Benigni\", 1997, 116));\n  }\n\n  @PreDestroy\n  private void clearDB() {\n    filmEJB.deleteFilm(f1);\n    filmEJB.deleteFilm(f2);\n  }\n}",
+        "dopo": "<p><code>@Startup</code> lo fa creare al deploy, <code>@PostConstruct</code> viene chiamato subito dopo. <code>@DataSourceDefinition</code> crea la data source <code>java:global/jdbc/EsameDS</code> (con <code>create=true</code> il database nasce se non c’è): lo stesso nome va nel <code>persistence.xml</code>.</p>"
+      },
+      {
+        "t": "Il file persistence.xml",
+        "p": "<p>La persistence unit <code>EsamePU</code> collega le entità alla data source.</p>",
+        "nb": [
+          "Tasto destro sul progetto <code>Videoteca</code> → <b>New → Other…</b> → <b>Persistence</b> → <b>Persistence Unit</b> → <b>Next</b>.",
+          "<b>Persistence Unit Name</b>: <code>EsamePU</code>; in <b>Data Source</b> scrivi <code>java:global/jdbc/EsameDS</code> (se non ti fa scrivere, scegline una qualsiasi: tra poco sostituisci tutto); <b>Table Generation Strategy</b>: <b>Drop and Create</b> → <b>Finish</b>.",
+          "Si apre <code>persistence.xml</code> in <b>Configuration Files</b>: passa alla scheda <b>Source</b> in alto, cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Videoteca · Configuration Files/persistence.xml",
+        "code": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<persistence version=\"3.0\" xmlns=\"https://jakarta.ee/xml/ns/persistence\"\n             xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n             xsi:schemaLocation=\"https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd\">\n  <persistence-unit name=\"EsamePU\" transaction-type=\"JTA\">\n    <jta-data-source>java:global/jdbc/EsameDS</jta-data-source>\n    <class>ejb.Film</class>\n    <properties>\n      <property name=\"jakarta.persistence.schema-generation.database.action\"\n                value=\"drop-and-create\"/>\n    </properties>\n  </persistence-unit>\n</persistence>",
+        "dopo": "<p>Il nome in <code>&lt;jta-data-source&gt;</code> deve essere <b>identico</b> a quello di <code>@DataSourceDefinition</code>. <code>drop-and-create</code> rifà le tabelle a ogni deploy.</p>"
+      },
+      {
+        "t": "Il file beans.xml",
+        "nb": [
+          "Tasto destro sul progetto <code>Videoteca</code> → <b>New → Other…</b> → <b>Contexts and Dependency Injection</b> → <b>beans.xml (CDI Configuration File)</b> → <b>Next</b> → <b>Finish</b>.",
+          "Il file finisce in <b>Configuration Files</b>. Aprilo, cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Videoteca · Configuration Files/beans.xml",
+        "code": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<beans xmlns=\"https://jakarta.ee/xml/ns/jakartaee\"\n       xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n       xsi:schemaLocation=\"https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/beans_4_0.xsd\"\n       version=\"4.0\" bean-discovery-mode=\"all\">\n</beans>",
+        "dopo": "<p>Senza <code>bean-discovery-mode=\"all\"</code> CDI non vedrebbe <code>DatabaseProducer</code> e l’<code>@Inject EntityManager</code> fallirebbe al deploy.</p>"
+      },
+      {
+        "t": "Deploy",
+        "nb": [
+          "Tasto destro sul progetto <code>Videoteca</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>Videoteca</code>."
+        ],
+        "dopo": "<p>Se il deploy dice che l’<code>EntityManager</code> è <b>ambiguo</b> (succede su GlassFish 8), in <code>FilmEJB</code> sostituisci <code>@Inject</code> con <code>@PersistenceContext(unitName = \"EsamePU\")</code> e aggiungi <code>import jakarta.persistence.PersistenceContext;</code>, come per Biblioteca.</p>"
+      },
+      {
+        "t": "Il client",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>VideotecaClient</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel progetto client, tasto destro su <b>Libraries</b> → <b>Add JAR/Folder…</b> e scegli <code>gf-client.jar</code>, nella cartella di GlassFish sotto <code>glassfish/lib</code>. Per esempio <code>~/glassfish7/glassfish/lib/gf-client.jar</code> sul Mac, <code>C:\\glassfish7\\glassfish\\lib\\gf-client.jar</code> su Windows.",
+          "Di nuovo tasto destro su <b>Libraries</b> → <b>Add Project…</b> → scegli il progetto <code>Videoteca</code> → <b>Add Project JAR Files</b>. Così il client vede le classi del server (l’interfaccia remota e le entità).",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>VideotecaClient</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>VideotecaClient</code>, <b>Package</b>: <code>client</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "VideotecaClient · client/VideotecaClient.java",
+        "code": "package client;\n\nimport ejb.Film;\nimport ejb.FilmEJBRemote;\nimport javax.naming.Context;\nimport javax.naming.InitialContext;\nimport javax.naming.NamingException;\n\npublic class VideotecaClient {\n\n  public static void main(String[] args) throws NamingException {\n    Context ctx = new InitialContext();\n    FilmEJBRemote ejb = (FilmEJBRemote) ctx.lookup(\n        \"java:global/Videoteca/FilmEJB!ejb.FilmEJBRemote\");\n\n    for (Film f : ejb.findFilm())\n      System.out.println(\"--- \" + f);\n\n    Film film = ejb.createFilm(new Film(\"Il postino\", \"Radford\", 1994, 108));\n    System.out.println(\"### Creato: \" + film);\n\n    film.setDurata(109);\n    film = ejb.updateFilm(film);      // il risultato è la copia aggiornata\n    System.out.println(\"### Aggiornato: \" + film);\n\n    ejb.deleteFilm(film);\n    System.out.println(\"### Cancellato\");\n  }\n}",
+        "dopo": "<p>Nota <code>film = ejb.updateFilm(film)</code>: il client ha una <b>copia</b> del film; quella aggiornata è quella che torna dal server.</p>"
+      },
+      {
+        "t": "Esegui il client",
+        "nb": [
+          "Tasto destro su <code>VideotecaClient.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "--- 1 - Nuovo Cinema Paradiso di Tornatore (1988), 155 min\n--- 2 - La vita è bella di Benigni (1997), 116 min\n### Creato: 3 - Il postino di Radford (1994), 108 min\n### Aggiornato: 3 - Il postino di Radford (1994), 109 min\n### Cancellato",
+        "dopo": "<p>Gli id possono essere diversi (li sceglie il database): conta l’ordine delle righe. Se il client non trova il bean, controlla che il deploy sia andato e che Java DB sia avviato.</p>"
+      }
+    ]
   },
   {
     "id": "t-conto",
@@ -1201,7 +1437,55 @@ const ESERCIZI = [
     "testo": "<p>Una classe <code>Conto</code> ha un campo <code>saldo</code> e un metodo <code>versa(int x)</code>. Due thread fanno ognuno 10.000 versamenti da 1 euro sullo stesso conto.</p><ol><li>Scrivi il programma con due thread (con <code>Runnable</code>) e <code>join</code>, che alla fine stampa il saldo.</li><li>Spiega perché, senza sincronizzazione, il saldo finale può essere minore di 20.000.</li><li>Correggi il programma in modo che stampi sempre 20.000.</li></ol>",
     "sol": "<h4>Il programma corretto</h4><pre>public class Conto {\n\n  private int saldo = 0;\n\n  public synchronized void versa(int x) {   // un thread alla volta\n    saldo = saldo + x;\n  }\n\n  public synchronized int getSaldo() {\n    return saldo;\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    Conto c = new Conto();\n    Runnable r = () -&gt; {\n      for (int i = 0; i &lt; 10_000; i++) c.versa(1);\n    };\n    Thread t1 = new Thread(r), t2 = new Thread(r);\n    t1.start();\n    t2.start();\n    t1.join();                               // aspetta che finiscano\n    t2.join();\n    System.out.println(&quot;Saldo: &quot; + c.getSaldo());   // sempre 20000\n  }\n}</pre><h4>Perché senza synchronized esce meno di 20.000</h4><p><code>saldo = saldo + x</code> non è atomica: sono tre passi (leggi, somma, scrivi). Se i due thread leggono lo stesso valore prima che l’altro scriva, uno dei due versamenti si perde: è l’<b>interferenza</b> tra thread (race condition). Con <code>synchronized</code> il metodo diventa una sezione critica: chi entra prende il lock dell’oggetto e l’altro aspetta. In alternativa si può usare <code>AtomicInteger</code> con <code>incrementAndGet()</code>.</p>",
     "criteri": "due thread avviati con start e attesi con join; spiegazione dell’interferenza (lettura-somma-scrittura non atomica); correzione con synchronized (o lock, o AtomicInteger) anche sulla lettura del saldo",
-    "passi": "<ol><li>Scrivi la classe <code>Conto</code> con il campo <code>saldo</code> e il metodo <code>versa</code>, per ora senza <code>synchronized</code>.</li><li>Nel <code>main</code> crea un <code>Runnable</code> che chiama <code>versa(1)</code> 10.000 volte e passalo a due <code>Thread</code>.</li><li>Avvia i due thread con <code>start()</code> e aspettali con <code>join()</code>: senza <code>join</code> il main stamperebbe il saldo prima che abbiano finito.</li><li>Esegui più volte. Se esce meno di 20.000, ragiona sui tre passi di <code>saldo = saldo + x</code>: leggi, somma, scrivi.</li><li>Aggiungi <code>synchronized</code> a <code>versa</code> e a <code>getSaldo</code> (oppure usa <code>AtomicInteger</code>) e riprova: ora esce sempre 20.000.</li></ol>"
+    "passi": "<ol><li>Scrivi la classe <code>Conto</code> con il campo <code>saldo</code> e il metodo <code>versa</code>, per ora senza <code>synchronized</code>.</li><li>Nel <code>main</code> crea un <code>Runnable</code> che chiama <code>versa(1)</code> 10.000 volte e passalo a due <code>Thread</code>.</li><li>Avvia i due thread con <code>start()</code> e aspettali con <code>join()</code>: senza <code>join</code> il main stamperebbe il saldo prima che abbiano finito.</li><li>Esegui più volte. Se esce meno di 20.000, ragiona sui tre passi di <code>saldo = saldo + x</code>: leggi, somma, scrivi.</li><li>Aggiungi <code>synchronized</code> a <code>versa</code> e a <code>getSaldo</code> (oppure usa <code>AtomicInteger</code>) e riprova: ora esce sempre 20.000.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e la classe Conto",
+        "p": "<p>Un normale progetto Java, con una sola classe che contiene anche il <code>main</code>.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>ContoThread</code>. Togli la spunta a <b>Create Main Class</b> (il <code>main</code> lo mettiamo in <code>Conto</code>) → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b>",
+          "<b>Class Name</b>: <code>Conto</code>, <b>Package</b>: <code>conto</code> → <b>Finish</b>.",
+          "Si apre <code>Conto.java</code> con una classe vuota: cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Conto.java",
+        "code": "package conto;\n\npublic class Conto {\n\n  private int saldo = 0;\n\n  public void versa(int x) {\n    saldo = saldo + x;\n  }\n\n  public int getSaldo() {\n    return saldo;\n  }\n}",
+        "dopo": "<p>Per ora <b>senza</b> <code>synchronized</code>: prima vediamo il problema, poi lo correggiamo. Il campo <code>saldo</code> è la <b>memoria condivisa</b>: i due thread lavoreranno sullo stesso oggetto. <code>saldo = saldo + x</code> sembra una riga sola, ma la CPU la fa in <b>tre passi</b>: legge <code>saldo</code>, somma <code>x</code>, riscrive il risultato. È il cuore dell’esercizio.</p>"
+      },
+      {
+        "t": "Il compito di ogni thread: un Runnable",
+        "p": "<p>In <code>Conto.java</code>, sotto <code>getSaldo</code> (prima dell’ultima <code>}</code>), incolla il <code>main</code>.</p>",
+        "file": "Conto.java · dentro la classe",
+        "code": "  public static void main(String[] args) throws InterruptedException {\n    Conto c = new Conto();\n\n    // il compito di ogni thread: 10.000 versamenti da 1 euro\n    Runnable r = () -> {\n      for (int i = 0; i < 10_000; i++) c.versa(1);\n    };\n\n    // passo 3: qui creiamo e avviamo i thread\n  }",
+        "dopo": "<p>Il <code>Runnable</code> è il lavoro da fare: lo scriviamo <b>una volta</b> e lo diamo a tutti e due i thread, così versano sullo <b>stesso</b> conto <code>c</code>. La lambda <code>() -&gt; { … }</code> è il modo breve di scrivere il metodo <code>run()</code>. <code>throws InterruptedException</code> serve per <code>join</code>, che usi al passo dopo; <code>10_000</code> è 10000 scritto più leggibile.</p><p>Se il codice si sposta male dopo l’incolla, sistemalo con <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (su Mac <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>).</p>"
+      },
+      {
+        "t": "Due thread: start e join",
+        "p": "<p>Al posto della riga <code>// passo 3: …</code> incolla queste righe.</p>",
+        "file": "Conto.java · nel main",
+        "code": "    Thread t1 = new Thread(r);\n    Thread t2 = new Thread(r);\n\n    t1.start();   // i due thread partono e lavorano insieme\n    t2.start();\n\n    t1.join();    // il main aspetta che finiscano\n    t2.join();\n\n    System.out.println(\"Saldo: \" + c.getSaldo());",
+        "dopo": "<p><code>start()</code> crea davvero un nuovo thread che esegue <code>run()</code>; chiamare <code>r.run()</code> a mano lo farebbe girare nel main, uno dopo l’altro. Senza <code>join()</code> il main stamperebbe subito, mentre i thread stanno ancora versando: vedresti un numero a caso.</p>"
+      },
+      {
+        "t": "Eseguilo e guarda il problema",
+        "nb": [
+          "Tasto destro su <code>Conto.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>, su Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd>).",
+          "L’uscita compare nel pannello <b>Output</b> in basso. Esegui 4 o 5 volte."
+        ],
+        "p": "<p>Ti aspetteresti sempre 20000, invece può uscire qualcosa così (il numero cambia ogni volta):</p>",
+        "out": true,
+        "code": "Saldo: 13472",
+        "dopo": "<p>Ecco l’<b>interferenza</b> (race condition), cioè il punto 2 della consegna: <code>t1</code> legge <code>saldo = 500</code>, anche <code>t2</code> legge 500 prima che <code>t1</code> scriva; tutti e due scrivono 501 e un versamento si perde. Se a te esce sempre 20000, prova con <code>1_000_000</code> versamenti: con pochi giri i thread si mescolano raramente.</p>"
+      },
+      {
+        "t": "Correggi con synchronized",
+        "p": "<p>In <code>Conto.java</code> sostituisci i due metodi con questi: l’unica differenza è la parola <code>synchronized</code>. Poi esegui di nuovo con <b>Run File</b>.</p>",
+        "file": "Conto.java · al posto di versa e getSaldo",
+        "code": "  public synchronized void versa(int x) {   // un thread alla volta\n    saldo = saldo + x;\n  }\n\n  public synchronized int getSaldo() {\n    return saldo;\n  }",
+        "dopo": "<p>Ora <code>versa</code> è una <b>sezione critica</b>: chi entra prende il lock dell’oggetto <code>c</code> e l’altro thread aspetta che esca, quindi i tre passi non si mescolano più. <code>synchronized</code> anche su <code>getSaldo</code> fa leggere l’ultimo valore scritto (visibilità della memoria). Ora esce sempre <code>Saldo: 20000</code>. In alternativa si può usare <code>AtomicInteger</code> con <code>incrementAndGet()</code>.</p>"
+      }
+    ]
   },
   {
     "id": "t-buffer",
@@ -1211,7 +1495,59 @@ const ESERCIZI = [
     "testo": "<p>Scrivi una classe <code>Buffer</code> che contiene al massimo 5 interi, con i metodi <code>put(int x)</code> e <code>int take()</code>. Se il buffer è pieno <code>put</code> aspetta; se è vuoto <code>take</code> aspetta. Poi un produttore che inserisce i numeri da 1 a 20 e un consumatore che li stampa.</p>",
     "sol": "<h4>Il buffer</h4><pre>public class Buffer {\n\n  private final int[] dati = new int[5];\n  private int n = 0, testa = 0, coda = 0;\n\n  public synchronized void put(int x) throws InterruptedException {\n    while (n == dati.length) wait();      // pieno: aspetta\n    dati[coda] = x;\n    coda = (coda + 1) % dati.length;\n    n++;\n    notifyAll();                          // sveglia chi aspetta di prendere\n  }\n\n  public synchronized int take() throws InterruptedException {\n    while (n == 0) wait();                // vuoto: aspetta\n    int x = dati[testa];\n    testa = (testa + 1) % dati.length;\n    n--;\n    notifyAll();                          // sveglia chi aspetta di inserire\n    return x;\n  }\n}</pre><h4>Produttore e consumatore</h4><pre>Buffer b = new Buffer();\nThread prod = new Thread(() -&gt; {\n  try {\n    for (int i = 1; i &lt;= 20; i++) b.put(i);\n  } catch (InterruptedException e) { }\n});\nThread cons = new Thread(() -&gt; {\n  try {\n    for (int i = 1; i &lt;= 20; i++) System.out.println(b.take());\n  } catch (InterruptedException e) { }\n});\nprod.start();\ncons.start();</pre><p><code>wait</code> va sempre in un <b>while</b>, non in un <code>if</code>: al risveglio la condizione va ricontrollata (un altro thread potrebbe averla cambiata, o il risveglio può essere spurio). <code>wait</code> e <code>notifyAll</code> si chiamano solo dentro <code>synchronized</code>, sullo stesso oggetto.</p>",
     "criteri": "metodi synchronized; wait dentro un ciclo while sulla condizione (pieno/vuoto); notifyAll dopo ogni modifica; gestione di InterruptedException; buffer circolare o lista con capacità 5",
-    "passi": "<ol><li>Decidi come tenere i 5 elementi: un array con due indici (<code>testa</code> e <code>coda</code>) e un contatore <code>n</code>.</li><li>Scrivi <code>put</code> come metodo <code>synchronized</code>: finché il buffer è pieno chiama <code>wait()</code>, poi inserisci in coda e aggiorna indice e contatore.</li><li>Scrivi <code>take</code> allo stesso modo: finché è vuoto aspetta, poi prendi dalla testa.</li><li>Dopo ogni modifica chiama <code>notifyAll()</code>, per svegliare chi aspetta dall’altra parte.</li><li>Attorno a <code>wait</code> usa <code>while</code>, non <code>if</code>: al risveglio la condizione va ricontrollata.</li><li>Crea il produttore e il consumatore come due thread che usano lo stesso <code>Buffer</code>.</li></ol>"
+    "passi": "<ol><li>Decidi come tenere i 5 elementi: un array con due indici (<code>testa</code> e <code>coda</code>) e un contatore <code>n</code>.</li><li>Scrivi <code>put</code> come metodo <code>synchronized</code>: finché il buffer è pieno chiama <code>wait()</code>, poi inserisci in coda e aggiorna indice e contatore.</li><li>Scrivi <code>take</code> allo stesso modo: finché è vuoto aspetta, poi prendi dalla testa.</li><li>Dopo ogni modifica chiama <code>notifyAll()</code>, per svegliare chi aspetta dall’altra parte.</li><li>Attorno a <code>wait</code> usa <code>while</code>, non <code>if</code>: al risveglio la condizione va ricontrollata.</li><li>Crea il produttore e il consumatore come due thread che usano lo stesso <code>Buffer</code>.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e il buffer",
+        "p": "<p>Il buffer è un array circolare di 5 posti: <code>coda</code> è dove si inserisce, <code>testa</code> dove si prende, <code>n</code> quanti elementi ci sono.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>BufferThread</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Buffer</code>, <b>Package</b>: <code>buffer</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Buffer.java",
+        "code": "package buffer;\n\npublic class Buffer {\n\n  private final int[] dati = new int[5];\n  private int n = 0, testa = 0, coda = 0;\n\n  // passo 2: put\n\n  // passo 3: take\n}",
+        "dopo": "<p>“Circolare” vuol dire che dopo l’ultima cella si torna alla prima: per questo gli indici avanzano con <code>% dati.length</code> (resto della divisione).</p>"
+      },
+      {
+        "t": "put: aspetta se il buffer è pieno",
+        "p": "<p>Al posto di <code>// passo 2: put</code> incolla il metodo.</p>",
+        "file": "Buffer.java · al posto di // passo 2",
+        "code": "  public synchronized void put(int x) throws InterruptedException {\n    while (n == dati.length) wait();      // pieno: aspetta\n    dati[coda] = x;\n    coda = (coda + 1) % dati.length;\n    n++;\n    notifyAll();                          // sveglia chi aspetta di prendere\n  }",
+        "dopo": "<p><code>wait()</code> rilascia il lock e mette il thread in attesa finché qualcuno chiama <code>notifyAll()</code> sullo stesso oggetto. Si usa <b>solo dentro <code>synchronized</code></b>, altrimenti esce <code>IllegalMonitorStateException</code>. Il <code>while</code> (non <code>if</code>) serve perché al risveglio la condizione va ricontrollata: un altro thread può averla già cambiata.</p>"
+      },
+      {
+        "t": "take: aspetta se il buffer è vuoto",
+        "p": "<p>Al posto di <code>// passo 3: take</code> incolla il metodo: è lo specchio di <code>put</code>.</p>",
+        "file": "Buffer.java · al posto di // passo 3",
+        "code": "  public synchronized int take() throws InterruptedException {\n    while (n == 0) wait();                // vuoto: aspetta\n    int x = dati[testa];\n    testa = (testa + 1) % dati.length;\n    n--;\n    notifyAll();                          // sveglia chi aspetta di inserire\n    return x;\n  }",
+        "dopo": "<p>Dopo ogni modifica <code>notifyAll()</code> sveglia <b>tutti</b> quelli in attesa: chi non trova la sua condizione vera torna in <code>wait</code> grazie al <code>while</code>.</p>"
+      },
+      {
+        "t": "Produttore e consumatore",
+        "p": "<p>Una seconda classe con il <code>main</code>: due thread che usano lo <b>stesso</b> buffer.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>ProdCons</code>, <b>Package</b>: <code>buffer</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "ProdCons.java",
+        "code": "package buffer;\n\npublic class ProdCons {\n\n  public static void main(String[] args) {\n    Buffer b = new Buffer();\n\n    Thread prod = new Thread(() -> {\n      try {\n        for (int i = 1; i <= 20; i++) b.put(i);\n      } catch (InterruptedException e) { }\n    });\n\n    Thread cons = new Thread(() -> {\n      try {\n        for (int i = 1; i <= 20; i++) System.out.println(b.take());\n      } catch (InterruptedException e) { }\n    });\n\n    prod.start();\n    cons.start();\n  }\n}",
+        "dopo": "<p><code>put</code> e <code>take</code> dichiarano <code>InterruptedException</code>, e dentro una lambda di <code>Runnable</code> non si può rilanciare: per questo il <code>try/catch</code>.</p>"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>ProdCons.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "1\n2\n3\n…\n20",
+        "dopo": "<p>Escono i numeri da 1 a 20, in ordine e senza perderne nessuno, anche se il buffer ne tiene solo 5: il produttore si ferma quando è pieno e riparte quando il consumatore libera un posto. Prova a togliere <code>notifyAll()</code> da <code>take</code>: dopo un po’ il programma si blocca, perché il produttore aspetta per sempre.</p>"
+      }
+    ]
   },
   {
     "id": "t-amdahl",
@@ -1222,7 +1558,35 @@ const ESERCIZI = [
     "sol": "<p>Parte sequenziale: 40 s, cioè <b>s = 0,2</b>. Parte parallelizzabile: 160 s.</p><div class=\"tbl\"><table><tr><th>Core</th><th>Tempo</th><th>Speedup</th></tr><tr><td>1</td><td>200 s</td><td>1</td></tr><tr><td>4</td><td>40 + 160/4 = 80 s</td><td>200/80 = 2,5</td></tr><tr><td>8</td><td>40 + 160/8 = 60 s</td><td>200/60 ≈ 3,33</td></tr><tr><td>∞</td><td>40 s</td><td>1/0,2 = 5</td></tr></table></div><p><b>Legge di Amdahl</b>: con una frazione sequenziale s e N processori, lo speedup è <code>S(N) = 1 / (s + (1 − s)/N)</code>. Il limite per N → ∞ è <code>1/s</code>: la parte sequenziale limita il guadagno, per quanti core si aggiungano.</p>",
     "criteri": "frazione sequenziale ricavata dai dati; tempo = parte sequenziale + parte parallela / N; speedup = T1/TN; limite 1/s; formula della legge",
     "passi": "<ol><li>Trova la frazione sequenziale: <code>s</code> = tempo sequenziale / tempo totale.</li><li>Per N core: tempo = parte sequenziale + parte parallela / N.</li><li>Speedup = tempo con 1 core / tempo con N core.</li><li>Con infiniti core la parte parallela va a zero: lo speedup massimo è <code>1/s</code>.</li><li>Scrivi la formula generale <code>S(N) = 1 / (s + (1 − s)/N)</code>.</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Dividi il programma in due parti",
+        "p": "<p>Prima di tutto separa quello che si può parallelizzare da quello che non si può. Su 200 s, 40 s restano sequenziali comunque.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Parte sequenziale: 40 s → s = 40 / 200 = 0,2\nParte parallelizzabile: 200 − 40 = 160 s → 1 − s = 0,8",
+        "dopo": "<p><code>s</code> è la <b>frazione sequenziale</b>: tutto il resto dell’esercizio si calcola da qui. Con più core si accorcia solo la parte da 160 s.</p>"
+      },
+      {
+        "t": "Tempo e speedup con 4 e con 8 core",
+        "p": "<p>La parte sequenziale resta uguale, quella parallela si divide per il numero di core. Lo speedup è “quante volte più veloce” rispetto a 1 core.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Tempo(N) = 40 + 160 / N        Speedup(N) = 200 / Tempo(N)\n\nN = 4: Tempo = 40 + 160/4 = 80 s   →  Speedup = 200/80 = 2,5\nN = 8: Tempo = 40 + 160/8 = 60 s   →  Speedup = 200/60 ≈ 3,33",
+        "dopo": "<p>Nota: raddoppiando i core (da 4 a 8) il tempo scende solo da 80 a 60 s, non si dimezza. È proprio la parte sequenziale che frena.</p>"
+      },
+      {
+        "t": "Lo speedup massimo, con infiniti core",
+        "file": "Da scrivere nella risposta",
+        "code": "N → ∞: 160/N → 0, quindi Tempo → 40 s\nSpeedup massimo = 200/40 = 1/s = 1/0,2 = 5",
+        "dopo": "<p>Anche con un milione di core non si scende sotto i 40 s sequenziali: lo speedup non supera mai <b>5</b>. In generale il limite è <code>1/s</code>.</p>"
+      },
+      {
+        "t": "Enuncia la legge di Amdahl",
+        "file": "Da scrivere nella risposta",
+        "code": "Legge di Amdahl: se s è la frazione sequenziale di un programma\ne N il numero di processori, lo speedup è\n\n    S(N) = 1 / (s + (1 − s) / N)\n\ne per N → ∞ tende a 1/s: la parte sequenziale limita il guadagno,\nper quanti processori si aggiungano.",
+        "dopo": "<p>Prova a rifare i conti con la formula: con <code>s = 0,2</code> e <code>N = 4</code> viene <code>1 / (0,2 + 0,8/4) = 1 / 0,4 = 2,5</code>, come prima. All’esame scrivi sia la formula sia il significato: il punto è che <b>non conviene aggiungere core all’infinito</b>.</p>"
+      }
+    ]
   },
   {
     "id": "s-somma",
@@ -1232,7 +1596,62 @@ const ESERCIZI = [
     "testo": "<p>Scrivi un server TCP sulla porta 9500 che, per ogni client, legge un intero <code>n</code> e risponde con la somma 1 + 2 + … + n. Ogni client va servito da un thread diverso. Scrivi anche il client, che manda il numero ricevuto da riga di comando e stampa la risposta.</p>",
     "sol": "<h4>Il server</h4><pre>public class SommaServer {\n\n  public static void main(String[] args) throws IOException {\n    try (ServerSocket server = new ServerSocket(9500)) {\n      while (true) {\n        Socket s = server.accept();            // aspetta un client\n        new Thread(() -&gt; servi(s)).start();    // un thread per client\n      }\n    }\n  }\n\n  private static void servi(Socket s) {\n    try (Socket sock = s;\n         DataInputStream in = new DataInputStream(sock.getInputStream());\n         DataOutputStream out = new DataOutputStream(sock.getOutputStream())) {\n      int n = in.readInt();\n      long somma = (long) n * (n + 1) / 2;\n      out.writeLong(somma);\n    } catch (IOException e) {\n      System.err.println(&quot;Errore con un client: &quot; + e.getMessage());\n    }\n  }\n}</pre><h4>Il client</h4><pre>public class SommaClient {\n\n  public static void main(String[] args) throws IOException {\n    int n = Integer.parseInt(args[0]);\n    try (Socket s = new Socket(&quot;localhost&quot;, 9500);\n         DataOutputStream out = new DataOutputStream(s.getOutputStream());\n         DataInputStream in = new DataInputStream(s.getInputStream())) {\n      out.writeInt(n);\n      System.out.println(&quot;Somma fino a &quot; + n + &quot;: &quot; + in.readLong());\n    }\n  }\n}</pre>",
     "criteri": "ServerSocket sulla porta e accept in un ciclo; un nuovo Thread per ogni Socket accettato; stream di input e output dal socket (Data o Object stream) usati nello stesso ordine da client e server; chiusura del socket; client che si collega a host e porta",
-    "passi": "<ol><li>Server: crea un <code>ServerSocket</code> sulla porta 9500 e chiama <code>accept()</code> in un ciclo infinito.</li><li>Per ogni <code>Socket</code> accettato avvia un nuovo thread che lo serve: così più client vengono serviti insieme.</li><li>Nel thread apri <code>DataInputStream</code> e <code>DataOutputStream</code> sul socket: leggi l’intero con <code>readInt</code> e rispondi con <code>writeLong</code>.</li><li>Client: apri un <code>Socket</code> verso <code>localhost:9500</code>, scrivi il numero e leggi la risposta, nello stesso ordine del server.</li><li>Chiudi tutto con try-with-resources e gestisci <code>IOException</code>.</li></ol>"
+    "passi": "<ol><li>Server: crea un <code>ServerSocket</code> sulla porta 9500 e chiama <code>accept()</code> in un ciclo infinito.</li><li>Per ogni <code>Socket</code> accettato avvia un nuovo thread che lo serve: così più client vengono serviti insieme.</li><li>Nel thread apri <code>DataInputStream</code> e <code>DataOutputStream</code> sul socket: leggi l’intero con <code>readInt</code> e rispondi con <code>writeLong</code>.</li><li>Client: apri un <code>Socket</code> verso <code>localhost:9500</code>, scrivi il numero e leggi la risposta, nello stesso ordine del server.</li><li>Chiudi tutto con try-with-resources e gestisci <code>IOException</code>.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e il server",
+        "p": "<p>Un solo progetto con due classi, il server e il client, che poi avvierai separatamente. Il server aspetta i client sulla porta 9500 in un ciclo infinito.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>SommaSocket</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>SommaServer</code>, <b>Package</b>: <code>somma</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "SommaServer.java",
+        "code": "package somma;\n\nimport java.io.DataInputStream;\nimport java.io.DataOutputStream;\nimport java.io.IOException;\nimport java.net.ServerSocket;\nimport java.net.Socket;\n\npublic class SommaServer {\n\n  public static void main(String[] args) throws IOException {\n    try (ServerSocket server = new ServerSocket(9500)) {\n      System.out.println(\"Server in ascolto sulla porta 9500\");\n      while (true) {\n        Socket s = server.accept();            // aspetta un client\n        new Thread(() -> servi(s)).start();    // un thread per client\n      }\n    }\n  }\n\n  // passo 2: il metodo servi\n}",
+        "dopo": "<p><code>accept()</code> si blocca finché arriva un client e restituisce il <code>Socket</code> per parlare con lui. Il server non lo serve lui stesso: avvia un thread e torna subito ad <code>accept()</code>, così più client vengono serviti insieme.</p>"
+      },
+      {
+        "t": "Servire un client",
+        "p": "<p>Al posto di <code>// passo 2: il metodo servi</code> incolla il metodo che gira nel thread.</p>",
+        "file": "SommaServer.java · al posto di // passo 2",
+        "code": "  private static void servi(Socket s) {\n    try (Socket sock = s;\n         DataInputStream in = new DataInputStream(sock.getInputStream());\n         DataOutputStream out = new DataOutputStream(sock.getOutputStream())) {\n      int n = in.readInt();                    // legge il numero\n      long somma = (long) n * (n + 1) / 2;     // 1 + 2 + … + n\n      out.writeLong(somma);                    // risponde\n    } catch (IOException e) {\n      System.err.println(\"Errore con un client: \" + e.getMessage());\n    }\n  }",
+        "dopo": "<p><code>DataInputStream</code> e <code>DataOutputStream</code> leggono e scrivono tipi Java (<code>int</code>, <code>long</code>) invece di byte. Il try-with-resources chiude socket e stream alla fine, anche in caso di errore. Il <code>long</code> evita che la somma esca dai limiti di <code>int</code> con <code>n</code> grandi.</p>"
+      },
+      {
+        "t": "Il client",
+        "p": "<p>Scrive e legge <b>nello stesso ordine</b> del server: prima <code>writeInt</code>, poi <code>readLong</code>.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>SommaClient</code>, <b>Package</b>: <code>somma</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "SommaClient.java",
+        "code": "package somma;\n\nimport java.io.DataInputStream;\nimport java.io.DataOutputStream;\nimport java.io.IOException;\nimport java.net.Socket;\n\npublic class SommaClient {\n\n  public static void main(String[] args) throws IOException {\n    int n = Integer.parseInt(args[0]);         // il numero da riga di comando\n    try (Socket s = new Socket(\"localhost\", 9500);\n         DataOutputStream out = new DataOutputStream(s.getOutputStream());\n         DataInputStream in = new DataInputStream(s.getInputStream())) {\n      out.writeInt(n);\n      System.out.println(\"Somma fino a \" + n + \": \" + in.readLong());\n    }\n  }\n}",
+        "dopo": "<p>Se uno legge un <code>long</code> e l’altro ha scritto un <code>int</code>, i byte non tornano: client e server devono essere d’accordo sul “protocollo”.</p>"
+      },
+      {
+        "t": "Avvia prima il server",
+        "nb": [
+          "Tasto destro su <code>SommaServer.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "Server in ascolto sulla porta 9500",
+        "dopo": "<p>Il server resta acceso (non finisce mai): lascialo andare. Se esce <code>BindException: Address already in use</code>, c’è già un server acceso: fermalo con il quadratino rosso nel pannello Output.</p>"
+      },
+      {
+        "t": "Poi avvia il client con un numero",
+        "nb": [
+          "Il numero si passa da riga di comando: tasto destro sul progetto <code>SommaSocket</code> → <b>Properties</b> → <b>Run</b>. In <b>Main Class</b> scegli <code>somma.SommaClient</code>, in <b>Arguments</b> scrivi <code>100</code> → <b>OK</b>.",
+          "Avvialo con <b>Run → Run Project</b> (<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>F6</kbd>). L’uscita compare nel pannello <b>Output</b>."
+        ],
+        "out": true,
+        "code": "Somma fino a 100: 5050",
+        "dopo": "<p>Nel pannello Output ci sono due schede, una per programma. Avvia il client più volte, anche con numeri diversi: il server li serve tutti, ognuno nel suo thread. Alla fine ferma il server con il quadratino rosso.</p>"
+      }
+    ]
   },
   {
     "id": "s-rubrica",
@@ -1242,7 +1661,57 @@ const ESERCIZI = [
     "testo": "<p>Come il Registro del quaderno: una classe <code>Voce</code> (nome, telefono) che viaggia sul socket. Il server, sulla porta 7500, tiene le voci in una mappa: se riceve una voce con il telefono la inserisce, se il telefono è <code>null</code> cerca il nome e risponde con la voce trovata (o <code>null</code>). Scrivi <code>Voce</code>, il server e un client che inserisce una voce e poi la cerca.</p>",
     "sol": "<h4>La voce</h4><pre>public class Voce implements Serializable {\n\n  private static final long serialVersionUID = 1L;\n  private final String nome;\n  private final String telefono;\n\n  public Voce(String nome, String telefono) {\n    this.nome = nome;\n    this.telefono = telefono;\n  }\n\n  public String getNome() { return nome; }\n  public String getTelefono() { return telefono; }\n}</pre><h4>Il server</h4><pre>public class RubricaServer {\n\n  private static final Map&lt;String, Voce&gt; voci = new ConcurrentHashMap&lt;&gt;();\n\n  public static void main(String[] args) throws IOException {\n    try (ServerSocket server = new ServerSocket(7500)) {\n      while (true) {\n        Socket s = server.accept();\n        new Thread(() -&gt; servi(s)).start();\n      }\n    }\n  }\n\n  private static void servi(Socket s) {\n    try (Socket sock = s;\n         ObjectInputStream in = new ObjectInputStream(sock.getInputStream());\n         ObjectOutputStream out = new ObjectOutputStream(sock.getOutputStream())) {\n      Voce v = (Voce) in.readObject();\n      if (v.getTelefono() != null) {\n        voci.put(v.getNome(), v);              // inserimento\n      } else {\n        out.writeObject(voci.get(v.getNome())); // ricerca: la voce o null\n      }\n    } catch (IOException | ClassNotFoundException e) {\n      System.err.println(&quot;Errore: &quot; + e.getMessage());\n    }\n  }\n}</pre><h4>Il client</h4><pre>static Voce invia(Voce v) throws Exception {\n  try (Socket s = new Socket(&quot;localhost&quot;, 7500);\n       ObjectOutputStream out = new ObjectOutputStream(s.getOutputStream());\n       ObjectInputStream in = new ObjectInputStream(s.getInputStream())) {\n    out.writeObject(v);\n    out.flush();\n    return v.getTelefono() == null ? (Voce) in.readObject() : null;\n  }\n}\n\npublic static void main(String[] args) throws Exception {\n  invia(new Voce(&quot;Anna&quot;, &quot;333 1234567&quot;));\n  Voce trovata = invia(new Voce(&quot;Anna&quot;, null));\n  System.out.println(trovata == null ? &quot;Voce assente&quot; : trovata.getTelefono());\n}</pre><p>Attenzione all’ordine: creare l’<code>ObjectOutputStream</code> prima dell’<code>ObjectInputStream</code> da almeno una delle due parti, altrimenti client e server aspettano a vicenda l’intestazione dello stream. La mappa è <code>ConcurrentHashMap</code> perché la usano più thread insieme.</p>",
     "criteri": "Voce Serializable (con serialVersionUID); server con un thread per client e mappa thread-safe; writeObject/readObject con cast e ClassNotFoundException; inserimento o ricerca a seconda del telefono; client che apre una connessione per ogni richiesta",
-    "passi": "<ol><li>Scrivi <code>Voce</code>: <code>implements Serializable</code>, con <code>serialVersionUID</code>, nome e telefono.</li><li>Nel server tieni una <code>ConcurrentHashMap</code> nome → voce: la usano più thread insieme.</li><li>Per ogni client leggi la voce con un <code>ObjectInputStream</code>: se c’è il telefono la inserisci, altrimenti la cerchi e rispondi con <code>writeObject</code>.</li><li>Crea l’<code>ObjectOutputStream</code> prima dell’<code>ObjectInputStream</code>, almeno da una parte: altrimenti client e server si bloccano a vicenda.</li><li>Nel client scrivi un metodo che apre la connessione, manda la voce e, se è una ricerca, legge la risposta.</li></ol>"
+    "passi": "<ol><li>Scrivi <code>Voce</code>: <code>implements Serializable</code>, con <code>serialVersionUID</code>, nome e telefono.</li><li>Nel server tieni una <code>ConcurrentHashMap</code> nome → voce: la usano più thread insieme.</li><li>Per ogni client leggi la voce con un <code>ObjectInputStream</code>: se c’è il telefono la inserisci, altrimenti la cerchi e rispondi con <code>writeObject</code>.</li><li>Crea l’<code>ObjectOutputStream</code> prima dell’<code>ObjectInputStream</code>, almeno da una parte: altrimenti client e server si bloccano a vicenda.</li><li>Nel client scrivi un metodo che apre la connessione, manda la voce e, se è una ricerca, legge la risposta.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e la classe Voce",
+        "p": "<p>Questa volta sul socket non viaggiano numeri ma <b>oggetti</b>: la classe deve essere serializzabile.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>RubricaSocket</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Voce</code>, <b>Package</b>: <code>rubrica</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Voce.java",
+        "code": "package rubrica;\n\nimport java.io.Serializable;\n\npublic class Voce implements Serializable {\n\n  private static final long serialVersionUID = 1L;\n  private final String nome;\n  private final String telefono;\n\n  public Voce(String nome, String telefono) {\n    this.nome = nome;\n    this.telefono = telefono;\n  }\n\n  public String getNome() { return nome; }\n  public String getTelefono() { return telefono; }\n}",
+        "dopo": "<p><code>Serializable</code> permette di trasformare l’oggetto in byte (e viceversa) per mandarlo sul socket. <code>serialVersionUID</code> è la “versione” della classe: client e server devono avere la stessa, altrimenti la lettura fallisce.</p>"
+      },
+      {
+        "t": "Il server con la mappa",
+        "p": "<p>Tiene le voci in una mappa nome → voce. Una voce <b>con</b> telefono si inserisce, una <b>senza</b> (<code>null</code>) è una ricerca.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>RubricaServer</code>, <b>Package</b>: <code>rubrica</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "RubricaServer.java",
+        "code": "package rubrica;\n\nimport java.io.IOException;\nimport java.io.ObjectInputStream;\nimport java.io.ObjectOutputStream;\nimport java.net.ServerSocket;\nimport java.net.Socket;\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\n\npublic class RubricaServer {\n\n  private static final Map<String, Voce> voci = new ConcurrentHashMap<>();\n\n  public static void main(String[] args) throws IOException {\n    try (ServerSocket server = new ServerSocket(7500)) {\n      System.out.println(\"Rubrica in ascolto sulla porta 7500\");\n      while (true) {\n        Socket s = server.accept();\n        new Thread(() -> servi(s)).start();\n      }\n    }\n  }\n\n  private static void servi(Socket s) {\n    try (Socket sock = s;\n         ObjectInputStream in = new ObjectInputStream(sock.getInputStream());\n         ObjectOutputStream out = new ObjectOutputStream(sock.getOutputStream())) {\n      Voce v = (Voce) in.readObject();\n      if (v.getTelefono() != null) {\n        voci.put(v.getNome(), v);              // inserimento\n      } else {\n        out.writeObject(voci.get(v.getNome())); // ricerca: la voce o null\n      }\n    } catch (IOException | ClassNotFoundException e) {\n      System.err.println(\"Errore: \" + e.getMessage());\n    }\n  }\n}",
+        "dopo": "<p>La mappa è una <code>ConcurrentHashMap</code> perché la usano più thread insieme (uno per client): una <code>HashMap</code> normale potrebbe rompersi. <code>readObject</code> restituisce un <code>Object</code>: va fatto il cast a <code>Voce</code>.</p>"
+      },
+      {
+        "t": "Il client: inserisce e poi cerca",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>RubricaClient</code>, <b>Package</b>: <code>rubrica</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "RubricaClient.java",
+        "code": "package rubrica;\n\nimport java.io.ObjectInputStream;\nimport java.io.ObjectOutputStream;\nimport java.net.Socket;\n\npublic class RubricaClient {\n\n  // una connessione per ogni richiesta: manda la voce e, se è una ricerca, legge la risposta\n  static Voce invia(Voce v) throws Exception {\n    try (Socket s = new Socket(\"localhost\", 7500);\n         ObjectOutputStream out = new ObjectOutputStream(s.getOutputStream());\n         ObjectInputStream in = new ObjectInputStream(s.getInputStream())) {\n      out.writeObject(v);\n      out.flush();\n      return v.getTelefono() == null ? (Voce) in.readObject() : null;\n    }\n  }\n\n  public static void main(String[] args) throws Exception {\n    invia(new Voce(\"Anna\", \"333 1234567\"));       // inserimento\n    Voce trovata = invia(new Voce(\"Anna\", null)); // ricerca\n    System.out.println(trovata == null ? \"Voce assente\" : trovata.getTelefono());\n  }\n}",
+        "dopo": "<p><b>Attenzione all’ordine</b>: qui si crea prima l’<code>ObjectOutputStream</code> e poi l’<code>ObjectInputStream</code>. Il costruttore di <code>ObjectInputStream</code> aspetta l’intestazione dall’altra parte: se tutti e due creassero prima l’input, client e server si aspetterebbero a vicenda per sempre.</p>"
+      },
+      {
+        "t": "Esegui: prima il server, poi il client",
+        "nb": [
+          "Tasto destro su <code>RubricaServer.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso.",
+          "Lascia il server acceso e avvia allo stesso modo <code>RubricaClient.java</code> (<b>Run File</b>)."
+        ],
+        "out": true,
+        "code": "333 1234567",
+        "dopo": "<p>Il client ha fatto due connessioni: la prima ha inserito Anna, la seconda l’ha cercata. Prova a cercare un nome che non c’è: esce “Voce assente”. Alla fine ferma il server con il quadratino rosso nel pannello Output.</p>"
+      }
+    ]
   },
   {
     "id": "c-tempo",
@@ -1252,7 +1721,80 @@ const ESERCIZI = [
     "testo": "<p>In un EJB <code>MedicoEJB</code> c’è il metodo <code>findBySpecializzazione(String s)</code>. Scrivi un interceptor che, a ogni invocazione di quel metodo (e solo di quello), stampi sul server il nome del metodo e quanti millisecondi ha impiegato. All’esame una parte così vale di solito 2–5 punti.</p>",
     "sol": "<h4>L’interceptor</h4><pre>public class MisuraTempo {\n\n  @AroundInvoke\n  public Object misura(InvocationContext ic) throws Exception {\n    long inizio = System.currentTimeMillis();\n    try {\n      return ic.proceed();                 // esegue il metodo intercettato\n    } finally {\n      long ms = System.currentTimeMillis() - inizio;\n      System.out.println(ic.getMethod().getName() + &quot;: &quot; + ms + &quot; ms&quot;);\n    }\n  }\n}</pre><h4>Dove si applica</h4><pre>@Interceptors(MisuraTempo.class)\npublic List&lt;Medico&gt; findBySpecializzazione(String s) { … }</pre><p>Messo sul <b>metodo</b>, intercetta solo quello; sulla classe intercetterebbe tutti i metodi del bean (e per escluderne uno si userebbe <code>@ExcludeClassInterceptors</code>). Il <code>finally</code> fa stampare il tempo anche se il metodo lancia un’eccezione.</p>",
     "criteri": "metodo con @AroundInvoke, parametro InvocationContext e throws Exception; chiamata a proceed() con il risultato restituito; nome del metodo da getMethod(); @Interceptors sul solo metodo",
-    "passi": "<ol><li>Crea una classe normale, l’interceptor, con un metodo annotato <code>@AroundInvoke</code>.</li><li>Il metodo riceve un <code>InvocationContext</code> e dichiara <code>throws Exception</code>.</li><li>Prendi il tempo, chiama <code>ic.proceed()</code> e restituisci il suo risultato.</li><li>Nel <code>finally</code> calcola i millisecondi e stampali con <code>ic.getMethod().getName()</code>.</li><li>Metti <code>@Interceptors(MisuraTempo.class)</code> solo sul metodo <code>findBySpecializzazione</code>, non sulla classe.</li></ol>"
+    "passi": "<ol><li>Crea una classe normale, l’interceptor, con un metodo annotato <code>@AroundInvoke</code>.</li><li>Il metodo riceve un <code>InvocationContext</code> e dichiara <code>throws Exception</code>.</li><li>Prendi il tempo, chiama <code>ic.proceed()</code> e restituisci il suo risultato.</li><li>Nel <code>finally</code> calcola i millisecondi e stampali con <code>ic.getMethod().getName()</code>.</li><li>Metti <code>@Interceptors(MisuraTempo.class)</code> solo sul metodo <code>findBySpecializzazione</code>, non sulla classe.</li></ol>",
+    "guida": [
+      {
+        "t": "Un EJB di prova",
+        "p": "<p>All’esame <code>MedicoEJB</code> legge i medici con JPA (lo fai negli esercizi dei cap. 24–27). Qui, per concentrarti sull’interceptor, il bean ha un corpo finto senza database: l’interceptor è <b>identico</b>.</p><p>Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8. Nelle slide e all’esame trovi <code>javax.*</code>: è la stessa cosa, cambia solo il nome del package.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → <b>Java with Ant</b> → <b>Java Enterprise</b> → <b>EJB Module</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>Tempi</code> → <b>Next</b>.",
+          "<b>Server</b>: GlassFish (quello che usi a lezione), <b>Java EE Version</b>: la più recente (Jakarta EE 10) → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Tempi</code> → <b>New → Java Interface…</b> (se non c’è: <b>New → Other… → Java → Java Interface</b>).",
+          "<b>Interface Name</b>: <code>MedicoEJBRemote</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Tempi · ejb/MedicoEJBRemote.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.Remote;\nimport java.util.List;\n\n@Remote\npublic interface MedicoEJBRemote {\n  List<String> findAll();\n  List<String> findBySpecializzazione(String s);\n}"
+      },
+      {
+        "t": "Il bean (per ora senza interceptor)",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Tempi</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>MedicoEJB</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Tempi · ejb/MedicoEJB.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.Stateless;\nimport java.util.List;\nimport java.util.stream.Collectors;\n\n@Stateless\npublic class MedicoEJB implements MedicoEJBRemote {\n\n  private final List<String> medici = List.of(\n      \"Rossi, Cardiologia\", \"Bianchi, Dermatologia\", \"Verdi, Cardiologia\");\n\n  @Override\n  public List<String> findAll() {\n    return medici;\n  }\n\n  // passo 4: qui metterai @Interceptors\n  @Override\n  public List<String> findBySpecializzazione(String s) {\n    try { Thread.sleep(50); } catch (InterruptedException e) { }   // finge una query lenta\n    return medici.stream().filter(m -> m.endsWith(s)).collect(Collectors.toList());\n  }\n}",
+        "dopo": "<p>Lo <code>sleep</code> serve solo a far vedere un tempo diverso da 0 ms.</p>"
+      },
+      {
+        "t": "L’interceptor",
+        "p": "<p>Una classe normale con un metodo <code>@AroundInvoke</code>: il container lo chiama <b>al posto</b> del metodo del bean, e lui decide quando far partire il metodo vero con <code>proceed()</code>.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Tempi</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>MisuraTempo</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Tempi · ejb/MisuraTempo.java",
+        "code": "package ejb;\n\nimport jakarta.interceptor.AroundInvoke;\nimport jakarta.interceptor.InvocationContext;\n\npublic class MisuraTempo {\n\n  @AroundInvoke\n  public Object misura(InvocationContext ic) throws Exception {\n    long inizio = System.currentTimeMillis();\n    try {\n      return ic.proceed();                 // esegue il metodo intercettato\n    } finally {\n      long ms = System.currentTimeMillis() - inizio;\n      System.out.println(ic.getMethod().getName() + \": \" + ms + \" ms\");\n    }\n  }\n}",
+        "dopo": "<p>La firma è sempre questa: riceve un <code>InvocationContext</code>, restituisce <code>Object</code> e dichiara <code>throws Exception</code>. Il risultato di <code>proceed()</code> va restituito, altrimenti il client riceverebbe <code>null</code>. Il <code>finally</code> stampa il tempo anche se il metodo lancia un’eccezione.</p>"
+      },
+      {
+        "t": "Applicalo solo a findBySpecializzazione",
+        "p": "<p>In <code>MedicoEJB.java</code> sostituisci la riga <code>// passo 4: …</code> con l’annotazione, e aggiungi l’import in alto, sotto gli altri.</p>",
+        "file": "Tempi · ejb/MedicoEJB.java",
+        "code": "import jakarta.interceptor.Interceptors;\n\n  @Interceptors(MisuraTempo.class)",
+        "dopo": "<p>Messa sul <b>metodo</b>, intercetta solo quello; sulla <b>classe</b> intercetterebbe tutti i metodi del bean (e per escluderne uno si userebbe <code>@ExcludeClassInterceptors</code>).</p>"
+      },
+      {
+        "t": "Un client per provarlo",
+        "nb": [
+          "Tasto destro sul progetto <code>Tempi</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>Tempi</code>.",
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>TempiClient</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel progetto client, tasto destro su <b>Libraries</b> → <b>Add JAR/Folder…</b> e scegli <code>gf-client.jar</code>, nella cartella di GlassFish sotto <code>glassfish/lib</code>. Per esempio <code>~/glassfish7/glassfish/lib/gf-client.jar</code> sul Mac, <code>C:\\glassfish7\\glassfish\\lib\\gf-client.jar</code> su Windows.",
+          "Di nuovo tasto destro su <b>Libraries</b> → <b>Add Project…</b> → scegli il progetto <code>Tempi</code> → <b>Add Project JAR Files</b>. Così il client vede le classi del server (l’interfaccia remota e le entità).",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>TempiClient</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>TempiClient</code>, <b>Package</b>: <code>client</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "TempiClient · client/TempiClient.java",
+        "code": "package client;\n\nimport ejb.MedicoEJBRemote;\nimport javax.naming.InitialContext;\nimport javax.naming.NamingException;\n\npublic class TempiClient {\n\n  public static void main(String[] args) throws NamingException {\n    MedicoEJBRemote ejb = (MedicoEJBRemote) new InitialContext().lookup(\n        \"java:global/Tempi/MedicoEJB!ejb.MedicoEJBRemote\");\n    System.out.println(ejb.findAll());\n    System.out.println(ejb.findBySpecializzazione(\"Cardiologia\"));\n  }\n}"
+      },
+      {
+        "t": "Esegui e guarda il log del server",
+        "nb": [
+          "Tasto destro su <code>TempiClient.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso.",
+          "Poi apri la scheda <b>GlassFish</b> del pannello Output: è il log del server."
+        ],
+        "out": true,
+        "code": "findBySpecializzazione: 51 ms",
+        "dopo": "<p>Il client stampa le due liste; la riga con i millisecondi invece compare nel log di <b>GlassFish</b>, perché l’interceptor gira sul server. C’è una riga sola: <code>findAll</code> non è intercettato.</p>"
+      }
+    ]
   },
   {
     "id": "c-evento",
@@ -1262,7 +1804,77 @@ const ESERCIZI = [
     "testo": "<p>In un EJB di magazzino, il metodo <code>vendi(Long id, int pezzi)</code> diminuisce la quantità di un prodotto. Quando la quantità scende sotto 3, il bean deve lanciare un <b>evento CDI</b> con il nome del prodotto; un observer lo riceve e stampa sul server “Scorte basse: &lt;nome&gt;”.</p>",
     "sol": "<h4>Nel bean</h4><pre>@Stateless\npublic class MagazzinoEJB {\n\n  @Inject\n  private EntityManager em;\n\n  @Inject\n  private Event&lt;String&gt; scorteBasse;\n\n  public Prodotto vendi(Long id, int pezzi) {\n    Prodotto p = em.find(Prodotto.class, id);   // managed\n    p.setQuantita(p.getQuantita() - pezzi);     // salvato al commit\n    if (p.getQuantita() &lt; 3) {\n      scorteBasse.fire(p.getNome());\n    }\n    return p;\n  }\n}</pre><h4>L’observer</h4><pre>@ApplicationScoped\npublic class Avvisi {\n\n  public void avvisa(@Observes String nome) {\n    System.out.println(&quot;Scorte basse: &quot; + nome);\n  }\n}</pre><p>Chi lancia l’evento non conosce chi lo riceve: basta che il tipo (<code>String</code>) coincida. Per distinguere eventi dello stesso tipo si aggiunge un <b>qualificatore</b> sia su <code>Event</code> sia su <code>@Observes</code>.</p>",
     "criteri": "Event<T> iniettato e fire() solo sotto la soglia; observer con @Observes sul parametro dello stesso tipo; bean dell’observer in uno scope CDI (o comunque gestito da CDI); entità modificata mentre è managed",
-    "passi": "<ol><li>Nel bean inietta un <code>Event&lt;String&gt;</code> con <code>@Inject</code>.</li><li>In <code>vendi</code> trova il prodotto con <code>em.find</code> (così è managed) e diminuisci la quantità.</li><li>Se la quantità scende sotto 3, chiama <code>fire</code> con il nome del prodotto.</li><li>Crea una classe <code>@ApplicationScoped</code> con un metodo che ha un parametro <code>@Observes String</code>: lì stampi l’avviso.</li><li>Chi lancia l’evento e chi lo riceve si accordano solo sul tipo (<code>String</code>): non si conoscono.</li></ol>"
+    "passi": "<ol><li>Nel bean inietta un <code>Event&lt;String&gt;</code> con <code>@Inject</code>.</li><li>In <code>vendi</code> trova il prodotto con <code>em.find</code> (così è managed) e diminuisci la quantità.</li><li>Se la quantità scende sotto 3, chiama <code>fire</code> con il nome del prodotto.</li><li>Crea una classe <code>@ApplicationScoped</code> con un metodo che ha un parametro <code>@Observes String</code>: lì stampi l’avviso.</li><li>Chi lancia l’evento e chi lo riceve si accordano solo sul tipo (<code>String</code>): non si conoscono.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e il prodotto",
+        "p": "<p>All’esame il prodotto è un’entità JPA e il bean lo trova con <code>em.find</code>. Qui, per concentrarti sull’evento, i prodotti stanno in una mappa in memoria: la parte dell’evento è <b>identica</b>.</p><p>Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8. Nelle slide e all’esame trovi <code>javax.*</code>: è la stessa cosa, cambia solo il nome del package.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → <b>Java with Ant</b> → <b>Java Enterprise</b> → <b>EJB Module</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>Magazzino</code> → <b>Next</b>.",
+          "<b>Server</b>: GlassFish (quello che usi a lezione), <b>Java EE Version</b>: la più recente (Jakarta EE 10) → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Magazzino</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Prodotto</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Magazzino · ejb/Prodotto.java",
+        "code": "package ejb;\n\npublic class Prodotto {\n\n  private final String nome;\n  private int quantita;\n\n  public Prodotto(String nome, int quantita) {\n    this.nome = nome;\n    this.quantita = quantita;\n  }\n\n  public String getNome() { return nome; }\n  public int getQuantita() { return quantita; }\n  public void setQuantita(int quantita) { this.quantita = quantita; }\n}"
+      },
+      {
+        "t": "Il bean che lancia l’evento",
+        "p": "<p>Si fa iniettare un <code>Event&lt;String&gt;</code> e, quando le scorte scendono sotto 3, chiama <code>fire</code> con il nome del prodotto.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Magazzino</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>MagazzinoEJB</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Magazzino · ejb/MagazzinoEJB.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.Singleton;\nimport jakarta.enterprise.event.Event;\nimport jakarta.inject.Inject;\nimport java.util.HashMap;\nimport java.util.Map;\n\n@Singleton\npublic class MagazzinoEJB {\n\n  // al posto del database: id → prodotto\n  private final Map<Long, Prodotto> prodotti = new HashMap<>(Map.of(\n      1L, new Prodotto(\"Penne\", 10),\n      2L, new Prodotto(\"Quaderni\", 4)));\n\n  @Inject\n  private Event<String> scorteBasse;\n\n  public Prodotto vendi(Long id, int pezzi) {\n    Prodotto p = prodotti.get(id);                // all’esame: em.find(Prodotto.class, id)\n    p.setQuantita(p.getQuantita() - pezzi);\n    if (p.getQuantita() < 3) {\n      scorteBasse.fire(p.getNome());              // lancia l’evento\n    }\n    return p;\n  }\n}",
+        "dopo": "<p>È un <code>@Singleton</code> solo perché la mappa deve restare la stessa tra una chiamata e l’altra; all’esame, con il database, è <code>@Stateless</code>. Il bean <b>non sa</b> chi riceverà l’evento: lancia e basta.</p>"
+      },
+      {
+        "t": "L’observer che riceve l’evento",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Magazzino</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Avvisi</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Magazzino · ejb/Avvisi.java",
+        "code": "package ejb;\n\nimport jakarta.enterprise.context.ApplicationScoped;\nimport jakarta.enterprise.event.Observes;\n\n@ApplicationScoped\npublic class Avvisi {\n\n  public void avvisa(@Observes String nome) {\n    System.out.println(\"Scorte basse: \" + nome);\n  }\n}",
+        "dopo": "<p>Chi lancia e chi riceve si accordano solo sul <b>tipo</b> (<code>String</code>). Per distinguere due eventi dello stesso tipo si aggiunge un <b>qualificatore</b> sia su <code>Event</code> sia su <code>@Observes</code>.</p>"
+      },
+      {
+        "t": "Il file beans.xml",
+        "nb": [
+          "Tasto destro sul progetto <code>Magazzino</code> → <b>New → Other…</b> → <b>Contexts and Dependency Injection</b> → <b>beans.xml (CDI Configuration File)</b> → <b>Next</b> → <b>Finish</b>.",
+          "Il file finisce in <b>Configuration Files</b>. Aprilo, cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Magazzino · Configuration Files/beans.xml",
+        "code": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<beans xmlns=\"https://jakarta.ee/xml/ns/jakartaee\"\n       xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n       xsi:schemaLocation=\"https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/beans_4_0.xsd\"\n       version=\"4.0\" bean-discovery-mode=\"all\">\n</beans>",
+        "dopo": "<p>Eventi e <code>@Inject</code> sono CDI: senza <code>beans.xml</code> CDI non vedrebbe <code>Avvisi</code>.</p>"
+      },
+      {
+        "t": "Una prova che parte al deploy",
+        "p": "<p>Invece di scrivere un client, un singleton <code>@Startup</code> chiama <code>vendi</code> appena il modulo viene caricato.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Magazzino</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Prova</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Magazzino · ejb/Prova.java",
+        "code": "package ejb;\n\nimport jakarta.annotation.PostConstruct;\nimport jakarta.ejb.Singleton;\nimport jakarta.ejb.Startup;\nimport jakarta.inject.Inject;\n\n@Singleton\n@Startup\npublic class Prova {\n\n  @Inject\n  private MagazzinoEJB magazzino;\n\n  @PostConstruct\n  private void prova() {\n    magazzino.vendi(1L, 2);     // Penne: da 10 a 8, nessun avviso\n    magazzino.vendi(2L, 2);     // Quaderni: da 4 a 2, evento!\n  }\n}"
+      },
+      {
+        "t": "Deploy e guarda il log",
+        "nb": [
+          "Tasto destro sul progetto <code>Magazzino</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>Magazzino</code>."
+        ],
+        "out": true,
+        "code": "Scorte basse: Quaderni",
+        "dopo": "<p>La riga compare nella scheda <b>GlassFish</b> del pannello Output, una volta sola: le penne restano sopra 3. Ogni nuovo deploy rifà la prova.</p>"
+      }
+    ]
   },
   {
     "id": "j-entita",
@@ -1272,7 +1884,52 @@ const ESERCIZI = [
     "testo": "<p>Tramite JPA va gestito un archivio di medici: id (chiave primaria, assegnata da noi), nome, specializzazione, città, tariffa. Scrivi l’entità <code>Medico</code> con le named query per: tutti i medici, per id, per specializzazione, e i medici con la tariffa minore o uguale a un massimo. È il primo pezzo della parte a) delle tracce.</p>",
     "sol": "<pre>@Entity\n@NamedQueries({\n  @NamedQuery(name = Medico.FIND_ALL,\n              query = &quot;SELECT m FROM Medico m&quot;),\n  @NamedQuery(name = Medico.FIND_BY_ID,\n              query = &quot;SELECT m FROM Medico m WHERE m.id = :id&quot;),\n  @NamedQuery(name = Medico.FIND_BY_SPECIALIZZAZIONE,\n              query = &quot;SELECT m FROM Medico m WHERE m.specializzazione = :spec&quot;),\n  @NamedQuery(name = Medico.FIND_BY_TARIFFA_MAX,\n              query = &quot;SELECT m FROM Medico m WHERE m.tariffa &lt;= :max&quot;)\n})\npublic class Medico implements Serializable {\n\n  public static final String FIND_ALL = &quot;Medico.findAll&quot;;\n  public static final String FIND_BY_ID = &quot;Medico.findById&quot;;\n  public static final String FIND_BY_SPECIALIZZAZIONE = &quot;Medico.findBySpecializzazione&quot;;\n  public static final String FIND_BY_TARIFFA_MAX = &quot;Medico.findByTariffaMax&quot;;\n\n  @Id\n  private Long id;\n  private String nome;\n  private String specializzazione;\n  private String citta;\n  private Float tariffa;\n\n  public Medico() { }                     // obbligatorio per JPA\n\n  public Medico(Long id, String nome, String specializzazione,\n                String citta, Float tariffa) {\n    this.id = id;\n    this.nome = nome;\n    this.specializzazione = specializzazione;\n    this.citta = citta;\n    this.tariffa = tariffa;\n  }\n\n  // getter e setter di tutti i campi\n  @Override\n  public String toString() {\n    return id + &quot; - &quot; + nome + &quot; (&quot; + specializzazione + &quot;, &quot; + citta\n        + &quot;), &quot; + tariffa + &quot; euro&quot;;\n  }\n}</pre><p>Le query sono in <b>JPQL</b>: si interroga l’entità (<code>Medico m</code>) e i suoi campi, non la tabella. I parametri con nome (<code>:spec</code>) si impostano con <code>setParameter</code>. L’entità è <code>Serializable</code> perché viaggia verso il client remoto.</p>",
     "criteri": "@Entity con @Id; costruttore senza argomenti; Serializable; le quattro @NamedQuery in JPQL con parametri con nome; nomi delle query in costanti; toString utile alla stampa nel client",
-    "passi": "<ol><li>Annota la classe con <code>@Entity</code> e falla <code>implements Serializable</code>: viaggerà verso il client.</li><li>Metti <code>@Id</code> sul campo <code>id</code> (lo assegni tu, niente <code>@GeneratedValue</code>) e scrivi un costruttore senza argomenti.</li><li>Scrivi i nomi delle quattro query come costanti <code>static final String</code>.</li><li>In <code>@NamedQueries</code> scrivi le query in JPQL (<code>SELECT m FROM Medico m …</code>) con i parametri con nome: <code>:id</code>, <code>:spec</code>, <code>:max</code>.</li><li>Aggiungi <code>toString</code>, così il client può stampare i medici.</li></ol>"
+    "passi": "<ol><li>Annota la classe con <code>@Entity</code> e falla <code>implements Serializable</code>: viaggerà verso il client.</li><li>Metti <code>@Id</code> sul campo <code>id</code> (lo assegni tu, niente <code>@GeneratedValue</code>) e scrivi un costruttore senza argomenti.</li><li>Scrivi i nomi delle quattro query come costanti <code>static final String</code>.</li><li>In <code>@NamedQueries</code> scrivi le query in JPQL (<code>SELECT m FROM Medico m …</code>) con i parametri con nome: <code>:id</code>, <code>:spec</code>, <code>:max</code>.</li><li>Aggiungi <code>toString</code>, così il client può stampare i medici.</li></ol>",
+    "guida": [
+      {
+        "t": "Apri (o crea) la classe Medico",
+        "p": "<p>Costruiamo l’entità un pezzo alla volta, come la scriveresti all’esame.</p><p>Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8. Nelle slide e all’esame trovi <code>javax.*</code>: è la stessa cosa, cambia solo il nome del package.</p>",
+        "nb": [
+          "Se hai già il progetto <code>Studio</code> (esercizio del cap. 23), apri <b>Source Packages → ejb → Medico.java</b>, cancella tutto e incolla il codice qui sotto.",
+          "Altrimenti crea il progetto: <b>File → New Project…</b> → <b>Java with Ant</b> → <b>Java Enterprise</b> → <b>EJB Module</b>, nome <code>Studio</code>, server GlassFish → <b>Finish</b>. Poi tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b>, nome <code>Medico</code>, package <code>ejb</code>."
+        ],
+        "file": "Studio · ejb/Medico.java",
+        "code": "package ejb;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.NamedQueries;\nimport jakarta.persistence.NamedQuery;\nimport java.io.Serializable;\n\n@Entity\n// passo 4: qui le named query\npublic class Medico implements Serializable {\n\n  // passo 3: qui i nomi delle query\n\n  @Id\n  private Long id;\n  private String nome;\n  private String specializzazione;\n  private String citta;\n  private Float tariffa;\n\n  public Medico() { }                     // obbligatorio per JPA\n\n  public Medico(Long id, String nome, String specializzazione,\n                String citta, Float tariffa) {\n    this.id = id;\n    this.nome = nome;\n    this.specializzazione = specializzazione;\n    this.citta = citta;\n    this.tariffa = tariffa;\n  }\n\n  // passo 2: getter, setter e toString\n}",
+        "dopo": "<p><code>@Entity</code>: ogni oggetto diventa una riga della tabella <code>MEDICO</code>. <code>@Id</code> senza <code>@GeneratedValue</code> perché la traccia dice che l’id lo assegniamo noi. Il costruttore vuoto serve a JPA per ricreare gli oggetti letti dal database. <code>Serializable</code> perché i medici viaggeranno verso il client remoto.</p>"
+      },
+      {
+        "t": "Getter, setter e toString",
+        "p": "<p>Al posto di <code>// passo 2: …</code> incolla questi metodi.</p>",
+        "nb": [
+          "Puoi anche farli generare: tasto destro nel codice → <b>Insert Code…</b> (<kbd>Alt</kbd>+<kbd>Insert</kbd>; sul Mac <kbd>Ctrl</kbd>+<kbd>I</kbd>) → <b>Getter and Setter…</b> → seleziona tutti i campi."
+        ],
+        "file": "Medico.java · al posto di // passo 2",
+        "code": "  public Long getId() { return id; }\n  public void setId(Long id) { this.id = id; }\n  public String getNome() { return nome; }\n  public void setNome(String nome) { this.nome = nome; }\n  public String getSpecializzazione() { return specializzazione; }\n  public void setSpecializzazione(String specializzazione) { this.specializzazione = specializzazione; }\n  public String getCitta() { return citta; }\n  public void setCitta(String citta) { this.citta = citta; }\n  public Float getTariffa() { return tariffa; }\n  public void setTariffa(Float tariffa) { this.tariffa = tariffa; }\n\n  @Override\n  public String toString() {\n    return id + \" - \" + nome + \" (\" + specializzazione + \", \" + citta\n        + \"), \" + tariffa + \" euro\";\n  }",
+        "dopo": "<p>All’esame basta scrivere <code>// getter e setter</code>; il <code>toString</code> invece conviene, così il client stampa i medici con una riga.</p>"
+      },
+      {
+        "t": "I nomi delle query come costanti",
+        "p": "<p>Al posto di <code>// passo 3: …</code> incolla le costanti.</p>",
+        "file": "Medico.java · al posto di // passo 3",
+        "code": "  public static final String FIND_ALL = \"Medico.findAll\";\n  public static final String FIND_BY_ID = \"Medico.findById\";\n  public static final String FIND_BY_SPECIALIZZAZIONE = \"Medico.findBySpecializzazione\";\n  public static final String FIND_BY_TARIFFA_MAX = \"Medico.findByTariffaMax\";",
+        "dopo": "<p>Con le costanti il bean scriverà <code>Medico.FIND_ALL</code> invece della stringa: se sbagli un nome, te lo segnala il compilatore e non GlassFish a runtime. Per convenzione il nome è <code>Entità.nomeQuery</code>.</p>"
+      },
+      {
+        "t": "Le named query in JPQL",
+        "p": "<p>Al posto di <code>// passo 4: …</code> (sopra la classe, sotto <code>@Entity</code>) incolla le query.</p>",
+        "file": "Medico.java · al posto di // passo 4",
+        "code": "@NamedQueries({\n  @NamedQuery(name = Medico.FIND_ALL,\n              query = \"SELECT m FROM Medico m\"),\n  @NamedQuery(name = Medico.FIND_BY_ID,\n              query = \"SELECT m FROM Medico m WHERE m.id = :id\"),\n  @NamedQuery(name = Medico.FIND_BY_SPECIALIZZAZIONE,\n              query = \"SELECT m FROM Medico m WHERE m.specializzazione = :spec\"),\n  @NamedQuery(name = Medico.FIND_BY_TARIFFA_MAX,\n              query = \"SELECT m FROM Medico m WHERE m.tariffa <= :max\")\n})",
+        "dopo": "<p>Sono in <b>JPQL</b>: si interroga l’entità (<code>Medico m</code>) e i suoi campi Java, non la tabella e le colonne. <code>:id</code>, <code>:spec</code>, <code>:max</code> sono parametri con nome, che il bean imposterà con <code>setParameter(\"spec\", …)</code>.</p>"
+      },
+      {
+        "t": "Controlla che compili",
+        "nb": [
+          "Tasto destro sul progetto <code>Studio</code> → <b>Clean and Build</b>. Nell’Output deve comparire <b>BUILD SUCCESSFUL</b>.",
+          "Se qualcosa è sottolineato in rosso, passaci sopra con il mouse: di solito manca un import (clic sulla lampadina a sinistra → <b>Add import</b>)."
+        ],
+        "dopo": "<p>Le query le proverai davvero nell’esercizio <b>“EJB stateless remoto e client che legge da tastiera”</b> (cap. 27), con il bean e il client. Un errore di sintassi in JPQL, invece, lo vedresti solo al deploy.</p>"
+      }
+    ]
   },
   {
     "id": "j-popolatore",
@@ -1282,7 +1939,84 @@ const ESERCIZI = [
     "testo": "<p>Per l’archivio dei medici scrivi: il <b>producer</b> dell’EntityManager, un <b>singleton</b> che all’avvio definisce la data source e inserisce tre medici, e il <code>persistence.xml</code>. Usa i nomi delle note delle tracce: DataSource <code>jdbc/EsameDS</code>, persistence unit <code>EsamePU</code>, database <code>EsameDB</code>; il singleton deve prevedere la database definition.</p>",
     "sol": "<h4>Producer</h4><pre>public class DatabaseProducer {\n\n  @Produces\n  @PersistenceContext(unitName = &quot;EsamePU&quot;)\n  private EntityManager em;\n}</pre><h4>Singleton all’avvio</h4><pre>@Singleton\n@Startup\n@DataSourceDefinition(\n    className = &quot;org.apache.derby.jdbc.EmbeddedDataSource&quot;,\n    name = &quot;java:global/jdbc/EsameDS&quot;,\n    user = &quot;app&quot;,\n    password = &quot;app&quot;,\n    databaseName = &quot;EsameDB&quot;,\n    properties = {&quot;connectionAttributes=;create=true&quot;})\npublic class DatabasePopulator {\n\n  @Inject\n  private EntityManager em;\n\n  @PostConstruct\n  private void populateDB() {\n    em.persist(new Medico(1L, &quot;Rossi&quot;, &quot;Cardiologia&quot;, &quot;Salerno&quot;, 120F));\n    em.persist(new Medico(2L, &quot;Bianchi&quot;, &quot;Dermatologia&quot;, &quot;Napoli&quot;, 90F));\n    em.persist(new Medico(3L, &quot;Verdi&quot;, &quot;Cardiologia&quot;, &quot;Avellino&quot;, 100F));\n  }\n}</pre><h4>persistence.xml</h4><pre>&lt;persistence-unit name=&quot;EsamePU&quot; transaction-type=&quot;JTA&quot;&gt;\n  &lt;jta-data-source&gt;java:global/jdbc/EsameDS&lt;/jta-data-source&gt;\n  &lt;class&gt;ejb.Medico&lt;/class&gt;\n  &lt;properties&gt;\n    &lt;property name=&quot;javax.persistence.schema-generation.database.action&quot;\n              value=&quot;drop-and-create&quot;/&gt;\n  &lt;/properties&gt;\n&lt;/persistence-unit&gt;</pre>",
     "criteri": "producer con @Produces e @PersistenceContext(unitName = EsamePU); @Singleton @Startup; @DataSourceDefinition con lo stesso nome JNDI del persistence.xml e il database EsameDB; inserimento in @PostConstruct; persistence unit JTA con jta-data-source e creazione delle tabelle",
-    "passi": "<ol><li>Producer: una classe con un campo <code>EntityManager</code> annotato <code>@Produces</code> e <code>@PersistenceContext(unitName = \"EsamePU\")</code>.</li><li>Singleton: <code>@Singleton</code> e <code>@Startup</code>, così parte al deploy.</li><li>Aggiungi <code>@DataSourceDefinition</code>: classe del driver Derby, nome <code>java:global/jdbc/EsameDS</code>, utente, password, <code>EsameDB</code> e <code>create=true</code>.</li><li>In un metodo <code>@PostConstruct</code> fai <code>persist</code> dei tre medici.</li><li><code>persistence.xml</code>: persistence unit <code>EsamePU</code> di tipo JTA, con <code>jta-data-source</code> uguale al nome della data source e la creazione delle tabelle.</li></ol>"
+    "passi": "<ol><li>Producer: una classe con un campo <code>EntityManager</code> annotato <code>@Produces</code> e <code>@PersistenceContext(unitName = \"EsamePU\")</code>.</li><li>Singleton: <code>@Singleton</code> e <code>@Startup</code>, così parte al deploy.</li><li>Aggiungi <code>@DataSourceDefinition</code>: classe del driver Derby, nome <code>java:global/jdbc/EsameDS</code>, utente, password, <code>EsameDB</code> e <code>create=true</code>.</li><li>In un metodo <code>@PostConstruct</code> fai <code>persist</code> dei tre medici.</li><li><code>persistence.xml</code>: persistence unit <code>EsamePU</code> di tipo JTA, con <code>jta-data-source</code> uguale al nome della data source e la creazione delle tabelle.</li></ol>",
+    "guida": [
+      {
+        "t": "Avvia Java DB e crea il progetto Studio",
+        "p": "<p>È il progetto delle tracce (l’archivio dei medici): lo userai anche negli esercizi dei cap. 24–32, quindi conservalo.</p><p>Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8. Nelle slide e all’esame trovi <code>javax.*</code>: è la stessa cosa, cambia solo il nome del package.</p>",
+        "nb": [
+          "Pannello <b>Services</b> (accanto a Projects; se non c’è: <b>Window → Services</b>) → <b>Databases</b> → tasto destro su <b>Java DB</b> → <b>Start Server</b>.",
+          "<b>File → New Project…</b> → <b>Java with Ant</b> → <b>Java Enterprise</b> → <b>EJB Module</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>Studio</code> → <b>Next</b>.",
+          "<b>Server</b>: GlassFish (quello che usi a lezione), <b>Java EE Version</b>: la più recente (Jakarta EE 10) → <b>Finish</b>."
+        ]
+      },
+      {
+        "t": "L’entità Medico",
+        "p": "<p>Il singleton inserisce dei medici, quindi serve l’entità. È quella dell’esercizio <b>“Entità con le named query”</b> (cap. 24), dove la costruirai pezzo per pezzo: per ora copiala così.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Medico</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/Medico.java",
+        "code": "package ejb;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.NamedQueries;\nimport jakarta.persistence.NamedQuery;\nimport java.io.Serializable;\n\n@Entity\n@NamedQueries({\n  @NamedQuery(name = Medico.FIND_ALL,\n              query = \"SELECT m FROM Medico m\"),\n  @NamedQuery(name = Medico.FIND_BY_ID,\n              query = \"SELECT m FROM Medico m WHERE m.id = :id\"),\n  @NamedQuery(name = Medico.FIND_BY_SPECIALIZZAZIONE,\n              query = \"SELECT m FROM Medico m WHERE m.specializzazione = :spec\"),\n  @NamedQuery(name = Medico.FIND_BY_TARIFFA_MAX,\n              query = \"SELECT m FROM Medico m WHERE m.tariffa <= :max\")\n})\npublic class Medico implements Serializable {\n\n  public static final String FIND_ALL = \"Medico.findAll\";\n  public static final String FIND_BY_ID = \"Medico.findById\";\n  public static final String FIND_BY_SPECIALIZZAZIONE = \"Medico.findBySpecializzazione\";\n  public static final String FIND_BY_TARIFFA_MAX = \"Medico.findByTariffaMax\";\n\n  @Id\n  private Long id;\n  private String nome;\n  private String specializzazione;\n  private String citta;\n  private Float tariffa;\n\n  public Medico() { }                     // obbligatorio per JPA\n\n  public Medico(Long id, String nome, String specializzazione,\n                String citta, Float tariffa) {\n    this.id = id;\n    this.nome = nome;\n    this.specializzazione = specializzazione;\n    this.citta = citta;\n    this.tariffa = tariffa;\n  }\n\n  public Long getId() { return id; }\n  public void setId(Long id) { this.id = id; }\n  public String getNome() { return nome; }\n  public void setNome(String nome) { this.nome = nome; }\n  public String getSpecializzazione() { return specializzazione; }\n  public void setSpecializzazione(String specializzazione) { this.specializzazione = specializzazione; }\n  public String getCitta() { return citta; }\n  public void setCitta(String citta) { this.citta = citta; }\n  public Float getTariffa() { return tariffa; }\n  public void setTariffa(Float tariffa) { this.tariffa = tariffa; }\n\n  @Override\n  public String toString() {\n    return id + \" - \" + nome + \" (\" + specializzazione + \", \" + citta\n        + \"), \" + tariffa + \" euro\";\n  }\n}"
+      },
+      {
+        "t": "Il producer dell’EntityManager",
+        "p": "<p>Gli altri bean scriveranno solo <code>@Inject EntityManager</code>; questa classe dice a CDI da dove prenderlo: dalla persistence unit <code>EsamePU</code>.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>DatabaseProducer</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/DatabaseProducer.java",
+        "code": "package ejb;\n\nimport jakarta.enterprise.inject.Produces;\nimport jakarta.persistence.EntityManager;\nimport jakarta.persistence.PersistenceContext;\n\npublic class DatabaseProducer {\n\n  @Produces\n  @PersistenceContext(unitName = \"EsamePU\")\n  private EntityManager em;\n}",
+        "dopo": "<p><code>@PersistenceContext</code> fa dare l’EntityManager dal container; <code>@Produces</code> lo rende disponibile per <code>@Inject</code>. All’esame è sempre uguale: cambia solo il nome della persistence unit.</p>"
+      },
+      {
+        "t": "Il singleton che popola il database",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>DatabasePopulator</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/DatabasePopulator.java",
+        "code": "package ejb;\n\nimport jakarta.annotation.PostConstruct;\nimport jakarta.annotation.sql.DataSourceDefinition;\nimport jakarta.ejb.Singleton;\nimport jakarta.ejb.Startup;\nimport jakarta.inject.Inject;\nimport jakarta.persistence.EntityManager;\n\n@Singleton\n@Startup\n@DataSourceDefinition(\n    className = \"org.apache.derby.jdbc.EmbeddedDataSource\",\n    name = \"java:global/jdbc/EsameDS\",\n    user = \"app\",\n    password = \"app\",\n    databaseName = \"EsameDB\",\n    properties = {\"connectionAttributes=;create=true\"})\npublic class DatabasePopulator {\n\n  @Inject\n  private EntityManager em;\n\n  @PostConstruct\n  private void populateDB() {\n    em.persist(new Medico(1L, \"Rossi\", \"Cardiologia\", \"Salerno\", 120F));\n    em.persist(new Medico(2L, \"Bianchi\", \"Dermatologia\", \"Napoli\", 90F));\n    em.persist(new Medico(3L, \"Verdi\", \"Cardiologia\", \"Avellino\", 100F));\n    System.out.println(\"Inseriti 3 medici\");\n  }\n}",
+        "dopo": "<p><code>@Singleton</code> + <code>@Startup</code>: una sola istanza, creata al deploy. <code>@PostConstruct</code> gira subito dopo, dentro una transazione: i <code>persist</code> vanno sul database. <code>@DataSourceDefinition</code> è la “database definition” che chiedono le tracce: con <code>create=true</code> il database <code>EsameDB</code> nasce se non c’è. <code>120F</code> è un <code>Float</code>, come il campo <code>tariffa</code>.</p>"
+      },
+      {
+        "t": "Il file persistence.xml",
+        "nb": [
+          "Tasto destro sul progetto <code>Studio</code> → <b>New → Other…</b> → <b>Persistence</b> → <b>Persistence Unit</b> → <b>Next</b>.",
+          "<b>Persistence Unit Name</b>: <code>EsamePU</code>; in <b>Data Source</b> scrivi <code>java:global/jdbc/EsameDS</code> (se non ti fa scrivere, scegline una qualsiasi: tra poco sostituisci tutto); <b>Table Generation Strategy</b>: <b>Drop and Create</b> → <b>Finish</b>.",
+          "Si apre <code>persistence.xml</code> in <b>Configuration Files</b>: passa alla scheda <b>Source</b> in alto, cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · Configuration Files/persistence.xml",
+        "code": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<persistence version=\"3.0\" xmlns=\"https://jakarta.ee/xml/ns/persistence\"\n             xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n             xsi:schemaLocation=\"https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd\">\n  <persistence-unit name=\"EsamePU\" transaction-type=\"JTA\">\n    <jta-data-source>java:global/jdbc/EsameDS</jta-data-source>\n    <class>ejb.Medico</class>\n    <properties>\n      <property name=\"jakarta.persistence.schema-generation.database.action\"\n                value=\"drop-and-create\"/>\n    </properties>\n  </persistence-unit>\n</persistence>",
+        "dopo": "<p>Le tre cose da ricordare: persistence unit <code>EsamePU</code> di tipo <b>JTA</b> (le transazioni le gestisce il container), <code>jta-data-source</code> <b>uguale</b> al <code>name</code> di <code>@DataSourceDefinition</code>, e <code>drop-and-create</code> per creare le tabelle a ogni deploy.</p>"
+      },
+      {
+        "t": "Il file beans.xml",
+        "nb": [
+          "Tasto destro sul progetto <code>Studio</code> → <b>New → Other…</b> → <b>Contexts and Dependency Injection</b> → <b>beans.xml (CDI Configuration File)</b> → <b>Next</b> → <b>Finish</b>.",
+          "Il file finisce in <b>Configuration Files</b>. Aprilo, cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · Configuration Files/beans.xml",
+        "code": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<beans xmlns=\"https://jakarta.ee/xml/ns/jakartaee\"\n       xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n       xsi:schemaLocation=\"https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/beans_4_0.xsd\"\n       version=\"4.0\" bean-discovery-mode=\"all\">\n</beans>",
+        "dopo": "<p>Serve perché CDI veda <code>DatabaseProducer</code>: senza, l’<code>@Inject EntityManager</code> fallisce al deploy.</p>"
+      },
+      {
+        "t": "Deploy e controllo",
+        "nb": [
+          "Tasto destro sul progetto <code>Studio</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>Studio</code>."
+        ],
+        "out": true,
+        "code": "Inseriti 3 medici",
+        "dopo": "<p>La riga compare nella scheda <b>GlassFish</b> dell’Output. Se il deploy dice che l’<code>EntityManager</code> è <b>ambiguo</b> (GlassFish 8), nel singleton sostituisci <code>@Inject</code> con <code>@PersistenceContext(unitName = \"EsamePU\")</code> e aggiungi <code>import jakarta.persistence.PersistenceContext;</code>.</p>"
+      }
+    ]
   },
   {
     "id": "j-ciclo",
@@ -1293,7 +2027,35 @@ const ESERCIZI = [
     "sol": "<p>Il <b>persistence context</b> è l’insieme delle entità <b>managed</b> gestite da un EntityManager: per ogni riga del database c’è al più un oggetto, e le sue modifiche vengono scritte sul database al flush o al commit.</p><div class=\"tbl\"><table><tr><th>Stato</th><th>Cosa vuol dire</th><th>Come ci si arriva</th></tr><tr><td>new</td><td>appena creato con <code>new</code>, non legato al database</td><td>costruttore</td></tr><tr><td>managed</td><td>nel persistence context: le modifiche vanno sul DB</td><td><code>persist</code>, <code>find</code>, una query, <code>merge</code> (restituisce la copia managed)</td></tr><tr><td>detached</td><td>non più gestito: le modifiche non vanno sul DB</td><td>fine della transazione o del contesto, <code>detach</code>, <code>clear</code>, <code>close</code>, serializzazione verso il client</td></tr><tr><td>removed</td><td>da cancellare al commit</td><td><code>remove</code> (solo su un’entità managed)</td></tr></table></div><p><b>Callback</b>: metodi dell’entità annotati con <code>@PrePersist</code>, <code>@PostPersist</code>, <code>@PreUpdate</code>, <code>@PostUpdate</code>, <code>@PreRemove</code>, <code>@PostRemove</code>, <code>@PostLoad</code>, chiamati dal provider prima o dopo l’operazione. Se la stessa logica serve a più entità si mette in una classe <b>listener</b>, collegata con <code>@EntityListeners</code>.</p>",
     "criteri": "i quattro stati (new, managed, detached, removed) con le operazioni che li cambiano; merge che riporta in managed; remove solo su managed; definizione di persistence context; elenco delle callback e i listener",
     "passi": "<ol><li>Parti dal persistence context: cos’è e chi lo gestisce.</li><li>Elenca i quattro stati: new, managed, detached, removed.</li><li>Per ogni stato scrivi con quale operazione ci si arriva: <code>persist</code>, <code>find</code>, <code>merge</code>, <code>detach</code>, <code>remove</code>…</li><li>Elenca le callback (da <code>@PrePersist</code> a <code>@PostLoad</code>) e quando vengono chiamate.</li><li>Chiudi con i listener (<code>@EntityListeners</code>).</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Parti dal persistence context",
+        "p": "<p>Gli stati di un’entità si capiscono solo rispetto al persistence context: comincia da lì.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Il persistence context è l'insieme delle entità managed gestite da un\nEntityManager: per ogni riga del database c'è al più un oggetto, e le\nsue modifiche vengono scritte sul database al flush o al commit.",
+        "dopo": "<p>È la “memoria” dell’EntityManager: un’entità dentro il contesto è <b>sorvegliata</b> (le modifiche vanno sul DB da sole), una fuori no.</p>"
+      },
+      {
+        "t": "I quattro stati e come ci si arriva",
+        "p": "<p>Per ogni stato: cosa vuol dire e con quale operazione ci si arriva. Una tabella è il modo più chiaro.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Stato     | Cosa vuol dire                             | Come ci si arriva\n----------|--------------------------------------------|---------------------------------------\nnew       | creato con new, non legato al database     | costruttore\nmanaged   | nel persistence context: le modifiche      | persist, find, una query,\n          | vanno sul DB                               | merge (restituisce la copia managed)\ndetached  | non più gestito: le modifiche non vanno    | fine della transazione o del contesto,\n          | sul DB                                     | detach, clear, close, invio al client\nremoved   | da cancellare al commit                    | remove (solo su un'entità managed)",
+        "dopo": "<p>Il caso che si sbaglia più spesso: un oggetto che arriva dal client è <b>detached</b>. Per salvarne le modifiche serve <code>merge</code>, e per cancellarlo <code>em.remove(em.merge(x))</code>, perché <code>remove</code> vuole un’entità managed. È esattamente quello che fa il bean nell’esercizio Videoteca.</p>"
+      },
+      {
+        "t": "Le callback",
+        "file": "Da scrivere nella risposta",
+        "code": "Callback: metodi dell'entità annotati con @PrePersist, @PostPersist,\n@PreUpdate, @PostUpdate, @PreRemove, @PostRemove, @PostLoad, che il\nprovider chiama prima o dopo l'operazione corrispondente.",
+        "dopo": "<p>Il nome dice quando: <code>Pre</code>/<code>Post</code> + l’operazione. <code>@PostLoad</code> è l’unica senza “Pre”: scatta dopo che l’entità è stata letta dal database. Un esempio d’uso: <code>@PrePersist</code> per impostare la data di creazione.</p>"
+      },
+      {
+        "t": "Chiudi con i listener",
+        "file": "Da scrivere nella risposta",
+        "code": "Se la stessa logica serve a più entità, i metodi di callback si mettono\nin una classe separata, il listener, collegata all'entità con\n@EntityListeners(NomeListener.class).",
+        "dopo": "<p>Nel listener il metodo riceve l’entità come parametro (es. <code>@PrePersist void prima(Object e)</code>). Con questi quattro pezzi la risposta copre tutto quello che chiede la traccia: contesto, stati, operazioni, callback.</p>"
+      }
+    ]
   },
   {
     "id": "e-client",
@@ -1303,7 +2065,66 @@ const ESERCIZI = [
     "testo": "<p>Per l’archivio dei medici (entità <code>Medico</code> con le sue named query) scrivi l’interfaccia remota, il bean stateless <code>MedicoEJB</code> con <code>findAll</code>, <code>findById</code> e <code>findBySpecializzazione</code>, e un client basato su invocazione remota che legge una specializzazione da tastiera e stampa i medici trovati. Il modulo si chiama <code>Studio</code>.</p>",
     "sol": "<h4>Interfaccia remota</h4><pre>@Remote\npublic interface MedicoEJBRemote {\n  List&lt;Medico&gt; findAll();\n  Medico findById(Long id);\n  List&lt;Medico&gt; findBySpecializzazione(String spec);\n}</pre><h4>Bean stateless</h4><pre>@Stateless\n@LocalBean\npublic class MedicoEJB implements MedicoEJBRemote {\n\n  @Inject\n  private EntityManager em;\n\n  public List&lt;Medico&gt; findAll() {\n    return em.createNamedQuery(Medico.FIND_ALL, Medico.class).getResultList();\n  }\n\n  public Medico findById(Long id) {\n    return em.createNamedQuery(Medico.FIND_BY_ID, Medico.class)\n             .setParameter(&quot;id&quot;, id)\n             .getSingleResult();\n  }\n\n  public List&lt;Medico&gt; findBySpecializzazione(String spec) {\n    return em.createNamedQuery(Medico.FIND_BY_SPECIALIZZAZIONE, Medico.class)\n             .setParameter(&quot;spec&quot;, spec)\n             .getResultList();\n  }\n}</pre><h4>Client</h4><pre>public class MedicoClient {\n\n  public static void main(String[] args) throws NamingException {\n    Context ctx = new InitialContext();\n    MedicoEJBRemote ejb = (MedicoEJBRemote) ctx.lookup(\n        &quot;java:global/Studio/MedicoEJB!ejb.MedicoEJBRemote&quot;);\n\n    Scanner in = new Scanner(System.in);\n    System.out.print(&quot;Specializzazione: &quot;);\n    String spec = in.nextLine();\n\n    List&lt;Medico&gt; medici = ejb.findBySpecializzazione(spec);\n    if (medici.isEmpty()) System.out.println(&quot;Nessun medico&quot;);\n    for (Medico m : medici) System.out.println(m);\n  }\n}</pre>",
     "criteri": "interfaccia @Remote; bean @Stateless che la implementa, con EntityManager iniettato e le named query con setParameter; getSingleResult per l’id e getResultList per le liste; client con InitialContext, lookup java:global/<modulo>/<bean>!<interfaccia>, lettura da tastiera e stampa",
-    "passi": "<ol><li>Interfaccia: annotala <code>@Remote</code>, con i tre metodi.</li><li>Bean: <code>@Stateless</code> (e <code>@LocalBean</code>), implementa l’interfaccia e si fa iniettare l’<code>EntityManager</code>.</li><li>In ogni metodo usa <code>createNamedQuery</code> con <code>setParameter</code>: <code>getSingleResult</code> per l’id, <code>getResultList</code> per le liste.</li><li>Client: <code>InitialContext</code>, lookup di <code>java:global/Studio/MedicoEJB!ejb.MedicoEJBRemote</code> e cast all’interfaccia.</li><li>Leggi la specializzazione con <code>Scanner</code> e stampa i medici, oppure “Nessun medico”.</li></ol>"
+    "passi": "<ol><li>Interfaccia: annotala <code>@Remote</code>, con i tre metodi.</li><li>Bean: <code>@Stateless</code> (e <code>@LocalBean</code>), implementa l’interfaccia e si fa iniettare l’<code>EntityManager</code>.</li><li>In ogni metodo usa <code>createNamedQuery</code> con <code>setParameter</code>: <code>getSingleResult</code> per l’id, <code>getResultList</code> per le liste.</li><li>Client: <code>InitialContext</code>, lookup di <code>java:global/Studio/MedicoEJB!ejb.MedicoEJBRemote</code> e cast all’interfaccia.</li><li>Leggi la specializzazione con <code>Scanner</code> e stampa i medici, oppure “Nessun medico”.</li></ol>",
+    "guida": [
+      {
+        "t": "L’interfaccia remota",
+        "p": "<p>Si continua il progetto <code>Studio</code> (entità <code>Medico</code>, producer, singleton, <code>persistence.xml</code> e <code>beans.xml</code>). Se non ce l’hai, fai prima l’esercizio <b>“Singleton che popola il database e persistence.xml”</b> (cap. 23): crea il progetto con tutto quello che serve.</p><p>Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8. Nelle slide e all’esame trovi <code>javax.*</code>: è la stessa cosa, cambia solo il nome del package.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Interface…</b> (se non c’è: <b>New → Other… → Java → Java Interface</b>).",
+          "<b>Interface Name</b>: <code>MedicoEJBRemote</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/MedicoEJBRemote.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.Remote;\nimport java.util.List;\n\n@Remote\npublic interface MedicoEJBRemote {\n  List<Medico> findAll();\n  Medico findById(Long id);\n  List<Medico> findBySpecializzazione(String spec);\n}",
+        "dopo": "<p>È tutto quello che il client potrà chiedere. Medico viaggia in rete: per questo è <code>Serializable</code>.</p>"
+      },
+      {
+        "t": "Il bean stateless",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>MedicoEJB</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/MedicoEJB.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.LocalBean;\nimport jakarta.ejb.Stateless;\nimport jakarta.inject.Inject;\nimport jakarta.persistence.EntityManager;\nimport java.util.List;\n\n@Stateless\n@LocalBean\npublic class MedicoEJB implements MedicoEJBRemote {\n\n  @Inject\n  private EntityManager em;\n\n  @Override\n  public List<Medico> findAll() {\n    return em.createNamedQuery(Medico.FIND_ALL, Medico.class).getResultList();\n  }\n\n  @Override\n  public Medico findById(Long id) {\n    return em.createNamedQuery(Medico.FIND_BY_ID, Medico.class)\n             .setParameter(\"id\", id)\n             .getSingleResult();\n  }\n\n  @Override\n  public List<Medico> findBySpecializzazione(String spec) {\n    return em.createNamedQuery(Medico.FIND_BY_SPECIALIZZAZIONE, Medico.class)\n             .setParameter(\"spec\", spec)\n             .getResultList();\n  }\n}",
+        "dopo": "<p>Lo schema è sempre lo stesso: <code>createNamedQuery(nome, Classe.class)</code>, poi <code>setParameter</code> per ogni <code>:parametro</code>, poi <code>getResultList()</code> per una lista o <code>getSingleResult()</code> per un solo risultato (se non trova niente lancia <code>NoResultException</code>). <code>@LocalBean</code> lo rende usabile anche da altri bean del server.</p>"
+      },
+      {
+        "t": "Deploy",
+        "nb": [
+          "Tasto destro sul progetto <code>Studio</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>Studio</code>."
+        ],
+        "dopo": "<p>Nel log di GlassFish devono comparire “Inseriti 3 medici” e il nome JNDI <code>java:global/Studio/MedicoEJB!ejb.MedicoEJBRemote</code>.</p>"
+      },
+      {
+        "t": "Il client che legge da tastiera",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>StudioClient</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel progetto client, tasto destro su <b>Libraries</b> → <b>Add JAR/Folder…</b> e scegli <code>gf-client.jar</code>, nella cartella di GlassFish sotto <code>glassfish/lib</code>. Per esempio <code>~/glassfish7/glassfish/lib/gf-client.jar</code> sul Mac, <code>C:\\glassfish7\\glassfish\\lib\\gf-client.jar</code> su Windows.",
+          "Di nuovo tasto destro su <b>Libraries</b> → <b>Add Project…</b> → scegli il progetto <code>Studio</code> → <b>Add Project JAR Files</b>. Così il client vede le classi del server (l’interfaccia remota e le entità).",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>StudioClient</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>MedicoClient</code>, <b>Package</b>: <code>client</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "StudioClient · client/MedicoClient.java",
+        "code": "package client;\n\nimport ejb.Medico;\nimport ejb.MedicoEJBRemote;\nimport java.util.List;\nimport java.util.Scanner;\nimport javax.naming.Context;\nimport javax.naming.InitialContext;\nimport javax.naming.NamingException;\n\npublic class MedicoClient {\n\n  public static void main(String[] args) throws NamingException {\n    Context ctx = new InitialContext();\n    MedicoEJBRemote ejb = (MedicoEJBRemote) ctx.lookup(\n        \"java:global/Studio/MedicoEJB!ejb.MedicoEJBRemote\");\n\n    Scanner in = new Scanner(System.in);\n    System.out.print(\"Specializzazione: \");\n    String spec = in.nextLine();\n\n    List<Medico> medici = ejb.findBySpecializzazione(spec);\n    if (medici.isEmpty()) System.out.println(\"Nessun medico\");\n    for (Medico m : medici) System.out.println(m);\n  }\n}",
+        "dopo": "<p>“Client basato su invocazione remota” vuol dire proprio questo: <code>InitialContext</code>, <code>lookup</code> con il nome globale <code>java:global/&lt;modulo&gt;/&lt;bean&gt;!&lt;interfaccia&gt;</code> e cast all’interfaccia remota.</p>"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>MedicoClient.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso.",
+          "Quando compare <code>Specializzazione:</code> clicca nell’Output, scrivi <code>Cardiologia</code> e premi <kbd>Invio</kbd>."
+        ],
+        "out": true,
+        "code": "Specializzazione: Cardiologia\n1 - Rossi (Cardiologia, Salerno), 120.0 euro\n3 - Verdi (Cardiologia, Avellino), 100.0 euro",
+        "dopo": "<p>Prova anche <code>Ortopedia</code>: esce “Nessun medico”. Attenzione alle maiuscole: <code>cardiologia</code> non trova niente, perché il confronto in JPQL è esatto.</p>"
+      }
+    ]
   },
   {
     "id": "e-bmt",
@@ -1313,7 +2134,58 @@ const ESERCIZI = [
     "testo": "<p>Ogni medico ha un campo <code>posti</code> (visite ancora prenotabili). Scrivi un EJB con transazioni <b>bean-managed</b> con il metodo <code>prenota(Long idMedico)</code>: in una transazione legge il medico, controlla che ci siano posti, li diminuisce di uno e conferma; se non ci sono posti, o qualcosa va storto, annulla la transazione e lancia un’eccezione.</p>",
     "sol": "<pre>@Stateless\n@TransactionManagement(TransactionManagementType.BEAN)\npublic class PrenotazioneEJB {\n\n  @PersistenceContext(unitName = &quot;EsamePU&quot;)\n  private EntityManager em;\n\n  @Resource\n  private UserTransaction ut;\n\n  public void prenota(Long idMedico) throws Exception {\n    ut.begin();\n    try {\n      em.joinTransaction();                     // l&#x27;EntityManager entra nella transazione\n      Medico m = em.find(Medico.class, idMedico);\n      if (m == null || m.getPosti() &lt;= 0) {\n        throw new IllegalStateException(&quot;Nessun posto disponibile&quot;);\n      }\n      m.setPosti(m.getPosti() - 1);\n      ut.commit();                              // le modifiche vanno sul database\n    } catch (Exception e) {\n      ut.rollback();                            // niente cambia\n      throw e;\n    }\n  }\n}</pre><p>Con <code>@TransactionManagement(BEAN)</code> le transazioni le decide il bean: <code>UserTransaction</code> si ottiene con <code>@Resource</code> e si usano <code>begin</code>, <code>commit</code> e <code>rollback</code>. Con le transazioni <b>container-managed</b> (il default) basterebbe il metodo, con <code>@TransactionAttribute(REQUIRED)</code> implicito, e per annullare <code>setRollbackOnly()</code> o un’eccezione di sistema.</p>",
     "criteri": "@TransactionManagement(TransactionManagementType.BEAN); UserTransaction con @Resource; begin prima delle operazioni, commit alla fine; rollback in caso di errore o di posti esauriti; modifica dell’entità managed",
-    "passi": "<ol><li>Annota il bean con <code>@TransactionManagement(TransactionManagementType.BEAN)</code>.</li><li>Fatti dare la <code>UserTransaction</code> con <code>@Resource</code> e l’<code>EntityManager</code> con <code>@PersistenceContext</code>.</li><li>In <code>prenota</code>: <code>ut.begin()</code>, poi <code>em.joinTransaction()</code>, poi <code>find</code> del medico.</li><li>Se non ci sono posti lancia un’eccezione; altrimenti diminuisci i posti e chiama <code>ut.commit()</code>.</li><li>Nel <code>catch</code> chiama <code>ut.rollback()</code> e rilancia l’eccezione.</li></ol>"
+    "passi": "<ol><li>Annota il bean con <code>@TransactionManagement(TransactionManagementType.BEAN)</code>.</li><li>Fatti dare la <code>UserTransaction</code> con <code>@Resource</code> e l’<code>EntityManager</code> con <code>@PersistenceContext</code>.</li><li>In <code>prenota</code>: <code>ut.begin()</code>, poi <code>em.joinTransaction()</code>, poi <code>find</code> del medico.</li><li>Se non ci sono posti lancia un’eccezione; altrimenti diminuisci i posti e chiama <code>ut.commit()</code>.</li><li>Nel <code>catch</code> chiama <code>ut.rollback()</code> e rilancia l’eccezione.</li></ol>",
+    "guida": [
+      {
+        "t": "Aggiungi i posti al medico",
+        "p": "<p>Si continua il progetto <code>Studio</code> con il client <code>StudioClient</code> (esercizio “EJB stateless remoto…”, cap. 27). Se non ce l’hai, fai prima l’esercizio <b>“Singleton che popola il database e persistence.xml”</b> (cap. 23): crea il progetto con tutto quello che serve.</p><p>In <code>Medico.java</code> aggiungi il campo sotto <code>tariffa</code> e i due metodi sotto gli altri getter.</p>",
+        "file": "Studio · ejb/Medico.java",
+        "code": "  private Integer posti = 2;              // visite ancora prenotabili\n\n  public Integer getPosti() { return posti; }\n  public void setPosti(Integer posti) { this.posti = posti; }",
+        "dopo": "<p>Con il valore iniziale 2, i medici inseriti dal singleton partono tutti con 2 posti: basta per vedere una prenotazione rifiutata. Con <code>drop-and-create</code> la colonna nuova compare da sola al prossimo deploy.</p>"
+      },
+      {
+        "t": "L’interfaccia remota per provarlo",
+        "p": "<p>La traccia non la chiede, ma serve al client per chiamare <code>prenota</code>.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Interface…</b> (se non c’è: <b>New → Other… → Java → Java Interface</b>).",
+          "<b>Interface Name</b>: <code>PrenotazioneEJBRemote</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/PrenotazioneEJBRemote.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.Remote;\n\n@Remote\npublic interface PrenotazioneEJBRemote {\n  void prenota(Long idMedico) throws Exception;\n}"
+      },
+      {
+        "t": "Il bean con transazioni bean-managed",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>PrenotazioneEJB</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/PrenotazioneEJB.java",
+        "code": "package ejb;\n\nimport jakarta.annotation.Resource;\nimport jakarta.ejb.Stateless;\nimport jakarta.ejb.TransactionManagement;\nimport jakarta.ejb.TransactionManagementType;\nimport jakarta.persistence.EntityManager;\nimport jakarta.persistence.PersistenceContext;\nimport jakarta.transaction.UserTransaction;\n\n@Stateless\n@TransactionManagement(TransactionManagementType.BEAN)\npublic class PrenotazioneEJB implements PrenotazioneEJBRemote {\n\n  @PersistenceContext(unitName = \"EsamePU\")\n  private EntityManager em;\n\n  @Resource\n  private UserTransaction ut;\n\n  @Override\n  public void prenota(Long idMedico) throws Exception {\n    ut.begin();\n    try {\n      em.joinTransaction();                     // l'EntityManager entra nella transazione\n      Medico m = em.find(Medico.class, idMedico);\n      if (m == null || m.getPosti() <= 0) {\n        throw new IllegalStateException(\"Nessun posto disponibile\");\n      }\n      m.setPosti(m.getPosti() - 1);\n      ut.commit();                              // le modifiche vanno sul database\n    } catch (Exception e) {\n      ut.rollback();                            // niente cambia\n      throw e;\n    }\n  }\n}",
+        "dopo": "<p><code>@TransactionManagement(BEAN)</code>: le transazioni le apre e chiude il bean, non il container. La <code>UserTransaction</code> arriva con <code>@Resource</code>, e si usano <code>begin</code>, <code>commit</code> e <code>rollback</code>. Il medico trovato con <code>find</code> è <b>managed</b>: basta cambiare <code>posti</code> e al <code>commit</code> la modifica va sul database, senza <code>merge</code>. Con le transazioni container-managed (il default) non servirebbe niente di tutto questo.</p>"
+      },
+      {
+        "t": "Deploy e client di prova",
+        "nb": [
+          "Tasto destro sul progetto <code>Studio</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>Studio</code>.",
+          "Nel progetto <code>StudioClient</code>: tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b>, nome <code>PrenotaClient</code>, package <code>client</code> → <b>Finish</b>; cancella tutto e incolla."
+        ],
+        "file": "StudioClient · client/PrenotaClient.java",
+        "code": "package client;\n\nimport ejb.PrenotazioneEJBRemote;\nimport javax.naming.InitialContext;\nimport javax.naming.NamingException;\n\npublic class PrenotaClient {\n\n  public static void main(String[] args) throws NamingException {\n    PrenotazioneEJBRemote ejb = (PrenotazioneEJBRemote) new InitialContext().lookup(\n        \"java:global/Studio/PrenotazioneEJB!ejb.PrenotazioneEJBRemote\");\n\n    for (int i = 1; i <= 3; i++) {             // 3 prenotazioni, ma i posti sono 2\n      try {\n        ejb.prenota(1L);\n        System.out.println(\"Prenotazione \" + i + \": confermata\");\n      } catch (Exception e) {\n        System.out.println(\"Prenotazione \" + i + \": rifiutata\");\n      }\n    }\n  }\n}"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>PrenotaClient.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "Prenotazione 1: confermata\nPrenotazione 2: confermata\nPrenotazione 3: rifiutata",
+        "dopo": "<p>La terza va in <code>rollback</code>: i posti restano 0, non diventano −1. Se lo esegui di nuovo senza rifare il deploy, sono tutte rifiutate (i posti sono finiti). Nel log di GlassFish vedi anche l’eccezione della terza: è normale.</p>"
+      }
+    ]
   },
   {
     "id": "e-acid",
@@ -1324,7 +2196,34 @@ const ESERCIZI = [
     "sol": "<p><b>ACID</b>, con l’esempio di un bonifico (togli da un conto, aggiungi all’altro):</p><ul><li><b>Atomicità</b>: o tutte le operazioni o nessuna; il bonifico non può fermarsi a metà.</li><li><b>Consistenza</b>: si passa da uno stato valido a un altro; la somma dei due conti non cambia.</li><li><b>Isolamento</b>: le transazioni concorrenti non vedono i risultati parziali l’una dell’altra.</li><li><b>Durabilità</b>: dopo il commit il risultato resta, anche se il sistema cade.</li></ul><p><b>Two-phase commit</b>: quando una transazione tocca più risorse (per esempio due database), un <b>coordinatore</b> (il transaction manager) la chiude in due fasi.</p><ol><li><b>Preparazione</b>: chiede a ogni partecipante se può fare il commit; ognuno prepara le modifiche in modo da poterle confermare anche dopo un guasto e risponde sì o no.</li><li><b>Commit</b>: se tutti hanno risposto sì, ordina a tutti il commit; se anche uno ha risposto no (o non risponde), ordina a tutti il rollback.</li></ol>",
     "criteri": "le quattro proprietà spiegate con un esempio; ruolo del coordinatore e dei partecipanti; le due fasi (prepare e commit/rollback); basta un no per annullare tutto",
     "passi": "<ol><li>Scegli un esempio semplice, per esempio un bonifico tra due conti.</li><li>Spiega le quattro proprietà una per una, sempre sull’esempio.</li><li>Two-phase commit: di’ quando serve (più risorse insieme) e chi fa da coordinatore.</li><li>Descrivi la fase di preparazione e la fase di commit o rollback.</li><li>Ricorda cosa succede se anche un solo partecipante risponde no.</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Scegli un esempio",
+        "p": "<p>Le quattro proprietà si spiegano molto meglio su un caso concreto: il bonifico è il classico, perché fa due operazioni che devono andare insieme.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Esempio: un bonifico di 100 euro da A a B è una transazione con due\noperazioni: togliere 100 euro dal conto A e aggiungerli al conto B."
+      },
+      {
+        "t": "Le proprietà ACID, una per una",
+        "p": "<p>Per ognuna: la definizione e cosa vuol dire sul bonifico.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "- Atomicità: o tutte le operazioni o nessuna; il bonifico non può\n  fermarsi a metà (soldi tolti ad A ma non arrivati a B).\n- Consistenza: si passa da uno stato valido a un altro; la somma dei\n  due conti prima e dopo è la stessa.\n- Isolamento: le transazioni concorrenti non vedono i risultati\n  parziali l'una dell'altra; nessuno vede A già scalato e B non ancora.\n- Durabilità: dopo il commit il risultato resta, anche se il sistema\n  cade subito dopo.",
+        "dopo": "<p>Un trucco per ricordarle: <b>A</b> = tutto o niente, <b>C</b> = le regole restano vere, <b>I</b> = come se fossero una dopo l’altra, <b>D</b> = il commit è per sempre.</p>"
+      },
+      {
+        "t": "Two-phase commit: quando serve",
+        "file": "Da scrivere nella risposta",
+        "code": "Il two-phase commit serve quando una transazione tocca più risorse\n(per esempio due database diversi): un coordinatore, il transaction\nmanager, la chiude in due fasi.",
+        "dopo": "<p>Con un solo database basta il suo commit; con due, ognuno potrebbe confermare per conto suo e l’altro no, rompendo l’atomicità. Per questo serve qualcuno che decida per tutti.</p>"
+      },
+      {
+        "t": "Le due fasi",
+        "file": "Da scrivere nella risposta",
+        "code": "1. Preparazione: il coordinatore chiede a ogni partecipante se può\n   fare il commit; ognuno prepara le modifiche in modo da poterle\n   confermare anche dopo un guasto e risponde sì o no.\n2. Commit: se tutti hanno risposto sì, ordina a tutti il commit; se\n   anche uno solo ha risposto no (o non risponde), ordina a tutti il\n   rollback.",
+        "dopo": "<p>La frase chiave da non dimenticare: <b>basta un solo “no” per annullare tutto</b>. Così anche una transazione distribuita resta atomica. Negli EJB lo fa il container, tramite JTA.</p>"
+      }
+    ]
   },
   {
     "id": "m-topic",
@@ -1334,7 +2233,59 @@ const ESERCIZI = [
     "testo": "<p>Scrivi un client basato su messaggi che invii sul topic un messaggio per cambiare la tariffa di un medico (id e nuova tariffa). Lato server, un MDB riceve il messaggio e aggiorna il medico tramite l’EJB. Usa la ConnectionFactory <code>jms/javaee8/ConnectionFactory</code> e il topic <code>jms/javaee8/Topic</code>.</p>",
     "sol": "<h4>Il client (producer)</h4><pre>public class CambiaTariffa {\n\n  public static void main(String[] args) throws NamingException {\n    Context ctx = new InitialContext();\n    ConnectionFactory cf = (ConnectionFactory)\n        ctx.lookup(&quot;jms/javaee8/ConnectionFactory&quot;);\n    Destination topic = (Destination) ctx.lookup(&quot;jms/javaee8/Topic&quot;);\n\n    try (JMSContext context = cf.createContext()) {\n      context.createProducer().send(topic, &quot;2;95&quot;);   // &quot;id;tariffa&quot;\n    }\n  }\n}</pre><h4>L’MDB (consumer)</h4><pre>@MessageDriven(activationConfig = {\n  @ActivationConfigProperty(propertyName = &quot;destinationLookup&quot;,\n      propertyValue = &quot;jms/javaee8/Topic&quot;),\n  @ActivationConfigProperty(propertyName = &quot;destinationType&quot;,\n      propertyValue = &quot;javax.jms.Topic&quot;)\n})\npublic class TariffaMDB implements MessageListener {\n\n  @EJB\n  private MedicoEJB ejb;\n\n  public void onMessage(Message message) {\n    try {\n      String[] campi = message.getBody(String.class).split(&quot;;&quot;);\n      ejb.cambiaTariffa(Long.parseLong(campi[0]), Float.parseFloat(campi[1]));\n    } catch (JMSException e) {\n      e.printStackTrace();\n    }\n  }\n}</pre><h4>Nel bean</h4><pre>public Medico cambiaTariffa(Long id, Float tariffa) {\n  Medico m = findById(id);      // managed: la modifica va sul DB al commit\n  m.setTariffa(tariffa);\n  return m;\n}</pre>",
     "criteri": "lookup di ConnectionFactory e Destination; JMSContext (o Connection/Session/MessageProducer) e invio del messaggio; MDB con @MessageDriven, destinationLookup e destinationType del topic; onMessage che legge il corpo e chiama l’EJB; aggiornamento dell’entità managed",
-    "passi": "<ol><li>Client: lookup della <code>ConnectionFactory</code> e del topic, con i nomi della traccia.</li><li>Crea un <code>JMSContext</code> (con try-with-resources) e manda la stringa <code>\"id;tariffa\"</code> con <code>createProducer().send</code>.</li><li>MDB: <code>@MessageDriven</code> con <code>destinationLookup</code> e <code>destinationType</code> del topic, <code>implements MessageListener</code>.</li><li>In <code>onMessage</code> leggi il corpo con <code>getBody(String.class)</code>, dividilo con <code>split(\";\")</code> e converti i numeri.</li><li>Chiama un metodo del bean (iniettato con <code>@EJB</code>) che trova il medico e cambia la tariffa: è managed, quindi la modifica va sul database.</li></ol>"
+    "passi": "<ol><li>Client: lookup della <code>ConnectionFactory</code> e del topic, con i nomi della traccia.</li><li>Crea un <code>JMSContext</code> (con try-with-resources) e manda la stringa <code>\"id;tariffa\"</code> con <code>createProducer().send</code>.</li><li>MDB: <code>@MessageDriven</code> con <code>destinationLookup</code> e <code>destinationType</code> del topic, <code>implements MessageListener</code>.</li><li>In <code>onMessage</code> leggi il corpo con <code>getBody(String.class)</code>, dividilo con <code>split(\";\")</code> e converti i numeri.</li><li>Chiama un metodo del bean (iniettato con <code>@EJB</code>) che trova il medico e cambia la tariffa: è managed, quindi la modifica va sul database.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il topic e la ConnectionFactory su GlassFish",
+        "p": "<p>Si continua il progetto <code>Studio</code> con il bean <code>MedicoEJB</code> e il client <code>StudioClient</code> (esercizio “EJB stateless remoto…”, cap. 27). Se non ce l’hai, fai prima l’esercizio <b>“Singleton che popola il database e persistence.xml”</b> (cap. 23): crea il progetto con tutto quello che serve.</p><p>Le destinazioni JMS sono risorse del server: vanno create su GlassFish con i nomi della traccia.</p>",
+        "nb": [
+          "Pannello <b>Services</b> → <b>Servers</b> → tasto destro su <b>GlassFish</b> → <b>Start</b> (se è spento), poi di nuovo tasto destro → <b>View Domain Admin Console</b>. Si apre il browser su <code>localhost:4848</code>.",
+          "A sinistra: <b>Resources → JMS Resources → Connection Factories</b> → <b>New…</b>. <b>JNDI Name</b>: <code>jms/javaee8/ConnectionFactory</code>, <b>Resource Type</b>: <code>jakarta.jms.ConnectionFactory</code> → <b>OK</b>.",
+          "<b>Resources → JMS Resources → Destination Resources</b> → <b>New…</b>. <b>JNDI Name</b>: <code>jms/javaee8/Topic</code>, <b>Physical Destination Name</b>: <code>Topic</code>, <b>Resource Type</b>: <code>jakarta.jms.Topic</code> → <b>OK</b>."
+        ],
+        "dopo": "<p>Se nella lista ci sono già con questi nomi (per esempio dal laboratorio), salta questo passo. Il codice usa <code>jakarta.*</code>, che è quello che compila su GlassFish 7 e 8; nelle slide e all’esame trovi <code>javax.*</code>: cambia solo il nome del package.</p>"
+      },
+      {
+        "t": "Nel bean: il metodo che cambia la tariffa",
+        "p": "<p>In <code>MedicoEJB.java</code> incolla il metodo sotto <code>findBySpecializzazione</code> (prima dell’ultima <code>}</code>).</p>",
+        "file": "Studio · ejb/MedicoEJB.java",
+        "code": "  public Medico cambiaTariffa(Long id, Float tariffa) {\n    Medico m = findById(id);      // managed: la modifica va sul DB al commit\n    m.setTariffa(tariffa);\n    return m;\n  }",
+        "dopo": "<p>Il medico trovato è <b>managed</b> (siamo nella transazione del metodo): basta il setter, senza <code>merge</code>. Non serve metterlo nell’interfaccia remota: lo chiama solo l’MDB, che sta sul server.</p>"
+      },
+      {
+        "t": "L’MDB che riceve i messaggi",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> di <code>Studio</code> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>TariffaMDB</code>, <b>Package</b>: <code>ejb</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Studio · ejb/TariffaMDB.java",
+        "code": "package ejb;\n\nimport jakarta.ejb.ActivationConfigProperty;\nimport jakarta.ejb.EJB;\nimport jakarta.ejb.MessageDriven;\nimport jakarta.jms.JMSException;\nimport jakarta.jms.Message;\nimport jakarta.jms.MessageListener;\n\n@MessageDriven(activationConfig = {\n  @ActivationConfigProperty(propertyName = \"destinationLookup\",\n      propertyValue = \"jms/javaee8/Topic\"),\n  @ActivationConfigProperty(propertyName = \"destinationType\",\n      propertyValue = \"jakarta.jms.Topic\")\n})\npublic class TariffaMDB implements MessageListener {\n\n  @EJB\n  private MedicoEJB ejb;\n\n  @Override\n  public void onMessage(Message message) {\n    try {\n      String[] campi = message.getBody(String.class).split(\";\");   // \"id;tariffa\"\n      Medico m = ejb.cambiaTariffa(Long.parseLong(campi[0]), Float.parseFloat(campi[1]));\n      System.out.println(\"Nuova tariffa: \" + m);\n    } catch (JMSException e) {\n      e.printStackTrace();\n    }\n  }\n}",
+        "dopo": "<p>L’MDB non ha interfaccia: nessuno lo chiama direttamente. Il container lo iscrive al topic indicato in <code>activationConfig</code> e chiama <code>onMessage</code> a ogni messaggio, in modo <b>asincrono</b>. Il bean lo inietta con <code>@EJB</code> (funziona perché <code>MedicoEJB</code> ha <code>@LocalBean</code>).</p>"
+      },
+      {
+        "t": "Il client che manda il messaggio",
+        "nb": [
+          "Tasto destro sul progetto <code>Studio</code> → <b>Clean and Build</b>, poi tasto destro → <b>Deploy</b>. GlassFish parte da solo (la prima volta ci mette un po’).",
+          "Nel pannello <b>Output</b> guarda la scheda <b>GlassFish</b>: se non ci sono righe rosse il deploy è andato. In <b>Services → Servers → GlassFish → Applications</b> deve comparire <code>Studio</code>.",
+          "Nel progetto <code>StudioClient</code>: tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b>, nome <code>CambiaTariffa</code>, package <code>client</code> → <b>Finish</b>; cancella tutto e incolla."
+        ],
+        "file": "StudioClient · client/CambiaTariffa.java",
+        "code": "package client;\n\nimport jakarta.jms.ConnectionFactory;\nimport jakarta.jms.Destination;\nimport jakarta.jms.JMSContext;\nimport javax.naming.Context;\nimport javax.naming.InitialContext;\nimport javax.naming.NamingException;\n\npublic class CambiaTariffa {\n\n  public static void main(String[] args) throws NamingException {\n    Context ctx = new InitialContext();\n    ConnectionFactory cf = (ConnectionFactory)\n        ctx.lookup(\"jms/javaee8/ConnectionFactory\");\n    Destination topic = (Destination) ctx.lookup(\"jms/javaee8/Topic\");\n\n    try (JMSContext context = cf.createContext()) {\n      context.createProducer().send(topic, \"2;95\");   // \"id;tariffa\"\n    }\n    System.out.println(\"Messaggio inviato\");\n  }\n}",
+        "dopo": "<p>I quattro passi del producer fuori dal container: <b>lookup</b> di factory e destinazione, <b>JMSContext</b>, <b>createProducer</b>, <b>send</b>. Il client non sa chi riceverà il messaggio e non aspetta la risposta.</p>"
+      },
+      {
+        "t": "Esegui e controlla",
+        "nb": [
+          "Tasto destro su <code>CambiaTariffa.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso.",
+          "Guarda la scheda <b>GlassFish</b> dell’Output, poi esegui <code>MedicoClient.java</code> e scrivi <code>Dermatologia</code>."
+        ],
+        "out": true,
+        "code": "Nuova tariffa: 2 - Bianchi (Dermatologia, Napoli), 95.0 euro",
+        "dopo": "<p>La riga compare nel log di GlassFish (la stampa l’MDB, sul server). Con <code>MedicoClient</code> vedi che Bianchi ora costa 95 invece di 90: la modifica è sul database. Il topic lo ricevono tutti gli iscritti; con una coda (point-to-point) il messaggio andrebbe a un solo consumer.</p>"
+      }
+    ]
   },
   {
     "id": "m-teoria",
@@ -1345,7 +2296,29 @@ const ESERCIZI = [
     "sol": "<p><b>JMS</b> è l’API standard di Java per la comunicazione <b>asincrona</b> tramite messaggi: chi invia (producer) e chi riceve (consumer) non si conoscono e non devono essere attivi nello stesso momento; in mezzo c’è il provider (il MOM), che conserva i messaggi nelle destinazioni.</p><div class=\"tbl\"><table><tr><th></th><th>Point-to-point</th><th>Publish/subscribe</th></tr><tr><td>Destinazione</td><td>coda (queue)</td><td>topic</td></tr><tr><td>Chi riceve</td><td>un solo consumer per messaggio</td><td>tutti gli iscritti al topic</td></tr><tr><td>Tempo</td><td>il messaggio resta in coda finché qualcuno lo consuma</td><td>di norma lo ricevono solo gli iscritti attivi (tranne le sottoscrizioni durable)</td></tr><tr><td>Conferma</td><td>il consumer conferma la ricezione (acknowledge)</td><td>idem, per ogni iscritto</td></tr></table></div><p>Un <b>Message-Driven Bean</b> è un EJB senza interfaccia per i client, che consuma i messaggi in modo asincrono: si annota con <code>@MessageDriven</code> (con la destinazione in <code>activationConfig</code>), implementa <code>MessageListener</code> e il container chiama <code>onMessage</code> a ogni messaggio.</p>",
     "criteri": "JMS come comunicazione asincrona e disaccoppiata con provider in mezzo; coda contro topic, uno contro tutti, persistenza del messaggio; definizione di MDB con @MessageDriven, MessageListener e onMessage",
     "passi": "<ol><li>Definisci JMS: comunicazione asincrona tramite un provider, chi invia e chi riceve non si conoscono.</li><li>Point-to-point: la coda, un solo consumer per messaggio, il messaggio resta finché qualcuno lo consuma.</li><li>Publish/subscribe: il topic, lo ricevono tutti gli iscritti; le sottoscrizioni durable.</li><li>MDB: <code>@MessageDriven</code>, <code>MessageListener</code>, <code>onMessage</code> chiamato dal container.</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Cos’è JMS",
+        "p": "<p>La traccia chiede prima la definizione: le parole chiave sono <b>asincrona</b> e <b>non si conoscono</b>.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "JMS (Java Message Service) è l'API standard di Java per la comunicazione\nasincrona tramite messaggi: chi invia (producer) e chi riceve (consumer)\nnon si conoscono e non devono essere attivi nello stesso momento. In\nmezzo c'è il provider (il MOM), che conserva i messaggi nelle\ndestinazioni.",
+        "dopo": "<p>Confrontalo con un EJB remoto: lì il client chiama un metodo e <b>aspetta</b> la risposta; con JMS il producer manda il messaggio e va avanti.</p>"
+      },
+      {
+        "t": "Point-to-point e publish/subscribe",
+        "p": "<p>Le differenze sono più chiare in una tabella, punto per punto.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "              | Point-to-point                 | Publish/subscribe\n--------------|--------------------------------|-------------------------------\nDestinazione  | coda (queue)                   | topic\nChi riceve    | un solo consumer per messaggio | tutti gli iscritti al topic\nTempo         | il messaggio resta in coda     | lo ricevono solo gli iscritti\n              | finché qualcuno lo consuma     | attivi (tranne le durable)\nConferma      | il consumer conferma           | idem, per ogni iscritto\n              | (acknowledge)                  |",
+        "dopo": "<p>Esempi per ricordarle: una <b>coda</b> è come gli ordini da evadere (ognuno lo prepara un solo magazziniere), un <b>topic</b> come un canale di notizie (lo leggono tutti gli iscritti). Le sottoscrizioni <b>durable</b> conservano i messaggi anche per chi in quel momento non è collegato.</p>"
+      },
+      {
+        "t": "Il Message-Driven Bean",
+        "file": "Da scrivere nella risposta",
+        "code": "Un Message-Driven Bean è un EJB senza interfaccia per i client, che\nconsuma i messaggi in modo asincrono: si annota con @MessageDriven\n(con la destinazione in activationConfig), implementa MessageListener\ne il container chiama onMessage a ogni messaggio che arriva.",
+        "dopo": "<p>Nessuno lo chiama direttamente: è il container che lo collega alla coda o al topic. Lo vedi in pratica nell’esercizio <b>“Client JMS su topic e MDB che aggiorna l’archivio”</b> (cap. 32).</p>"
+      }
+    ]
   }
 ];
 
@@ -1758,6 +2731,37 @@ function esStart(id) {
   try { if (history.state && history.state.quiz) history.replaceState({ quiz: 1 }, ""); else history.pushState({ quiz: 1 }, ""); } catch (e) {}
   esAsk();
 }
+/* Guida con il codice (x.guida): un passo è { t, p, nb, file, code, out, dopo }.
+   t = titolo; p e dopo = HTML (cosa si fa e perché / cosa fa il codice e cosa controllare);
+   nb = clic da fare in NetBeans (array di HTML: menu in <b>, tasti in <kbd>), prima del codice;
+   code = testo semplice del codice da copiare (si mostra con esc); file = dove va (es. "Conto.java");
+   out: true = è quello che si vede in uscita, non codice da copiare (niente pulsante Copia). */
+function guidaHtml(steps) {
+  const mac = steps.some(s => s.nb) ? `<p class="gmac">Sul Mac il <b>tasto destro</b> è il clic con due dita sul trackpad, oppure <kbd>Ctrl</kbd>+clic.</p>` : "";
+  return `${mac}<ol class="guida">${steps.map(s => `
+    <li class="gstep">
+      <h3>${esc(s.t)}</h3>
+      ${s.p || ""}
+      ${s.nb ? `<div class="gnb"><span class="gnb-h">In NetBeans</span><ol>${s.nb.map(n => `<li>${n}</li>`).join("")}</ol></div>` : ""}
+      ${s.code ? `<div class="gcode${s.out ? " out" : ""}"><div class="gcode-h"><span>${esc(s.file || (s.out ? "Cosa vedi" : "Codice"))}</span>${s.out ? "" : `<button class="gcopy" type="button">Copia</button>`}</div><pre>${esc(s.code)}</pre></div>` : ""}
+      ${s.dopo ? `<div class="dopo">${s.dopo}</div>` : ""}
+    </li>`).join("")}</ol>`;
+}
+function copyButtons(root) {
+  root.querySelectorAll(".gcopy").forEach(b => b.onclick = () => {
+    const text = b.closest(".gcode").querySelector("pre").textContent;
+    const done = () => { b.textContent = "Copiato ✓"; b.classList.add("ok"); setTimeout(() => { b.textContent = "Copia"; b.classList.remove("ok"); }, 1600); };
+    const old = () => {          // per i browser senza clipboard API (o pagina non sicura)
+      const t = document.createElement("textarea");
+      t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); done(); } catch (e) {}
+      t.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, old);
+    else old();
+  });
+}
 function esAsk() {
   document.body.classList.add("running");
   const a = run, x = a.x, c = chap(x.c), i = ES_ORD.indexOf(x), next = ES_ORD[i + 1];
@@ -1778,13 +2782,17 @@ function esAsk() {
   box.value = a.text;
   box.oninput = () => { a.text = box.value; };
   photoBox(a);
-  // con la guida i passi sono aperti; senza guida restano chiusi e si aprono solo se servono (scelta ricordata)
+  // con la guida i passi sono aperti; senza guida restano chiusi e si aprono solo se servono (scelta ricordata).
+  // Se l'esercizio ha la guida con il codice (x.guida) si mostra quella, altrimenti i passi a parole (x.passi).
   const passi = () => {
     const on = load().guida !== false;
     app.querySelectorAll(".gseg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.g === "1") === on)));
-    app.querySelector("#passi").innerHTML = on
-      ? `<p class="label">I passi</p><div class="passi">${x.passi}</div>`
-      : `<details class="retrace"><summary>Mostra i passi</summary><div class="passi">${x.passi}</div></details>`;
+    const body = x.guida ? guidaHtml(x.guida) : `<div class="passi">${x.passi}</div>`;
+    const box = app.querySelector("#passi");
+    box.innerHTML = on
+      ? `<p class="label">${x.guida ? (x.teoria ? "Passo passo, con la risposta" : "Passo passo, con il codice") : "I passi"}</p>${body}`
+      : `<details class="retrace"><summary>Mostra i passi</summary>${body}</details>`;
+    copyButtons(box);
   };
   app.querySelectorAll(".gseg button").forEach(b => b.onclick = () => {
     const saved = load();
