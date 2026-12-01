@@ -1194,7 +1194,8 @@ const TRACCE = [
    Due sono sul modello degli esercizi della prof (Hello World e Biblioteca, cap. 30 del quaderno, con anche quello che
    deve uscire); gli altri sul modello delle parti delle tracce, più thread e socket. "Senza guida" nasconde i passi
    (load().guida === false). Gli esercizi di codice hanno anche guida: i passi con i clic in NetBeans e il codice da
-   copiare (vedi guidaHtml); passi resta per quelli di teoria. Il codice delle guide usa jakarta.* (GlassFish 7 e 8). teoria: true = domanda di teoria (in "solo pratica" la Sessione la salta).
+   copiare (vedi guidaHtml); quelli di teoria
+   costruiscono la risposta un pezzo alla volta. passi resta come riserva. Il codice delle guide usa jakarta.* (GlassFish 7 e 8). teoria: true = domanda di teoria (in "solo pratica" la Sessione la salta).
    Gli esercizi d'esame veri, non guidati, sono le tracce della simulazione dello scritto. min = minuti indicativi. Ci si valuta come nella simulazione dello scritto: giusto, parzialmente giusto, sbagliato;
    l'ultimo voto resta in load().esercizi[id]. Si apre anche da fuori con Quiz%20PD.html#es-<id> (es. dalla Sessione).
    Il codice è stato compilato (con le API Java EE finte) e quello di thread e socket anche eseguito. */
@@ -1557,7 +1558,35 @@ const ESERCIZI = [
     "sol": "<p>Parte sequenziale: 40 s, cioè <b>s = 0,2</b>. Parte parallelizzabile: 160 s.</p><div class=\"tbl\"><table><tr><th>Core</th><th>Tempo</th><th>Speedup</th></tr><tr><td>1</td><td>200 s</td><td>1</td></tr><tr><td>4</td><td>40 + 160/4 = 80 s</td><td>200/80 = 2,5</td></tr><tr><td>8</td><td>40 + 160/8 = 60 s</td><td>200/60 ≈ 3,33</td></tr><tr><td>∞</td><td>40 s</td><td>1/0,2 = 5</td></tr></table></div><p><b>Legge di Amdahl</b>: con una frazione sequenziale s e N processori, lo speedup è <code>S(N) = 1 / (s + (1 − s)/N)</code>. Il limite per N → ∞ è <code>1/s</code>: la parte sequenziale limita il guadagno, per quanti core si aggiungano.</p>",
     "criteri": "frazione sequenziale ricavata dai dati; tempo = parte sequenziale + parte parallela / N; speedup = T1/TN; limite 1/s; formula della legge",
     "passi": "<ol><li>Trova la frazione sequenziale: <code>s</code> = tempo sequenziale / tempo totale.</li><li>Per N core: tempo = parte sequenziale + parte parallela / N.</li><li>Speedup = tempo con 1 core / tempo con N core.</li><li>Con infiniti core la parte parallela va a zero: lo speedup massimo è <code>1/s</code>.</li><li>Scrivi la formula generale <code>S(N) = 1 / (s + (1 − s)/N)</code>.</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Dividi il programma in due parti",
+        "p": "<p>Prima di tutto separa quello che si può parallelizzare da quello che non si può. Su 200 s, 40 s restano sequenziali comunque.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Parte sequenziale: 40 s → s = 40 / 200 = 0,2\nParte parallelizzabile: 200 − 40 = 160 s → 1 − s = 0,8",
+        "dopo": "<p><code>s</code> è la <b>frazione sequenziale</b>: tutto il resto dell’esercizio si calcola da qui. Con più core si accorcia solo la parte da 160 s.</p>"
+      },
+      {
+        "t": "Tempo e speedup con 4 e con 8 core",
+        "p": "<p>La parte sequenziale resta uguale, quella parallela si divide per il numero di core. Lo speedup è “quante volte più veloce” rispetto a 1 core.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Tempo(N) = 40 + 160 / N        Speedup(N) = 200 / Tempo(N)\n\nN = 4: Tempo = 40 + 160/4 = 80 s   →  Speedup = 200/80 = 2,5\nN = 8: Tempo = 40 + 160/8 = 60 s   →  Speedup = 200/60 ≈ 3,33",
+        "dopo": "<p>Nota: raddoppiando i core (da 4 a 8) il tempo scende solo da 80 a 60 s, non si dimezza. È proprio la parte sequenziale che frena.</p>"
+      },
+      {
+        "t": "Lo speedup massimo, con infiniti core",
+        "file": "Da scrivere nella risposta",
+        "code": "N → ∞: 160/N → 0, quindi Tempo → 40 s\nSpeedup massimo = 200/40 = 1/s = 1/0,2 = 5",
+        "dopo": "<p>Anche con un milione di core non si scende sotto i 40 s sequenziali: lo speedup non supera mai <b>5</b>. In generale il limite è <code>1/s</code>.</p>"
+      },
+      {
+        "t": "Enuncia la legge di Amdahl",
+        "file": "Da scrivere nella risposta",
+        "code": "Legge di Amdahl: se s è la frazione sequenziale di un programma\ne N il numero di processori, lo speedup è\n\n    S(N) = 1 / (s + (1 − s) / N)\n\ne per N → ∞ tende a 1/s: la parte sequenziale limita il guadagno,\nper quanti processori si aggiungano.",
+        "dopo": "<p>Prova a rifare i conti con la formula: con <code>s = 0,2</code> e <code>N = 4</code> viene <code>1 / (0,2 + 0,8/4) = 1 / 0,4 = 2,5</code>, come prima. All’esame scrivi sia la formula sia il significato: il punto è che <b>non conviene aggiungere core all’infinito</b>.</p>"
+      }
+    ]
   },
   {
     "id": "s-somma",
@@ -1998,7 +2027,35 @@ const ESERCIZI = [
     "sol": "<p>Il <b>persistence context</b> è l’insieme delle entità <b>managed</b> gestite da un EntityManager: per ogni riga del database c’è al più un oggetto, e le sue modifiche vengono scritte sul database al flush o al commit.</p><div class=\"tbl\"><table><tr><th>Stato</th><th>Cosa vuol dire</th><th>Come ci si arriva</th></tr><tr><td>new</td><td>appena creato con <code>new</code>, non legato al database</td><td>costruttore</td></tr><tr><td>managed</td><td>nel persistence context: le modifiche vanno sul DB</td><td><code>persist</code>, <code>find</code>, una query, <code>merge</code> (restituisce la copia managed)</td></tr><tr><td>detached</td><td>non più gestito: le modifiche non vanno sul DB</td><td>fine della transazione o del contesto, <code>detach</code>, <code>clear</code>, <code>close</code>, serializzazione verso il client</td></tr><tr><td>removed</td><td>da cancellare al commit</td><td><code>remove</code> (solo su un’entità managed)</td></tr></table></div><p><b>Callback</b>: metodi dell’entità annotati con <code>@PrePersist</code>, <code>@PostPersist</code>, <code>@PreUpdate</code>, <code>@PostUpdate</code>, <code>@PreRemove</code>, <code>@PostRemove</code>, <code>@PostLoad</code>, chiamati dal provider prima o dopo l’operazione. Se la stessa logica serve a più entità si mette in una classe <b>listener</b>, collegata con <code>@EntityListeners</code>.</p>",
     "criteri": "i quattro stati (new, managed, detached, removed) con le operazioni che li cambiano; merge che riporta in managed; remove solo su managed; definizione di persistence context; elenco delle callback e i listener",
     "passi": "<ol><li>Parti dal persistence context: cos’è e chi lo gestisce.</li><li>Elenca i quattro stati: new, managed, detached, removed.</li><li>Per ogni stato scrivi con quale operazione ci si arriva: <code>persist</code>, <code>find</code>, <code>merge</code>, <code>detach</code>, <code>remove</code>…</li><li>Elenca le callback (da <code>@PrePersist</code> a <code>@PostLoad</code>) e quando vengono chiamate.</li><li>Chiudi con i listener (<code>@EntityListeners</code>).</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Parti dal persistence context",
+        "p": "<p>Gli stati di un’entità si capiscono solo rispetto al persistence context: comincia da lì.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Il persistence context è l'insieme delle entità managed gestite da un\nEntityManager: per ogni riga del database c'è al più un oggetto, e le\nsue modifiche vengono scritte sul database al flush o al commit.",
+        "dopo": "<p>È la “memoria” dell’EntityManager: un’entità dentro il contesto è <b>sorvegliata</b> (le modifiche vanno sul DB da sole), una fuori no.</p>"
+      },
+      {
+        "t": "I quattro stati e come ci si arriva",
+        "p": "<p>Per ogni stato: cosa vuol dire e con quale operazione ci si arriva. Una tabella è il modo più chiaro.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Stato     | Cosa vuol dire                             | Come ci si arriva\n----------|--------------------------------------------|---------------------------------------\nnew       | creato con new, non legato al database     | costruttore\nmanaged   | nel persistence context: le modifiche      | persist, find, una query,\n          | vanno sul DB                               | merge (restituisce la copia managed)\ndetached  | non più gestito: le modifiche non vanno    | fine della transazione o del contesto,\n          | sul DB                                     | detach, clear, close, invio al client\nremoved   | da cancellare al commit                    | remove (solo su un'entità managed)",
+        "dopo": "<p>Il caso che si sbaglia più spesso: un oggetto che arriva dal client è <b>detached</b>. Per salvarne le modifiche serve <code>merge</code>, e per cancellarlo <code>em.remove(em.merge(x))</code>, perché <code>remove</code> vuole un’entità managed. È esattamente quello che fa il bean nell’esercizio Videoteca.</p>"
+      },
+      {
+        "t": "Le callback",
+        "file": "Da scrivere nella risposta",
+        "code": "Callback: metodi dell'entità annotati con @PrePersist, @PostPersist,\n@PreUpdate, @PostUpdate, @PreRemove, @PostRemove, @PostLoad, che il\nprovider chiama prima o dopo l'operazione corrispondente.",
+        "dopo": "<p>Il nome dice quando: <code>Pre</code>/<code>Post</code> + l’operazione. <code>@PostLoad</code> è l’unica senza “Pre”: scatta dopo che l’entità è stata letta dal database. Un esempio d’uso: <code>@PrePersist</code> per impostare la data di creazione.</p>"
+      },
+      {
+        "t": "Chiudi con i listener",
+        "file": "Da scrivere nella risposta",
+        "code": "Se la stessa logica serve a più entità, i metodi di callback si mettono\nin una classe separata, il listener, collegata all'entità con\n@EntityListeners(NomeListener.class).",
+        "dopo": "<p>Nel listener il metodo riceve l’entità come parametro (es. <code>@PrePersist void prima(Object e)</code>). Con questi quattro pezzi la risposta copre tutto quello che chiede la traccia: contesto, stati, operazioni, callback.</p>"
+      }
+    ]
   },
   {
     "id": "e-client",
@@ -2139,7 +2196,34 @@ const ESERCIZI = [
     "sol": "<p><b>ACID</b>, con l’esempio di un bonifico (togli da un conto, aggiungi all’altro):</p><ul><li><b>Atomicità</b>: o tutte le operazioni o nessuna; il bonifico non può fermarsi a metà.</li><li><b>Consistenza</b>: si passa da uno stato valido a un altro; la somma dei due conti non cambia.</li><li><b>Isolamento</b>: le transazioni concorrenti non vedono i risultati parziali l’una dell’altra.</li><li><b>Durabilità</b>: dopo il commit il risultato resta, anche se il sistema cade.</li></ul><p><b>Two-phase commit</b>: quando una transazione tocca più risorse (per esempio due database), un <b>coordinatore</b> (il transaction manager) la chiude in due fasi.</p><ol><li><b>Preparazione</b>: chiede a ogni partecipante se può fare il commit; ognuno prepara le modifiche in modo da poterle confermare anche dopo un guasto e risponde sì o no.</li><li><b>Commit</b>: se tutti hanno risposto sì, ordina a tutti il commit; se anche uno ha risposto no (o non risponde), ordina a tutti il rollback.</li></ol>",
     "criteri": "le quattro proprietà spiegate con un esempio; ruolo del coordinatore e dei partecipanti; le due fasi (prepare e commit/rollback); basta un no per annullare tutto",
     "passi": "<ol><li>Scegli un esempio semplice, per esempio un bonifico tra due conti.</li><li>Spiega le quattro proprietà una per una, sempre sull’esempio.</li><li>Two-phase commit: di’ quando serve (più risorse insieme) e chi fa da coordinatore.</li><li>Descrivi la fase di preparazione e la fase di commit o rollback.</li><li>Ricorda cosa succede se anche un solo partecipante risponde no.</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Scegli un esempio",
+        "p": "<p>Le quattro proprietà si spiegano molto meglio su un caso concreto: il bonifico è il classico, perché fa due operazioni che devono andare insieme.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "Esempio: un bonifico di 100 euro da A a B è una transazione con due\noperazioni: togliere 100 euro dal conto A e aggiungerli al conto B."
+      },
+      {
+        "t": "Le proprietà ACID, una per una",
+        "p": "<p>Per ognuna: la definizione e cosa vuol dire sul bonifico.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "- Atomicità: o tutte le operazioni o nessuna; il bonifico non può\n  fermarsi a metà (soldi tolti ad A ma non arrivati a B).\n- Consistenza: si passa da uno stato valido a un altro; la somma dei\n  due conti prima e dopo è la stessa.\n- Isolamento: le transazioni concorrenti non vedono i risultati\n  parziali l'una dell'altra; nessuno vede A già scalato e B non ancora.\n- Durabilità: dopo il commit il risultato resta, anche se il sistema\n  cade subito dopo.",
+        "dopo": "<p>Un trucco per ricordarle: <b>A</b> = tutto o niente, <b>C</b> = le regole restano vere, <b>I</b> = come se fossero una dopo l’altra, <b>D</b> = il commit è per sempre.</p>"
+      },
+      {
+        "t": "Two-phase commit: quando serve",
+        "file": "Da scrivere nella risposta",
+        "code": "Il two-phase commit serve quando una transazione tocca più risorse\n(per esempio due database diversi): un coordinatore, il transaction\nmanager, la chiude in due fasi.",
+        "dopo": "<p>Con un solo database basta il suo commit; con due, ognuno potrebbe confermare per conto suo e l’altro no, rompendo l’atomicità. Per questo serve qualcuno che decida per tutti.</p>"
+      },
+      {
+        "t": "Le due fasi",
+        "file": "Da scrivere nella risposta",
+        "code": "1. Preparazione: il coordinatore chiede a ogni partecipante se può\n   fare il commit; ognuno prepara le modifiche in modo da poterle\n   confermare anche dopo un guasto e risponde sì o no.\n2. Commit: se tutti hanno risposto sì, ordina a tutti il commit; se\n   anche uno solo ha risposto no (o non risponde), ordina a tutti il\n   rollback.",
+        "dopo": "<p>La frase chiave da non dimenticare: <b>basta un solo “no” per annullare tutto</b>. Così anche una transazione distribuita resta atomica. Negli EJB lo fa il container, tramite JTA.</p>"
+      }
+    ]
   },
   {
     "id": "m-topic",
@@ -2212,7 +2296,29 @@ const ESERCIZI = [
     "sol": "<p><b>JMS</b> è l’API standard di Java per la comunicazione <b>asincrona</b> tramite messaggi: chi invia (producer) e chi riceve (consumer) non si conoscono e non devono essere attivi nello stesso momento; in mezzo c’è il provider (il MOM), che conserva i messaggi nelle destinazioni.</p><div class=\"tbl\"><table><tr><th></th><th>Point-to-point</th><th>Publish/subscribe</th></tr><tr><td>Destinazione</td><td>coda (queue)</td><td>topic</td></tr><tr><td>Chi riceve</td><td>un solo consumer per messaggio</td><td>tutti gli iscritti al topic</td></tr><tr><td>Tempo</td><td>il messaggio resta in coda finché qualcuno lo consuma</td><td>di norma lo ricevono solo gli iscritti attivi (tranne le sottoscrizioni durable)</td></tr><tr><td>Conferma</td><td>il consumer conferma la ricezione (acknowledge)</td><td>idem, per ogni iscritto</td></tr></table></div><p>Un <b>Message-Driven Bean</b> è un EJB senza interfaccia per i client, che consuma i messaggi in modo asincrono: si annota con <code>@MessageDriven</code> (con la destinazione in <code>activationConfig</code>), implementa <code>MessageListener</code> e il container chiama <code>onMessage</code> a ogni messaggio.</p>",
     "criteri": "JMS come comunicazione asincrona e disaccoppiata con provider in mezzo; coda contro topic, uno contro tutti, persistenza del messaggio; definizione di MDB con @MessageDriven, MessageListener e onMessage",
     "passi": "<ol><li>Definisci JMS: comunicazione asincrona tramite un provider, chi invia e chi riceve non si conoscono.</li><li>Point-to-point: la coda, un solo consumer per messaggio, il messaggio resta finché qualcuno lo consuma.</li><li>Publish/subscribe: il topic, lo ricevono tutti gli iscritti; le sottoscrizioni durable.</li><li>MDB: <code>@MessageDriven</code>, <code>MessageListener</code>, <code>onMessage</code> chiamato dal container.</li></ol>",
-    "teoria": true
+    "teoria": true,
+    "guida": [
+      {
+        "t": "Cos’è JMS",
+        "p": "<p>La traccia chiede prima la definizione: le parole chiave sono <b>asincrona</b> e <b>non si conoscono</b>.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "JMS (Java Message Service) è l'API standard di Java per la comunicazione\nasincrona tramite messaggi: chi invia (producer) e chi riceve (consumer)\nnon si conoscono e non devono essere attivi nello stesso momento. In\nmezzo c'è il provider (il MOM), che conserva i messaggi nelle\ndestinazioni.",
+        "dopo": "<p>Confrontalo con un EJB remoto: lì il client chiama un metodo e <b>aspetta</b> la risposta; con JMS il producer manda il messaggio e va avanti.</p>"
+      },
+      {
+        "t": "Point-to-point e publish/subscribe",
+        "p": "<p>Le differenze sono più chiare in una tabella, punto per punto.</p>",
+        "file": "Da scrivere nella risposta",
+        "code": "              | Point-to-point                 | Publish/subscribe\n--------------|--------------------------------|-------------------------------\nDestinazione  | coda (queue)                   | topic\nChi riceve    | un solo consumer per messaggio | tutti gli iscritti al topic\nTempo         | il messaggio resta in coda     | lo ricevono solo gli iscritti\n              | finché qualcuno lo consuma     | attivi (tranne le durable)\nConferma      | il consumer conferma           | idem, per ogni iscritto\n              | (acknowledge)                  |",
+        "dopo": "<p>Esempi per ricordarle: una <b>coda</b> è come gli ordini da evadere (ognuno lo prepara un solo magazziniere), un <b>topic</b> come un canale di notizie (lo leggono tutti gli iscritti). Le sottoscrizioni <b>durable</b> conservano i messaggi anche per chi in quel momento non è collegato.</p>"
+      },
+      {
+        "t": "Il Message-Driven Bean",
+        "file": "Da scrivere nella risposta",
+        "code": "Un Message-Driven Bean è un EJB senza interfaccia per i client, che\nconsuma i messaggi in modo asincrono: si annota con @MessageDriven\n(con la destinazione in activationConfig), implementa MessageListener\ne il container chiama onMessage a ogni messaggio che arriva.",
+        "dopo": "<p>Nessuno lo chiama direttamente: è il container che lo collega alla coda o al topic. Lo vedi in pratica nell’esercizio <b>“Client JMS su topic e MDB che aggiorna l’archivio”</b> (cap. 32).</p>"
+      }
+    ]
   }
 ];
 
@@ -2684,7 +2790,7 @@ function esAsk() {
     const body = x.guida ? guidaHtml(x.guida) : `<div class="passi">${x.passi}</div>`;
     const box = app.querySelector("#passi");
     box.innerHTML = on
-      ? `<p class="label">${x.guida ? "Passo passo, con il codice" : "I passi"}</p>${body}`
+      ? `<p class="label">${x.guida ? (x.teoria ? "Passo passo, con la risposta" : "Passo passo, con il codice") : "I passi"}</p>${body}`
       : `<details class="retrace"><summary>Mostra i passi</summary>${body}</details>`;
     copyButtons(box);
   };
