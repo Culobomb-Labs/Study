@@ -18,7 +18,8 @@ window.SEMINARI = [
   { d: "2026-11-04", p: "pari", t: "Il Placement UNISA per i futuri professionisti IT", w: "13:30–15:30 · Aula P1, Ed. F3", img: "img/2026-11-04-placement-unisa.jpg" },
   { d: "2026-11-11", p: "dispari", t: "Regione Campania · Lavorare nel digitale pubblico", w: "13:30–15:30 · Aula P1, Ed. F3", img: "img/2026-11-11-regione-campania.jpg" },
   { d: "2026-11-18", p: "pari", t: "Accenture · How AI reshaped the way we work", w: "13:30–15:30 · Aula P1, Ed. F3", img: "img/2026-11-18-accenture.jpg" },
-  { d: "2026-11-25", p: "dispari", t: "EY Meets Università di Salerno, Dipartimento di Informatica", w: "13:30–15:30 · Aula P1, Ed. F3", img: "img/2026-11-25-ey.jpg" }
+  { d: "2026-11-25", p: "dispari", t: "EY Meets Università di Salerno, Dipartimento di Informatica", w: "13:30–15:30 · Aula P1, Ed. F3", img: "img/2026-11-25-ey.jpg" },
+  { d: "2026-12-02", p: "pari", t: "Avvale · Dal dato al report: la BI in un progetto reale", w: "13:30–15:30 · Aula P1, Ed. F3", img: "img/2026-12-02-avvale.jpg" }
 ];
 
 /* Le firme dei seminari, condivise da calendario e home.
