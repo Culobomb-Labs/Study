@@ -27,8 +27,9 @@
   /* Versione dei capitoli introduttivi: si aumenta di 1 quando un capitolo diventa introduttivo in un piano di studio
      ("intro": true). Le sessioni salvate con una versione più vecchia si rifanno da sole una volta, tenendo le spunte.
      1 = IS, MP e PD 00–01; 2 = anche BD 02 (23 novembre 2026);
-     3 = IS 09 System design diviso in tre parti (sd, sd2, sd3) nel piano di studio (2 dicembre 2026). */
-  const INTRO_V = 3;
+     3 = IS 09 System design diviso in tre parti (sd, sd2, sd3) nel piano di studio (2 dicembre 2026);
+     4 = una parte al giorno: le parti dello stesso capitolo non vanno nello stesso giorno (2 dicembre 2026). */
+  const INTRO_V = 4;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -575,6 +576,16 @@
         (queue[e.code] = (itemsByExam[e.code] || []).map(i => ({ iid: i.iid, left: i.m, whole: !!i.whole })))
     );
     const remaining = code => queue[code].reduce((a, i) => a + i.left, 0);
+    /* una parte al giorno: le parti di uno stesso capitolo (argomenti "… (parte k/n)" del programma d'esame,
+       es. IS 09 System design 1/3, 2/3, 3/3) non vanno nello stesso giorno, anche se c'è tempo */
+    const partOf = {};
+    Object.values(itemsByExam).forEach(list =>
+      list.forEach(i => {
+        if (i.k === "top" && /\(parte \d+\/\d+\)$/.test(i.top || "")) partOf[i.iid] = `${i.c}.${i.ch}`;
+      })
+    );
+    const otherPart = (day, iid) =>
+      partOf[iid] && day.tasks.some(x => x.iid !== iid && partOf[x.iid] === partOf[iid]);
     const days = study.map(s => ({ date: s, ded: dedOf[s] || null, tasks: [], used: 0, cap: capOf(s) }));
     const take = (day, code, budget) => {
       let got = 0;
@@ -582,6 +593,7 @@
       while (q.length && got < budget - 4) {
         const it = q[0],
           room = budget - got;
+        if (otherPart(day, it.iid)) break; // la parte dopo, da domani
         if (it.whole) {
           // tutta oggi, se nella giornata c'è posto; altrimenti un altro giorno
           if (it.left > day.cap - day.used - got + 10) break;
