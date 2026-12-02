@@ -2,6 +2,14 @@
   "_come_si_usa": "Le notizie per documenti nuovi o aggiornati si creano da sole (per evitarlo scrivi [no news] nel messaggio del commit). Il modo comodo per scriverne una: Actions → Pubblica una news (un modulo da compilare). A mano: aggiungi la notizia IN CIMA alla lista news. Campi: id (unico, es. 2026-10-28-quiz), data (AAAA-MM-GG), titolo, testo (facoltativo), corso (facoltativo: IS, MP, PD), link (facoltativo: percorso di una pagina del sito o indirizzo web), immagine (facoltativa: news/img/nome.jpg, dopo averla caricata in Unisa/news/img). Chi ha le notifiche attive la riceve subito dopo la pubblicazione.",
   "news": [
     {
+      "id": "auto-2026-12-02-ebb9d197",
+      "data": "2026-12-02",
+      "titolo": "Aggiornati: Quaderno IS e Programma d'esame IS",
+      "testo": "Quaderno IS: IS: System design diviso in tre parti (#44). Programma d'esame IS: IS: System design diviso in tre parti (#44).",
+      "corso": "IS",
+      "auto": true
+    },
+    {
       "id": "2026-12-01-domani-seminario-avvale-matricole-pari",
       "data": "2026-12-01",
       "titolo": "Domani seminario Avvale (matricole pari): la BI in un progetto reale",
