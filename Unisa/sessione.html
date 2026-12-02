@@ -1670,7 +1670,7 @@
             if (!offIS.length) S.save(st);
           }
           /* il piano si rifà da solo, tenendo le spunte, quando serve: sessioni salvate prima della regola dei capitoli
-             introduttivi (senza plan.intro) o con capitoli introduttivi più vecchi (plan.introV < S.INTRO_V, es. BD 02),
+             introduttivi (senza plan.intro) o con capitoli introduttivi più vecchi (plan.introV < S.INTRO_V, es. BD 02, IS 09 in tre parti),
              prima della simulazione presa dal piano di studio (senza plan.sim) o con il progetto di IS appena tolto */
           const oldIntro = (st.plan.introV || 1) < S.INTRO_V;
           if (!st.plan.intro || oldIntro || !st.plan.sim || offIS.length) {

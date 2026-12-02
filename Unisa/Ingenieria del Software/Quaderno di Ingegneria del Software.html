@@ -1675,7 +1675,7 @@ static final ArchRule entityIndipendenti =
   <div class="flow"><span>più coesione</span><i>→</i><span>più sottosistemi</span><i>→</i><span>più interfacce</span><i>→</i><span class="hot">più accoppiamento</span></div>
   <p><b>Euristica 7±2</b>: a ogni livello di astrazione uno sviluppatore gestisce 7±2 concetti. Qualcosa non va se ci sono <b>più di 9 sottosistemi</b> a un livello di astrazione o se un sottosistema offre <b>più di 9 servizi</b>.</p>
 
-  <h3>Layer e partizioni</h3>
+  <h3 id="sd-2">Layer e partizioni</h3>
   <div class="vs">
     <div><h4>Layering</h4><p>Il sistema è diviso in <b>livelli</b>: ogni livello usa i servizi di quelli sotto. <b>Architettura chiusa (opaca)</b>: un livello usa solo quello immediatamente sotto (più manutenibile). <b>Aperta (trasparente)</b>: può usare tutti quelli sotto (più efficiente).</p></div>
     <div><h4>Partitioning</h4><p>Il sistema è diviso in sottosistemi <b>alla pari</b>, ognuno responsabile di una classe di servizi, con poche dipendenze tra loro.</p></div>
@@ -1801,7 +1801,7 @@ static final ArchRule entityIndipendenti =
   </ul>
   <div class="def"><b class="lbl">MyTrip · hardware</b>Il <b>PlanningSubsystem</b> è un servizio web e gira su un <code>:WebServer</code> (macchina virtuale Unix); il <b>RoutingSubsystem</b> gira sul computer di bordo <code>:OnBoardComputer</code> (macchina virtuale: il browser). I due condividono Trip, Destination, Crossing, Segment e Direction, che viaggiano su una connessione wireless: nasce il <b>CommunicationSubsystem</b>, su entrambi i nodi, con gli oggetti <b>Connection</b> (il collegamento attivo, gestisce la perdita della rete) e <b>Message</b> (un Trip con le sue parti, codificato per il trasporto). Il RoutingSubsystem tiene solo i segmenti vicini: per il resto usa i surrogati <b>SegmentProxy</b> e <b>TripProxy</b>, che in caso di replanning chiedono i dati al PlanningSubsystem in modo trasparente.</div>
 
-  <h3>Dati persistenti, accessi, controllo</h3>
+  <h3 id="sd-3">Dati persistenti, accessi, controllo</h3>
   <ul>
     <li><b>File</b>: economici, ma di <b>basso livello</b>: serve codice in più per astrarre i dati (lettura, scrittura, concorrenza). <b>Database</b>: gestiscono concorrenza, query, transazioni; costano di più.</li>
     <li><b>Controllo degli accessi</b>: per ogni attore si decide a quali operazioni e dati può accedere (matrice degli accessi, liste di controllo, capability); poi autenticazione e cifratura.</li>

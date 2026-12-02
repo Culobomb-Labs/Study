@@ -26,8 +26,9 @@
   const KEY = "ua-sessione";
   /* Versione dei capitoli introduttivi: si aumenta di 1 quando un capitolo diventa introduttivo in un piano di studio
      ("intro": true). Le sessioni salvate con una versione più vecchia si rifanno da sole una volta, tenendo le spunte.
-     1 = IS, MP e PD 00–01; 2 = anche BD 02 (23 novembre 2026). */
-  const INTRO_V = 2;
+     1 = IS, MP e PD 00–01; 2 = anche BD 02 (23 novembre 2026);
+     3 = IS 09 System design diviso in tre parti (sd, sd2, sd3) nel piano di studio (2 dicembre 2026). */
+  const INTRO_V = 3;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
