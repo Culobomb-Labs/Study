@@ -519,6 +519,12 @@
       });
       // parità scelta nel Profilo: la scheda AL si aggiorna subito
       window.addEventListener("ua-al-matricola", () => drawProgress(lastProgress));
+      // spunte arrivate da un altro dispositivo (vedi remoteChanged in assets/site.js): ridisegno qui,
+      // senza ricaricare la pagina
+      window.addEventListener("ua-cloud-changed", e => {
+        e.preventDefault();
+        drawProgress(lastProgress);
+      });
 
       /* updates.json viene generato dal deploy: date di aggiornamento e capitoli di ogni quaderno */
       fetch("updates.json")
@@ -737,6 +743,15 @@
             });
         }
         draw();
+        // piano o spunte arrivati da un altro dispositivo: ridisegno la card (i dettagli aperti restano aperti)
+        window.addEventListener("ua-cloud-changed", e => {
+          e.preventDefault();
+          const more = card.querySelector(".rp-more");
+          const open = !!(more && more.open);
+          draw();
+          const again = card.querySelector(".rp-more");
+          if (open && again) again.open = true;
+        });
       })();
       window.addEventListener("pageshow", e => {
         if (e.persisted) location.reload();

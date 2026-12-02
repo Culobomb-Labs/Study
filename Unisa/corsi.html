@@ -504,12 +504,20 @@
         });
       }
       paintInfo(null);
+      // spunte arrivate da un altro dispositivo (vedi remoteChanged in assets/site.js): aggiorno conteggi e barre
+      // senza ricaricare la pagina
+      let lastInfo = null;
+      window.addEventListener("ua-cloud-changed", e => {
+        e.preventDefault();
+        paintInfo(lastInfo);
+      });
 
       /* updates.json viene generato dal deploy: date di aggiornamento e capitoli di ogni quaderno */
       fetch("updates.json")
         .then(r => (r.ok ? r.json() : null))
         .then(data => {
           if (!data) return;
+          lastInfo = data;
           paintInfo(data);
           if (data.built) {
             const built = new Date(data.built);

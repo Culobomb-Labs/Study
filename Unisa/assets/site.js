@@ -1234,7 +1234,9 @@
         location.reload();
         return;
       }
-      if (touched) {
+      if (touched && redrawInPlace()) {
+        toast("Accesso fatto: le spunte sono state unite con quelle del tuo account.");
+      } else if (touched) {
         try {
           sessionStorage.setItem(
             CLOUD_MSG,
@@ -1243,8 +1245,7 @@
         } catch (e) {}
         location.reload();
         return;
-      }
-      toast("Accesso fatto: le spunte ora si salvano sul tuo account.");
+      } else toast("Accesso fatto: le spunte ora si salvano sul tuo account.");
     } else {
       await pushDirty();
     }
@@ -1279,10 +1280,31 @@
     });
   }
 
+  // Le pagine che sanno ridisegnarsi da sole (Home e Corsi) ascoltano "ua-cloud-changed" e chiamano
+  // preventDefault(): così non serve ricaricare la pagina (niente salti e niente animazioni ripetute).
+  function redrawInPlace() {
+    const ev = new CustomEvent("ua-cloud-changed", { cancelable: true });
+    window.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  }
+  // primo tocco, rotella o tasto: da qui in poi la pagina non si ricarica più da sola
+  let touchedPage = false;
+  ["touchstart", "pointerdown", "wheel", "keydown"].forEach(ev =>
+    addEventListener(
+      ev,
+      () => {
+        touchedPage = true;
+      },
+      { once: true, passive: true, capture: true }
+    )
+  );
+
   let reloadOnShow = false;
   function remoteChanged(first) {
-    // la pagina ha già disegnato le spunte vecchie: la ricarico (mai a metà di un quiz)
-    if (!IS_QUIZ && first && Date.now() - T0 < 10000) {
+    if (redrawInPlace()) return;
+    // la pagina ha già disegnato le spunte vecchie: la ricarico, ma solo nei primi secondi e se non l'hai
+    // ancora toccata (mai a metà di un quiz); altrimenti compare l'avviso con "Aggiorna"
+    if (!IS_QUIZ && first && !touchedPage && Date.now() - T0 < 10000) {
       location.reload();
       return;
     }
