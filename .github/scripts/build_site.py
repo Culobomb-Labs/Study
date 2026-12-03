@@ -349,6 +349,21 @@ def plan_total(page_html):
     return sum(len(re.findall(r'"(?:[^"\\]|\\.)*"', t)) for t in re.findall(r"tasks:\[(.*?)\]\}", m.group(1), re.S))
 
 
+GOOGLE_FONTS = re.compile(r'[ \t]*<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>[ \t]*\n?', re.I)
+
+
+def local_fonts(page_html, root):
+    """Caratteri dal sito invece che da Google Fonts: toglie i link (e i preconnect) a fonts.googleapis.com /
+    fonts.gstatic.com e mette al loro posto assets/fonts/fonts.css, che contiene tutte le famiglie usate.
+    Il browser scarica solo i caratteri che la pagina usa davvero."""
+    m = GOOGLE_FONTS.search(page_html)
+    if not m:
+        return page_html
+    link = f'<link rel="stylesheet" href="{root}assets/fonts/fonts.css">\n'
+    page_html = page_html[: m.start()] + link + GOOGLE_FONTS.sub("", page_html[m.start():])
+    return page_html
+
+
 def inject(page_html, root, rel, meta=""):
     head_bits = THEME_BOOT + f'\n<link rel="stylesheet" href="{root}assets/site.css">\n' + meta
     i = page_html.lower().find("</head>")
@@ -385,11 +400,39 @@ def join_site_parts():
     return [os.path.join(src_dir, n) for n in names]
 
 
+ESBUILD_VERSION = "0.24.2"
+NO_MINIFY = {"corsi.js"}  # dati letti anche dalla pubblicazione e da altre pagine: resta com'è
+
+
+def minify_assets():
+    """CSS e JavaScript di assets/ compattati per il sito pubblicato (spazi, commenti e nomi interni più corti):
+    le pagine scaricano meno. I file nel repository restano leggibili. Serve esbuild (nell'azione lo installa il
+    passo prima; in locale, se manca, si salta e il sito funziona lo stesso)."""
+    exe = shutil.which("esbuild")
+    if not exe:
+        print("compattazione: esbuild non trovato, salto (npm install -g esbuild per provarla in locale)")
+        return
+    assets = os.path.join(OUT, "assets")
+    names = sorted(n for n in os.listdir(assets) if n.endswith((".js", ".css")) and n not in NO_MINIFY)
+    before = after = 0
+    for n in names:
+        p = os.path.join(assets, n)
+        before += os.path.getsize(p)
+        # senza --bundle e senza --format: i nomi in cima allo script (globali) restano uguali
+        r = subprocess.run([exe, p, "--minify", "--legal-comments=none", "--log-level=warning", f"--outfile={p}", "--allow-overwrite"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit(f"compattazione di {n} fallita:\n{r.stderr}")
+        after += os.path.getsize(p)
+    print(f"compattazione: {len(names)} file, {before // 1024} KB → {after // 1024} KB")
+
+
 def main():
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     shutil.copytree(SRC, OUT)
     site_parts = join_site_parts()
+    minify_assets()
 
     # elenco delle immagini per le news (il modulo dell'amministratore nella pagina News le propone in un menu)
     img_dir = os.path.join(OUT, "news", "img")
@@ -416,10 +459,18 @@ def main():
                 date = last_commit_date(os.path.join(SRC, rel))
             if date:
                 updates[rel] = date
-            if not name.endswith(".html") or rel in OWN_SCRIPT_PAGES:
+            if not name.endswith(".html"):
                 continue
             with open(full, encoding="utf-8") as f:
                 page = f.read()
+            # caratteri dal sito, anche nelle pagine che si collegano da sole (home e Corsi)
+            fonted = local_fonts(page, "../" * rel.count("/"))
+            if rel in OWN_SCRIPT_PAGES:
+                if fonted != page:
+                    with open(full, "w", encoding="utf-8") as f:
+                        f.write(fonted)
+                continue
+            page = fonted
             page, n_img = extract_images(page, os.path.dirname(full))
             if rel in doc_names:
                 secs = sections(rel, page, doc_names[rel])
@@ -443,20 +494,24 @@ def main():
         json.dump({"built": datetime.now(timezone.utc).isoformat(), "version": site_version(), "files": updates, "progress": progress}, f, ensure_ascii=False, indent=1)
     open(os.path.join(OUT, ".nojekyll"), "w").close()
 
-    # service worker: versione del sito + elenco di tutti i file da salvare per l'uso offline
-    precache = []
+    # service worker: versione del sito + elenco di tutti i file da salvare per l'uso offline, ognuno con
+    # un'impronta del contenuto: i dispositivi riscaricano solo i file con l'impronta cambiata (vedi sw.js)
+    precache = {}
     for root_dir, _, files in os.walk(OUT):
         for name in files:
-            rel = os.path.relpath(os.path.join(root_dir, name), OUT).replace(os.sep, "/")
+            full = os.path.join(root_dir, name)
+            rel = os.path.relpath(full, OUT).replace(os.sep, "/")
             if rel in ("sw.js", ".nojekyll") or rel.endswith(".md") or rel.startswith("news/img/"):
                 continue
-            precache.append("./" + "/".join(quote_part(x) for x in rel.split("/")))
-    precache.sort()
-    stamp = hashlib.sha1("".join(precache).encode() + datetime.now(timezone.utc).isoformat().encode()).hexdigest()[:10]
+            with open(full, "rb") as f:
+                digest = hashlib.sha1(f.read()).hexdigest()[:12]
+            precache["./" + "/".join(quote_part(x) for x in rel.split("/"))] = digest
+    precache = dict(sorted(precache.items()))
+    stamp = hashlib.sha1(json.dumps(precache).encode()).hexdigest()[:10]  # cambia solo se cambia qualche file
     sw_path = os.path.join(OUT, "sw.js")
     with open(sw_path, encoding="utf-8") as f:
         sw = f.read()
-    sw = sw.replace('"__VERSIONE__"', json.dumps(stamp)).replace("__FILE__", json.dumps(precache))
+    sw = sw.replace('"__VERSIONE__"', json.dumps(stamp)).replace("__FILE__", json.dumps(precache, separators=(",", ":")))
     with open(sw_path, "w", encoding="utf-8") as f:
         f.write(sw)
     print(f"offline: {len(precache)} file salvabili, versione {stamp}")

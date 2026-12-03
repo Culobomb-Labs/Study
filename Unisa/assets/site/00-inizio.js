@@ -20,13 +20,8 @@
    Per una parte nuova: un file "NN-nome.js" con il numero che decide dove va (le variabili vanno dichiarate
    prima di usarle all'avvio, cioè in una parte con numero più basso di 10). */
 (function () {
-  // corsivo calligrafico del marchio "Appunti Unisa" nella barra: si carica su tutte le pagine (la home lo carica già da sé)
-  if (!document.querySelector('link[href*="Dancing+Script"]')) {
-    const f = document.createElement("link");
-    f.rel = "stylesheet";
-    f.href = "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap";
-    document.head.appendChild(f);
-  }
+  // I caratteri (anche il corsivo del marchio, Dancing Script) stanno in assets/fonts/fonts.css, che la pubblicazione
+  // mette in ogni pagina: qui non serve più caricarli.
   // Nota: questa riga non attiva la modalità rigorosa ("strict"), perché non è la prima istruzione della funzione.
   // È lasciata così di proposito: spostarla cambierebbe il comportamento dello script.
   ("use strict");

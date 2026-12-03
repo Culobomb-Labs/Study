@@ -716,3 +716,18 @@ mark.ua-hl.ua-hl-flash {
     display: none !important;
   }
 }
+
+/* ---------------- velocità: capitoli fuori schermo ----------------
+   Il browser non impagina e non disegna i capitoli finché non si avvicinano allo schermo (content-visibility),
+   e intanto tiene il loro posto con l'ultima altezza vista (auto) o una stima. Nei quaderni lunghi (IS, PD) è il
+   lavoro più pesante all'apertura della pagina. La ricerca del browser (Cmd/Ctrl+F) e i link ai capitoli
+   funzionano lo stesso; in stampa si disegna tutto. */
+section.ch {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2400px;
+}
+@media print {
+  section.ch {
+    content-visibility: visible;
+  }
+}

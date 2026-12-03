@@ -42,9 +42,10 @@ jobs:
         run: python .github/scripts/news_auto.py
       - name: Verifica il calcolo della versione
         run: python -m unittest discover -s .github/tests -p "test_*.py"
-      - name: Prepara il sito (barra, ricerca, immagini, uso offline)
+      - name: Prepara il sito (barra, ricerca, immagini, compattazione, uso offline)
         run: |
           pip install pillow
+          npm install -g --no-audit --no-fund esbuild@0.24.2   # compatta CSS e JavaScript (minify_assets)
           python .github/scripts/build_site.py
       - name: Trova le notizie nuove (confronto con il sito online)
         id: novita
