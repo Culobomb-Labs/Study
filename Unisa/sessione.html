@@ -764,7 +764,7 @@
         border-radius: 14px;
         color: var(--ua-muted);
       }
-      /* pulsanti del piano (Modifica, Stampa, Elimina): in cima, sotto il titolo; "Elimina" a destra, lontano dagli altri */
+      /* pulsanti del piano (Modifica, Calendario, Elimina): in cima, sotto il titolo; "Elimina" a destra, lontano dagli altri */
       .ss-tools {
         display: flex;
         flex-wrap: wrap;
@@ -1643,7 +1643,6 @@
           app.innerHTML = `<div class="ss-tools">
               <button type="button" class="ss-btn solid" id="ss-edit" aria-label="Modifica la sessione">Modifica</button>
               <button type="button" class="ss-btn" id="ss-ics" aria-label="Aggiungi il piano al calendario">Calendario</button>
-              <button type="button" class="ss-btn" id="ss-print" aria-label="Stampa il piano">Stampa</button>
               <button type="button" class="ss-btn danger" id="ss-del" aria-label="Elimina la sessione">Elimina</button>
             </div>
             ${introTip(st)}
@@ -1695,7 +1694,6 @@
             render();
             window.scrollTo({ top: 0, behavior: "smooth" });
           });
-          app.querySelector("#ss-print").addEventListener("click", () => window.print());
           app.querySelector("#ss-ics").addEventListener("click", async () => {
             const r = await downloadIcs(S.load() || st);
             if (r !== "scaricato") return;
