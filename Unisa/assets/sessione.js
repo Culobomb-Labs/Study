@@ -471,7 +471,56 @@
     }
     return out;
   };
-  function projectItems(exam) {
+  /* Esercizio pratico prima della traccia (prj.pra ore): se il quiz del corso ha esercizi guidati (oggi PD), sono
+     quelli, in ordine di capitolo, finché ci stanno nelle ore scelte; ognuno con i suoi minuti e il link che lo apre.
+     In "solo pratica" gli esercizi guidati sono già nel piano: qui non si ripetono. Senza esercizi (o senza rete)
+     restano i blocchi generici da un'ora. */
+  function practiceItems(exam, course, data, root, qz) {
+    const hours = exam.prj.pra;
+    const ex = qz ? qz.esercizi.filter(x => !x.teoria) : [];
+    if (!ex.length || !course || !course.quiz)
+      return blocks(
+        exam,
+        "pra",
+        hours,
+        "Esercizio pratico",
+        "La traccia del progetto non c'è ancora: esercitati sulla parte pratica (programmi d'esempio del corso)"
+      );
+    if (modeOf(exam) === "pratica") return [];
+    const topics = data ? data.topics : [];
+    const pos = x => {
+      const k = topics.findIndex(t => t.cid === x.c);
+      return k < 0 ? topics.length : k;
+    };
+    const budget = Math.round(hours * 60),
+      out = [];
+    let used = 0;
+    ex.slice()
+      .sort((a, b) => pos(a) - pos(b))
+      .forEach(x => {
+        if (used >= budget) return;
+        used += x.min;
+        const t = topics.find(t => t.cid === x.c);
+        out.push({
+          iid: `${exam.code}.pra.${x.id}`,
+          c: exam.code,
+          tr: exam.code + PRA,
+          k: "pra",
+          t: `Esercizio guidato: ${x.t}`,
+          top: x.t,
+          s: `${t ? `${t.ch} · ${t.t} · ` : ""}prima che arrivi la traccia del progetto`,
+          pri: 3,
+          es: 1,
+          whole: 1,
+          parts: { es: x.min },
+          m: x.min,
+          quiz: href(root, course.quiz, "es-" + x.id),
+          sq: href(root, course.quiz)
+        });
+      });
+    return out;
+  }
+  function projectItems(exam, course, data, root, qz) {
     const p = exam.prj;
     if (!p || !p.on || !(p.hours > 0)) return [];
     const out = blocks(
@@ -481,16 +530,7 @@
       "Progetto",
       "Avanza col progetto: codice, documentazione e prove"
     );
-    if (prjFrom(exam) && p.pra > 0)
-      out.push(
-        ...blocks(
-          exam,
-          "pra",
-          p.pra,
-          "Esercizio pratico",
-          "La traccia del progetto non c'è ancora: esercitati sulla parte pratica (programmi d'esempio del corso)"
-        )
-      );
+    if (prjFrom(exam) && p.pra > 0) out.push(...practiceItems(exam, course, data, root, qz));
     return out;
   }
 
@@ -913,15 +953,18 @@
           t: t.t,
           href: course.quaderno ? href(root, course.quaderno, t.cid) : ""
         }));
-      // "solo pratica": esercizi e tracce dal quiz del corso (senza rete si usa l'esercizio tipo del programma)
-      const qz = modeOf(e) === "pratica" ? await quizOf(course, root).catch(() => null) : null;
-      if (qz && qz.tracce.length)
+      /* "solo pratica": esercizi e tracce dal quiz del corso (senza rete si usa l'esercizio tipo del programma).
+         Il quiz serve anche per l'esercizio pratico prima della traccia del progetto (practiceItems). */
+      const pra = modeOf(e) === "pratica",
+        late = !!(prjFrom(e) && e.prj.pra > 0);
+      const qz = pra || late ? await quizOf(course, root).catch(() => null) : null;
+      if (pra && qz && qz.tracce.length)
         sim[e.code] = {
           t: "Simulazione · solo parte pratica",
           s: "Nel quiz: una traccia dello scritto, solo la parte pratica, a tempo come all’esame. Poi rivedi le parti dove hai perso punti."
         };
-      buildItems(e, course, data, root, qz)
-        .concat(projectItems(e))
+      buildItems(e, course, data, root, pra ? qz : null)
+        .concat(projectItems(e, course, data, root, qz))
         .forEach(i => (fresh[i.iid] = i));
     }
     const g = generate(cfg, leftByExam(fresh, doneMin), { start: from, courseOf, recap, sim });
@@ -1125,7 +1168,10 @@
   function info(st, task) {
     const it = st.plan.items[task.iid] || { t: "Attività", c: "" };
     const pieces = st.plan.days.flatMap(d => d.tasks.filter(x => x.iid === task.iid));
-    const part = pieces.length > 1 ? `${pieces.findIndex(x => x.id === task.id) + 1}/${pieces.length}` : "";
+    // un argomento che è già "(parte k/n)" del programma non riceve un secondo "(parte …)": confonde
+    const already = /\(parte \d+\/\d+\)$/.test(it.t || "");
+    const part =
+      pieces.length > 1 && !already ? `${pieces.findIndex(x => x.id === task.id) + 1}/${pieces.length}` : "";
     return Object.assign({}, it, { id: task.id, m: task.m, part, done: !!(st.done || {})[task.id] });
   }
   function summary(st) {
