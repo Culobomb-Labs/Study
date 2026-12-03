@@ -1696,7 +1696,21 @@
             window.scrollTo({ top: 0, behavior: "smooth" });
           });
           app.querySelector("#ss-print").addEventListener("click", () => window.print());
-          app.querySelector("#ss-ics").addEventListener("click", () => downloadIcs(S.load() || st));
+          app.querySelector("#ss-ics").addEventListener("click", async () => {
+            const r = await downloadIcs(S.load() || st);
+            if (r !== "scaricato") return;
+            // il file va nella cartella Download: dillo, perché il Calendario non si apre da solo
+            let m = app.querySelector("#ss-ics-msg");
+            if (!m) {
+              m = document.createElement("p");
+              m.id = "ss-ics-msg";
+              m.className = "ss-note";
+              m.setAttribute("role", "status");
+              app.querySelector(".ss-tools").after(m);
+            }
+            m.textContent =
+              "Ho scaricato sessione-esami.ics (cartella Download). Aprilo con un doppio clic e scegli il tuo calendario per aggiungere gli eventi.";
+          });
           const rpX = app.querySelector("#ss-rp-x");
           if (rpX)
             rpX.addEventListener("click", () => {
@@ -1720,7 +1734,7 @@
            con un evento di un giorno intero per ogni giorno del piano, da oggi in poi: esami, consegne dei progetti
            e giorni di studio (nella descrizione le attività del giorno). Ogni evento ha un codice fisso (giorno +
            tipo): se il piano cambia e lo importi di nuovo, molti calendari aggiornano gli eventi invece di doppiarli. */
-        function downloadIcs(st) {
+        async function downloadIcs(st) {
           const t = S.today();
           const day = d => d.replace(/-/g, "");
           const next = d => {
@@ -1803,6 +1817,17 @@
           const blob = new Blob([lines.map(fold).join("\r\n") + "\r\n"], {
             type: "text/calendar;charset=utf-8"
           });
+          /* Dove c'è la condivisione dei file (iPhone, Android, Safari su Mac) si apre il foglio di condivisione,
+             da cui si sceglie Calendario. Altrove (Windows, Chrome su computer) si scarica il file .ics. */
+          const file = new File([blob], "sessione-esami.ics", { type: "text/calendar" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: "Sessione d'esami" });
+              return "condiviso";
+            } catch (e) {
+              if (e && e.name === "AbortError") return "annullato";
+            }
+          }
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
           a.download = "sessione-esami.ics";
@@ -1810,6 +1835,7 @@
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+          return "scaricato";
         }
 
         // promemoria accesi o spenti dal Profilo (vedi setSessNotify in assets/site.js): il piano si ridisegna;
