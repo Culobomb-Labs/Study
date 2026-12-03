@@ -2114,6 +2114,334 @@ const ESERCIZI = [
         "dopo": "<p>Nessuno lo chiama direttamente: è il container che lo collega alla coda o al topic. Lo vedi in pratica nell’esercizio <b>“Client JMS su topic e MDB che aggiorna l’archivio”</b> (cap. 32).</p>"
       }
     ]
+  },
+  {
+    "id": "t-creare",
+    "c": "creare",
+    "min": 20,
+    "t": "I due modi per creare un thread",
+    "testo": "<p>Scrivi due classi che stampano il nome del thread in cui girano: <code>HelloThread</code>, che <b>estende <code>Thread</code></b>, e <code>HelloRunnable</code>, che <b>implementa <code>Runnable</code></b>. In un <code>main</code> avviale tutte e due, aspetta che finiscano e stampa lo stato del thread prima di <code>start()</code> e dopo <code>join()</code>. Infine mostra cosa succede se chiami <code>run()</code> al posto di <code>start()</code>.</p>",
+    "sol": "<h4>Le due classi</h4><pre>public class HelloThread extends Thread {\n\n  @Override\n  public void run() {\n    System.out.println(\"Ciao da \" + Thread.currentThread().getName() + \" (estende Thread)\");\n  }\n}</pre><pre>public class HelloRunnable implements Runnable {\n\n  @Override\n  public void run() {\n    System.out.println(\"Ciao da \" + Thread.currentThread().getName() + \" (implementa Runnable)\");\n  }\n}</pre><h4>Il main</h4><pre>public class Avvio {\n\n  public static void main(String[] args) throws InterruptedException {\n    // modo 1: la classe è un Thread\n    Thread t1 = new HelloThread();\n    t1.setName(\"Primo\");\n\n    // modo 2: la classe è un lavoro (Runnable) che passo a un Thread\n    Thread t2 = new Thread(new HelloRunnable(), \"Secondo\");\n\n    System.out.println(\"Stato prima di start(): \" + t1.getState());   // NEW\n    t1.start();\n    t2.start();\n    t1.join();\n    t2.join();\n    System.out.println(\"Stato dopo join(): \" + t1.getState());        // TERMINATED\n\n    // l'errore classico: run() al posto di start()\n    new Thread(new HelloRunnable(), \"Terzo\").run();\n  }\n}</pre><p>Con <code>start()</code> la JVM crea un nuovo thread che esegue <code>run()</code>; chiamare <code>run()</code> direttamente è una normale chiamata di metodo, che gira nel thread <code>main</code>. Implementare <code>Runnable</code> è il modo più flessibile: la classe può ancora estendere un’altra classe.</p>",
+    "criteri": "una classe che estende Thread e una che implementa Runnable, entrambe con run(); avvio con start(); join() per aspettarle; stati NEW e TERMINATED; differenza tra start() e run()",
+    "passi": "<ol><li>Crea <code>HelloThread extends Thread</code> e riscrivi <code>run()</code> con una stampa che usa <code>Thread.currentThread().getName()</code>.</li><li>Crea <code>HelloRunnable implements Runnable</code> con lo stesso <code>run()</code>.</li><li>Nel <code>main</code> crea un <code>HelloThread</code> e un <code>new Thread(new HelloRunnable(), \"nome\")</code>.</li><li>Stampa <code>getState()</code> prima di <code>start()</code>, poi avviali e chiama <code>join()</code> su tutti e due.</li><li>Ristampa lo stato dopo <code>join()</code>.</li><li>Chiama <code>run()</code> su un terzo thread e guarda in quale thread gira.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e HelloThread",
+        "p": "<p>Primo modo: la classe <b>è</b> un thread. Si estende <code>Thread</code> e si riscrive <code>run()</code>, il codice che il thread eseguirà.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>CreareThread</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>HelloThread</code>, <b>Package</b>: <code>creare</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "HelloThread.java",
+        "code": "package creare;\n\npublic class HelloThread extends Thread {\n\n  @Override\n  public void run() {\n    System.out.println(\"Ciao da \" + Thread.currentThread().getName() + \" (estende Thread)\");\n  }\n}",
+        "dopo": "<p><code>Thread.currentThread()</code> restituisce il thread che sta eseguendo quella riga: così vediamo chi stampa.</p>"
+      },
+      {
+        "t": "HelloRunnable: il secondo modo",
+        "p": "<p>Secondo modo: la classe è solo il <b>lavoro da fare</b> (<code>Runnable</code>), che poi si passa a un <code>Thread</code>.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>HelloRunnable</code>, <b>Package</b>: <code>creare</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "HelloRunnable.java",
+        "code": "package creare;\n\npublic class HelloRunnable implements Runnable {\n\n  @Override\n  public void run() {\n    System.out.println(\"Ciao da \" + Thread.currentThread().getName() + \" (implementa Runnable)\");\n  }\n}",
+        "dopo": "<p>È il modo preferito: Java non ha l’ereditarietà multipla, quindi chi implementa <code>Runnable</code> può ancora estendere un’altra classe.</p>"
+      },
+      {
+        "t": "Il main: start, join e stati",
+        "p": "<p>Una terza classe avvia i due thread e ne controlla lo stato.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Avvio</code>, <b>Package</b>: <code>creare</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Avvio.java",
+        "code": "package creare;\n\npublic class Avvio {\n\n  public static void main(String[] args) throws InterruptedException {\n    // modo 1: la classe è un Thread\n    Thread t1 = new HelloThread();\n    t1.setName(\"Primo\");\n\n    // modo 2: la classe è un lavoro (Runnable) che passo a un Thread\n    Thread t2 = new Thread(new HelloRunnable(), \"Secondo\");\n\n    System.out.println(\"Stato prima di start(): \" + t1.getState());   // NEW\n    t1.start();\n    t2.start();\n    t1.join();\n    t2.join();\n    System.out.println(\"Stato dopo join(): \" + t1.getState());        // TERMINATED\n\n    // l'errore classico: run() al posto di start()\n    new Thread(new HelloRunnable(), \"Terzo\").run();\n  }\n}",
+        "dopo": "<p><code>join()</code> fa aspettare il <code>main</code> finché il thread non è finito. Gli stati principali sono <code>NEW</code> (creato, non avviato), <code>RUNNABLE</code>, <code>BLOCKED</code>/<code>WAITING</code>/<code>TIMED_WAITING</code> e <code>TERMINATED</code>.</p>"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>Avvio.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "Stato prima di start(): NEW\nCiao da Primo (estende Thread)\nCiao da Secondo (implementa Runnable)\nStato dopo join(): TERMINATED\nCiao da main (implementa Runnable)",
+        "dopo": "<p>Le righe di Primo e Secondo possono uscire in ordine diverso: i due thread corrono insieme e decide lo scheduler. L’ultima riga dice <b>main</b>, non Terzo: <code>run()</code> chiamato direttamente non crea nessun thread.</p>"
+      }
+    ]
+  },
+  {
+    "id": "t-messaggi",
+    "c": "metodi",
+    "min": 30,
+    "t": "sleep, join e interrupt: il MessageLoop",
+    "testo": "<p>Un thread <code>MessageLoop</code> stampa quattro frasi, una ogni 2 secondi. Il <code>main</code> lo avvia e lo aspetta controllando ogni secondo se è ancora vivo; se dopo 5 secondi non ha finito, lo <b>interrompe</b>. Il thread interrotto deve stampare <i>“Non avevo finito!”</i> e uscire. Ogni stampa mostra il nome del thread che scrive.</p>",
+    "sol": "<h4>Il thread</h4><pre>public class MessageLoop implements Runnable {\n\n  private final String[] info = {\n    \"Le cavalle mangiano l'avena\",\n    \"Anche le cerve mangiano l'avena\",\n    \"Gli agnellini mangiano l'edera\",\n    \"Anche un capretto mangerebbe l'edera\"\n  };\n\n  @Override\n  public void run() {\n    for (String frase : info) {\n      try {\n        Thread.sleep(2000);                     // due secondi tra una frase e l'altra\n      } catch (InterruptedException e) {\n        SimpleThreads.scrivi(\"Non avevo finito!\");\n        return;                                 // mi hanno interrotto: esco\n      }\n      SimpleThreads.scrivi(frase);\n    }\n  }\n}</pre><h4>Il main</h4><pre>public class SimpleThreads {\n\n  // stampa il nome del thread che sta scrivendo, così si vede chi fa cosa\n  static void scrivi(String messaggio) {\n    System.out.println(Thread.currentThread().getName() + \": \" + messaggio);\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    long pazienza = 5000;                       // 5 secondi (le slide usano 1 ora)\n    if (args.length &gt; 0) pazienza = Long.parseLong(args[0]) * 1000;\n\n    scrivi(\"Avvio il thread MessageLoop\");\n    long inizio = System.currentTimeMillis();\n    Thread t = new Thread(new MessageLoop());\n    t.start();\n\n    scrivi(\"Aspetto che MessageLoop finisca\");\n    while (t.isAlive()) {\n      scrivi(\"Aspetto ancora...\");\n      t.join(1000);                             // al massimo un secondo, poi ricontrollo\n      if (System.currentTimeMillis() - inizio &gt; pazienza &amp;&amp; t.isAlive()) {\n        scrivi(\"Basta aspettare!\");\n        t.interrupt();\n        t.join();                               // aspetto che si chiuda davvero\n      }\n    }\n    scrivi(\"Finalmente!\");\n  }\n}</pre><p><code>interrupt()</code> non ferma il thread: gli manda una richiesta. Se il thread sta dormendo in <code>sleep</code> (o aspetta in <code>join</code>/<code>wait</code>) esce subito una <code>InterruptedException</code>, e sta al thread decidere di chiudersi.</p>",
+    "criteri": "Thread.sleep con InterruptedException gestita; join con timeout in un ciclo while isAlive(); interrupt() dopo il tempo massimo; il thread interrotto esce con return; join() finale",
+    "passi": "<ol><li>Scrivi <code>MessageLoop</code> come <code>Runnable</code>: un ciclo sulle frasi con <code>Thread.sleep(2000)</code> prima di ogni stampa.</li><li>Nel <code>catch (InterruptedException e)</code> stampa il messaggio e fai <code>return</code>.</li><li>Nel <code>main</code> salva l’ora di inizio, crea e avvia il thread.</li><li>Finché <code>t.isAlive()</code>, aspettalo con <code>t.join(1000)</code>.</li><li>Se è passato più del tempo massimo e il thread è ancora vivo, chiama <code>t.interrupt()</code> e poi <code>t.join()</code>.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e SimpleThreads",
+        "p": "<p>Partiamo dalla classe con il <code>main</code>, che contiene anche un piccolo metodo per stampare con il nome del thread.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>MetodiThread</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>SimpleThreads</code>, <b>Package</b>: <code>messaggi</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "SimpleThreads.java",
+        "code": "package messaggi;\n\npublic class SimpleThreads {\n\n  // stampa il nome del thread che sta scrivendo, così si vede chi fa cosa\n  static void scrivi(String messaggio) {\n    System.out.println(Thread.currentThread().getName() + \": \" + messaggio);\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    long pazienza = 5000;                       // 5 secondi (le slide usano 1 ora)\n    if (args.length > 0) pazienza = Long.parseLong(args[0]) * 1000;\n\n    scrivi(\"Avvio il thread MessageLoop\");\n    long inizio = System.currentTimeMillis();\n    Thread t = new Thread(new MessageLoop());\n    t.start();\n\n    scrivi(\"Aspetto che MessageLoop finisca\");\n    while (t.isAlive()) {\n      scrivi(\"Aspetto ancora...\");\n      t.join(1000);                             // al massimo un secondo, poi ricontrollo\n      if (System.currentTimeMillis() - inizio > pazienza && t.isAlive()) {\n        scrivi(\"Basta aspettare!\");\n        t.interrupt();\n        t.join();                               // aspetto che si chiuda davvero\n      }\n    }\n    scrivi(\"Finalmente!\");\n  }\n}",
+        "dopo": "<p>NetBeans segnala <code>MessageLoop</code> in rosso: la classe non esiste ancora, la creiamo al passo dopo. <code>t.join(1000)</code> aspetta <b>al massimo</b> un secondo: così il <code>main</code> può controllare il tempo passato e decidere se perdere la pazienza.</p>"
+      },
+      {
+        "t": "MessageLoop: il thread che dorme",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>MessageLoop</code>, <b>Package</b>: <code>messaggi</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "MessageLoop.java",
+        "code": "package messaggi;\n\npublic class MessageLoop implements Runnable {\n\n  private final String[] info = {\n    \"Le cavalle mangiano l'avena\",\n    \"Anche le cerve mangiano l'avena\",\n    \"Gli agnellini mangiano l'edera\",\n    \"Anche un capretto mangerebbe l'edera\"\n  };\n\n  @Override\n  public void run() {\n    for (String frase : info) {\n      try {\n        Thread.sleep(2000);                     // due secondi tra una frase e l'altra\n      } catch (InterruptedException e) {\n        SimpleThreads.scrivi(\"Non avevo finito!\");\n        return;                                 // mi hanno interrotto: esco\n      }\n      SimpleThreads.scrivi(frase);\n    }\n  }\n}",
+        "dopo": "<p><code>Thread.sleep</code> lancia <code>InterruptedException</code>, che va gestita: è proprio il modo in cui il thread si accorge che qualcuno gli ha chiesto di fermarsi. Senza il <code>return</code> continuerebbe con la frase successiva.</p>"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>SimpleThreads.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "main: Avvio il thread MessageLoop\nmain: Aspetto che MessageLoop finisca\nmain: Aspetto ancora...\nmain: Aspetto ancora...\nmain: Aspetto ancora...\nThread-0: Le cavalle mangiano l'avena\nmain: Aspetto ancora...\nThread-0: Anche le cerve mangiano l'avena\nmain: Aspetto ancora...\nmain: Basta aspettare!\nThread-0: Non avevo finito!\nmain: Finalmente!",
+        "dopo": "<p>Dopo 5 secondi il thread ha scritto solo due frasi su quattro e viene interrotto. Per farlo finire, dai più pazienza: tasto destro sul progetto → <b>Properties → Run</b> → in <b>Arguments</b> scrivi <code>10</code> (secondi) → <b>OK</b>, poi esegui di nuovo con <b>Run Project</b> (<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>F6</kbd>) e scegli <code>messaggi.SimpleThreads</code> come classe principale se te lo chiede.</p>"
+      }
+    ]
+  },
+  {
+    "id": "t-deadlock",
+    "c": "deadlock",
+    "min": 30,
+    "t": "Alphonse e Gaston: provocare e risolvere un deadlock",
+    "testo": "<p>Due amici si inchinano l’uno all’altro: il metodo <code>synchronized bow(Friend f)</code> stampa un messaggio e chiama <code>f.bowBack(this)</code>, anch’esso <code>synchronized</code>. Avvia due thread, uno con <code>alphonse.bow(gaston)</code> e uno con <code>gaston.bow(alphonse)</code>.</p><ol><li>Spiega perché il programma si blocca.</li><li>Correggilo facendo prendere i lock <b>sempre nello stesso ordine</b>.</li></ol>",
+    "sol": "<h4>Perché si blocca</h4><p>Ogni thread entra in <code>bow</code> e prende il lock del <b>proprio</b> oggetto; poi per chiamare <code>bowBack</code> sull’altro gli serve il lock dell’altro, che è già preso. Ognuno aspetta l’altro per sempre: <b>attesa circolare</b>, cioè deadlock.</p><pre>public class Friend {\n\n  private final String name;\n\n  public Friend(String name) {\n    this.name = name;\n  }\n\n  public String getName() {\n    return name;\n  }\n\n  public synchronized void bow(Friend bower) {\n    System.out.println(name + \": \" + bower.getName() + \" si inchina davanti a me!\");\n    bower.bowBack(this);                        // serve la chiave dell'altro\n  }\n\n  public synchronized void bowBack(Friend bower) {\n    System.out.println(name + \": \" + bower.getName() + \" ha ricambiato l'inchino!\");\n  }\n}</pre><h4>La correzione: ordine fisso dei lock</h4><pre>public class FriendOrdinato {\n\n  private final String name;\n\n  public FriendOrdinato(String name) {\n    this.name = name;\n  }\n\n  public String getName() {\n    return name;\n  }\n\n  // i due lock si prendono sempre nello stesso ordine: prima quello col nome che viene prima in ordine alfabetico\n  public void bow(FriendOrdinato bower) {\n    FriendOrdinato primo = name.compareTo(bower.name) &lt; 0 ? this : bower;\n    FriendOrdinato secondo = primo == this ? bower : this;\n    synchronized (primo) {\n      synchronized (secondo) {\n        System.out.println(name + \": \" + bower.getName() + \" si inchina davanti a me!\");\n        bower.bowBack(this);\n      }\n    }\n  }\n\n  public synchronized void bowBack(FriendOrdinato bower) {\n    System.out.println(name + \": \" + bower.getName() + \" ha ricambiato l'inchino!\");\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    FriendOrdinato alphonse = new FriendOrdinato(\"Alphonse\");\n    FriendOrdinato gaston = new FriendOrdinato(\"Gaston\");\n    Thread t1 = new Thread(() -&gt; alphonse.bow(gaston));\n    Thread t2 = new Thread(() -&gt; gaston.bow(alphonse));\n    t1.start();\n    t2.start();\n    t1.join();\n    t2.join();\n    System.out.println(\"Nessun deadlock: tutti e due hanno ricambiato.\");\n  }\n}</pre><p>Tutti e due i thread prendono prima il lock di Alphonse e poi quello di Gaston: chi arriva secondo aspetta all’inizio, senza tenere niente in mano, e l’attesa circolare non può più formarsi.</p>",
+    "criteri": "spiegazione con i due lock tenuti e richiesti in ordine opposto (attesa circolare); due thread che chiamano bow in modo incrociato; correzione con un ordine globale dei lock (blocchi synchronized annidati); verifica con join che il programma termina",
+    "passi": "<ol><li>Scrivi <code>Friend</code> con <code>bow</code> e <code>bowBack</code> entrambi <code>synchronized</code>.</li><li>Avvia i due thread incrociati e osserva che il programma resta fermo.</li><li>Chiediti quali lock tiene ogni thread e quale sta aspettando.</li><li>Per correggere, in <code>bow</code> scegli un ordine fisso tra i due oggetti (per esempio il nome in ordine alfabetico).</li><li>Prendi i due lock con due blocchi <code>synchronized</code> annidati, sempre in quell’ordine.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e la classe Friend",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>Deadlock</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Friend</code>, <b>Package</b>: <code>amici</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Friend.java",
+        "code": "package amici;\n\npublic class Friend {\n\n  private final String name;\n\n  public Friend(String name) {\n    this.name = name;\n  }\n\n  public String getName() {\n    return name;\n  }\n\n  public synchronized void bow(Friend bower) {\n    System.out.println(name + \": \" + bower.getName() + \" si inchina davanti a me!\");\n    bower.bowBack(this);                        // serve la chiave dell'altro\n  }\n\n  public synchronized void bowBack(Friend bower) {\n    System.out.println(name + \": \" + bower.getName() + \" ha ricambiato l'inchino!\");\n  }\n}",
+        "dopo": "<p>Un metodo <code>synchronized</code> prende il lock dell’oggetto su cui è chiamato: <code>alphonse.bow(…)</code> prende il lock di Alphonse, e dentro <code>bower.bowBack(this)</code> chiede quello dell’altro.</p>"
+      },
+      {
+        "t": "Il main che provoca il deadlock",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Deadlock</code>, <b>Package</b>: <code>amici</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Deadlock.java",
+        "code": "package amici;\n\npublic class Deadlock {\n\n  public static void main(String[] args) {\n    Friend alphonse = new Friend(\"Alphonse\");\n    Friend gaston = new Friend(\"Gaston\");\n    new Thread(() -> alphonse.bow(gaston)).start();\n    new Thread(() -> gaston.bow(alphonse)).start();\n  }\n}",
+        "dopo": "<p>I due thread fanno la stessa cosa a parti invertite: è questo l’ingrediente del deadlock.</p>"
+      },
+      {
+        "t": "Esegui e guarda il blocco",
+        "nb": [
+          "Tasto destro su <code>Deadlock.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso.",
+          "Il programma non finisce da solo: fermalo con il <b>quadratino rosso</b> (Stop) a sinistra del pannello <b>Output</b>, oppure dal menu <b>Run → Stop Build/Run</b>."
+        ],
+        "out": true,
+        "code": "Alphonse: Gaston si inchina davanti a me!\nGaston: Alphonse si inchina davanti a me!",
+        "dopo": "<p>Escono una o due righe e poi più niente, e nessuno stampa “ha ricambiato”: tutti e due i thread sono fermi in attesa del lock dell’altro. Le quattro condizioni del deadlock ci sono tutte: mutua esclusione, possesso e attesa, nessuna sottrazione, attesa circolare.</p>"
+      },
+      {
+        "t": "La correzione: lock in ordine fisso",
+        "p": "<p>Basta rompere l’attesa circolare: se tutti prendono i lock nello stesso ordine, nessuno può tenere il secondo aspettando il primo.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>FriendOrdinato</code>, <b>Package</b>: <code>amici</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "FriendOrdinato.java",
+        "code": "package amici;\n\npublic class FriendOrdinato {\n\n  private final String name;\n\n  public FriendOrdinato(String name) {\n    this.name = name;\n  }\n\n  public String getName() {\n    return name;\n  }\n\n  // i due lock si prendono sempre nello stesso ordine: prima quello col nome che viene prima in ordine alfabetico\n  public void bow(FriendOrdinato bower) {\n    FriendOrdinato primo = name.compareTo(bower.name) < 0 ? this : bower;\n    FriendOrdinato secondo = primo == this ? bower : this;\n    synchronized (primo) {\n      synchronized (secondo) {\n        System.out.println(name + \": \" + bower.getName() + \" si inchina davanti a me!\");\n        bower.bowBack(this);\n      }\n    }\n  }\n\n  public synchronized void bowBack(FriendOrdinato bower) {\n    System.out.println(name + \": \" + bower.getName() + \" ha ricambiato l'inchino!\");\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    FriendOrdinato alphonse = new FriendOrdinato(\"Alphonse\");\n    FriendOrdinato gaston = new FriendOrdinato(\"Gaston\");\n    Thread t1 = new Thread(() -> alphonse.bow(gaston));\n    Thread t2 = new Thread(() -> gaston.bow(alphonse));\n    t1.start();\n    t2.start();\n    t1.join();\n    t2.join();\n    System.out.println(\"Nessun deadlock: tutti e due hanno ricambiato.\");\n  }\n}",
+        "dopo": "<p><code>bow</code> non è più <code>synchronized</code>: i lock si prendono a mano con due blocchi <code>synchronized</code> annidati, prima l’amico col nome che viene prima in ordine alfabetico. <code>bowBack</code> può restare <code>synchronized</code>: quel lock il thread lo ha già (in Java i lock sono rientranti).</p>"
+      },
+      {
+        "t": "Esegui la versione corretta",
+        "nb": [
+          "Tasto destro su <code>FriendOrdinato.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "Gaston: Alphonse si inchina davanti a me!\nAlphonse: Gaston ha ricambiato l'inchino!\nAlphonse: Gaston si inchina davanti a me!\nGaston: Alphonse ha ricambiato l'inchino!\nNessun deadlock: tutti e due hanno ricambiato.",
+        "dopo": "<p>Ora il programma finisce sempre. Chi inizia per primo può cambiare da un’esecuzione all’altra, ma ogni inchino viene ricambiato.</p>"
+      }
+    ]
+  },
+  {
+    "id": "t-sale",
+    "c": "sale",
+    "min": 25,
+    "t": "Le sale d’attesa: un lock per tutto l’oggetto",
+    "testo": "<p>La classe <code>Example</code> ha due metodi <code>synchronized</code>, <code>firstWaitingRoom</code> e <code>secondWaitingRoom</code>: ognuno stampa “entra”, aspetta un secondo e stampa “esce”. Due thread, <code>one</code> e <code>two</code>, usano <b>lo stesso</b> oggetto ed entrano tre volte ciascuno in una sala scelta a caso. Stampa i secondi passati accanto a ogni messaggio e spiega cosa si osserva: i due thread possono stare in due sale diverse nello stesso momento?</p>",
+    "sol": "<pre>public class Example {\n\n  public synchronized void firstWaitingRoom(int delay, String name) {\n    SaleDAttesa.scrivi(name + \" entra nella prima sala\");\n    dormi(delay);\n    SaleDAttesa.scrivi(name + \" esce dalla prima sala\");\n  }\n\n  public synchronized void secondWaitingRoom(int delay, String name) {\n    SaleDAttesa.scrivi(name + \" entra nella seconda sala\");\n    dormi(delay);\n    SaleDAttesa.scrivi(name + \" esce dalla seconda sala\");\n  }\n\n  private static void dormi(int ms) {\n    try {\n      Thread.sleep(ms);\n    } catch (InterruptedException e) { }\n  }\n}</pre><pre>public class SaleDAttesa {\n\n  private static final long INIZIO = System.currentTimeMillis();\n\n  // secondi passati dall'inizio: così si vede chi è dentro nello stesso momento\n  static void scrivi(String messaggio) {\n    System.out.printf(\"%4.1f s  %s%n\", (System.currentTimeMillis() - INIZIO) / 1000.0, messaggio);\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    Example ob = new Example();                 // un solo oggetto, condiviso dai due thread\n    Thread one = new Thread(() -&gt; scegli(ob, \"one\"));\n    Thread two = new Thread(() -&gt; scegli(ob, \"two\"));\n    one.start();\n    two.start();\n    one.join();\n    two.join();\n  }\n\n  // ogni thread entra 3 volte in una sala scelta a caso\n  private static void scegli(Example object, String name) {\n    for (int k = 0; k &lt; 3; k++) {\n      int x = (int) (Math.random() * 2);        // 0 oppure 1\n      if (x == 0) object.firstWaitingRoom(1000, name);\n      else object.secondWaitingRoom(1000, name);\n    }\n  }\n}</pre><p>No: i due metodi sono <code>synchronized</code> sullo <b>stesso oggetto</b>, quindi usano lo stesso lock. Mentre un thread è in una sala qualsiasi, l’altro aspetta fuori anche se vuole entrare nell’altra sala: i tempi avanzano di un secondo alla volta e non si sovrappongono mai. Con due oggetti diversi, uno per thread, potrebbero invece stare dentro insieme.</p>",
+    "criteri": "due metodi synchronized sullo stesso oggetto condiviso; due thread che li chiamano a caso; tempi stampati; spiegazione: un solo lock per oggetto, quindi un solo thread alla volta in tutti i metodi synchronized; differenza con oggetti separati",
+    "passi": "<ol><li>Scrivi <code>Example</code> con i due metodi <code>synchronized</code>, ognuno con <code>Thread.sleep(delay)</code> tra “entra” ed “esce”.</li><li>Nel <code>main</code> crea <b>un solo</b> oggetto <code>Example</code>.</li><li>Crea due thread che, tre volte ciascuno, chiamano una delle due sale a caso con <code>Math.random()</code>.</li><li>Stampa i secondi trascorsi dall’inizio accanto a ogni messaggio.</li><li>Guarda se un “entra” compare mai prima dell’“esce” dell’altro thread.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e la classe Example",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>SaleDAttesa</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Example</code>, <b>Package</b>: <code>sale</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Example.java",
+        "code": "package sale;\n\npublic class Example {\n\n  public synchronized void firstWaitingRoom(int delay, String name) {\n    SaleDAttesa.scrivi(name + \" entra nella prima sala\");\n    dormi(delay);\n    SaleDAttesa.scrivi(name + \" esce dalla prima sala\");\n  }\n\n  public synchronized void secondWaitingRoom(int delay, String name) {\n    SaleDAttesa.scrivi(name + \" entra nella seconda sala\");\n    dormi(delay);\n    SaleDAttesa.scrivi(name + \" esce dalla seconda sala\");\n  }\n\n  private static void dormi(int ms) {\n    try {\n      Thread.sleep(ms);\n    } catch (InterruptedException e) { }\n  }\n}",
+        "dopo": "<p>NetBeans segna <code>SaleDAttesa.scrivi</code> in rosso finché non creiamo la classe al passo dopo.</p>"
+      },
+      {
+        "t": "Il main con i due thread",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>SaleDAttesa</code>, <b>Package</b>: <code>sale</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "SaleDAttesa.java",
+        "code": "package sale;\n\npublic class SaleDAttesa {\n\n  private static final long INIZIO = System.currentTimeMillis();\n\n  // secondi passati dall'inizio: così si vede chi è dentro nello stesso momento\n  static void scrivi(String messaggio) {\n    System.out.printf(\"%4.1f s  %s%n\", (System.currentTimeMillis() - INIZIO) / 1000.0, messaggio);\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    Example ob = new Example();                 // un solo oggetto, condiviso dai due thread\n    Thread one = new Thread(() -> scegli(ob, \"one\"));\n    Thread two = new Thread(() -> scegli(ob, \"two\"));\n    one.start();\n    two.start();\n    one.join();\n    two.join();\n  }\n\n  // ogni thread entra 3 volte in una sala scelta a caso\n  private static void scegli(Example object, String name) {\n    for (int k = 0; k < 3; k++) {\n      int x = (int) (Math.random() * 2);        // 0 oppure 1\n      if (x == 0) object.firstWaitingRoom(1000, name);\n      else object.secondWaitingRoom(1000, name);\n    }\n  }\n}",
+        "dopo": "<p>Il punto chiave è <code>Example ob = new Example()</code> creato <b>una volta sola</b> e passato a tutti e due i thread.</p>"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>SaleDAttesa.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": " 0.0 s  one entra nella prima sala\n 1.0 s  one esce dalla prima sala\n 1.0 s  one entra nella prima sala\n 2.0 s  one esce dalla prima sala\n 2.0 s  two entra nella seconda sala\n 3.0 s  two esce dalla seconda sala\n 3.0 s  two entra nella seconda sala\n 4.0 s  two esce dalla seconda sala\n 4.0 s  two entra nella prima sala\n 5.0 s  two esce dalla prima sala\n 5.0 s  one entra nella prima sala\n 6.0 s  one esce dalla prima sala",
+        "dopo": "<p>Le sale scelte cambiano a ogni esecuzione, ma il totale è sempre 6 secondi e dopo ogni “entra” viene l’“esce” dello stesso thread: c’è <b>un solo lock per oggetto</b>, condiviso da tutti i suoi metodi <code>synchronized</code>. Prova a creare due oggetti, uno per thread: il totale scende a circa 3 secondi, perché ora i lock sono due.</p>"
+      }
+    ]
+  },
+  {
+    "id": "t-efficienza",
+    "c": "efficienza",
+    "min": 30,
+    "t": "Riempire un array con più thread e misurare lo speedup",
+    "testo": "<p>Riempi un array di 10 milioni di interi (più volte, per avere tempi misurabili) dividendo il lavoro tra N thread: ogni thread scrive solo nel suo blocco di celle. Misura il tempo con 1, 2, … 8 thread e stampa lo speedup rispetto a un thread solo. Cosa succede quando i thread superano i core del computer?</p>",
+    "sol": "<pre>public class EffInit extends Thread {\n\n  static final int SIZE = 10_000_000;           // 10 milioni di interi\n  static final int REPEAT = 200;                // le slide ripetono 10.000 volte: qui meno, per non aspettare minuti\n  static final int[] data = new int[SIZE];\n\n  private final int start;\n  private final int count;\n\n  public EffInit(int start, int count) {\n    this.start = start;\n    this.count = count;\n  }\n\n  @Override\n  public void run() {\n    for (int r = 0; r &lt; REPEAT; r++)\n      for (int i = 0; i &lt; count; i++)\n        data[start + i] = i;                    // ogni thread scrive solo nel suo blocco\n  }\n\n  // riempie l'array con numThread thread e restituisce i millisecondi\n  static long prova(int numThread) throws InterruptedException {\n    EffInit[] threads = new EffInit[numThread];\n    long begin = System.currentTimeMillis();\n    int start = 0;\n    for (int j = 0; j &lt; numThread; j++) {\n      int count = (j == numThread - 1) ? SIZE - start : SIZE / numThread;   // l'ultimo prende anche il resto\n      threads[j] = new EffInit(start, count);\n      threads[j].start();\n      start += count;\n    }\n    for (int j = 0; j &lt; numThread; j++) threads[j].join();\n    return System.currentTimeMillis() - begin;\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    System.out.println(\"Core disponibili: \" + Runtime.getRuntime().availableProcessors());\n    prova(1);                                   // giro di riscaldamento: la JVM ottimizza il codice\n    long uno = prova(1);\n    for (int n = 1; n &lt;= 8; n++) {\n      long ms = n == 1 ? uno : prova(n);\n      System.out.printf(\"%d thread: %5d ms   speedup %.2f%n\", n, ms, (double) uno / ms);\n    }\n  }\n}</pre><p>Lo speedup cresce finché ci sono core liberi, poi si ferma (o peggiora): oltre il numero di core i thread non lavorano in parallelo ma a turno, e crearli e alternarli costa. Non arriva mai esattamente a N perché una parte del lavoro resta sequenziale (creare i thread, aspettarli) e i core condividono la memoria: è la legge di Amdahl.</p>",
+    "criteri": "array condiviso diviso in blocchi disgiunti, uno per thread (l'ultimo prende il resto); start di tutti e poi join di tutti; misura del tempo con currentTimeMillis; speedup = T1/TN; spiegazione del limite dato dal numero di core",
+    "passi": "<ol><li>Crea una classe che estende <code>Thread</code> con un indice di partenza e un numero di celle da riempire.</li><li>In <code>run()</code> scrivi solo nel tuo blocco, ripetendo il giro più volte.</li><li>Scrivi un metodo che, dato N, crea N thread con blocchi consecutivi, li avvia tutti e poi fa <code>join()</code> su tutti.</li><li>Misura il tempo prima del primo <code>start</code> e dopo l’ultimo <code>join</code>.</li><li>Fai un giro di riscaldamento, poi prova N da 1 a 8 e stampa tempo e speedup.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e la classe EffInit",
+        "p": "<p>Una sola classe: è il thread che riempie un blocco dell’array e contiene anche il <code>main</code> che fa le misure.</p>",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>Efficienza</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>EffInit</code>, <b>Package</b>: <code>efficienza</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "EffInit.java",
+        "code": "package efficienza;\n\npublic class EffInit extends Thread {\n\n  static final int SIZE = 10_000_000;           // 10 milioni di interi\n  static final int REPEAT = 200;                // le slide ripetono 10.000 volte: qui meno, per non aspettare minuti\n  static final int[] data = new int[SIZE];\n\n  private final int start;\n  private final int count;\n\n  public EffInit(int start, int count) {\n    this.start = start;\n    this.count = count;\n  }\n\n  @Override\n  public void run() {\n    for (int r = 0; r < REPEAT; r++)\n      for (int i = 0; i < count; i++)\n        data[start + i] = i;                    // ogni thread scrive solo nel suo blocco\n  }\n\n  // riempie l'array con numThread thread e restituisce i millisecondi\n  static long prova(int numThread) throws InterruptedException {\n    EffInit[] threads = new EffInit[numThread];\n    long begin = System.currentTimeMillis();\n    int start = 0;\n    for (int j = 0; j < numThread; j++) {\n      int count = (j == numThread - 1) ? SIZE - start : SIZE / numThread;   // l'ultimo prende anche il resto\n      threads[j] = new EffInit(start, count);\n      threads[j].start();\n      start += count;\n    }\n    for (int j = 0; j < numThread; j++) threads[j].join();\n    return System.currentTimeMillis() - begin;\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    System.out.println(\"Core disponibili: \" + Runtime.getRuntime().availableProcessors());\n    prova(1);                                   // giro di riscaldamento: la JVM ottimizza il codice\n    long uno = prova(1);\n    for (int n = 1; n <= 8; n++) {\n      long ms = n == 1 ? uno : prova(n);\n      System.out.printf(\"%d thread: %5d ms   speedup %.2f%n\", n, ms, (double) uno / ms);\n    }\n  }\n}",
+        "dopo": "<p>I blocchi non si sovrappongono, quindi non serve <code>synchronized</code>: nessuna cella è scritta da due thread. Il primo <code>start</code> e l’ultimo <code>join</code> delimitano il tempo misurato. Il giro di riscaldamento serve perché la JVM all’inizio interpreta il codice e solo dopo lo compila: senza, il primo tempo sarebbe falsato.</p>"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>EffInit.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso.",
+          "Ci mette qualche secondo: aspetta che compaia la riga degli 8 thread."
+        ],
+        "out": true,
+        "code": "Core disponibili: 2\n1 thread:   332 ms   speedup 1.00\n2 thread:   193 ms   speedup 1.72\n3 thread:   191 ms   speedup 1.74\n4 thread:   183 ms   speedup 1.81\n5 thread:   191 ms   speedup 1.74\n6 thread:   186 ms   speedup 1.78\n7 thread:   206 ms   speedup 1.61\n8 thread:   182 ms   speedup 1.82",
+        "dopo": "<p>Questo esempio viene da un computer con 2 core: lo speedup sale fino a 2 thread e poi resta fermo. Sul tuo i numeri saranno diversi (un Mac o un PC recente ha 8 o più core e lo speedup sale di più), ma la forma è la stessa: oltre i core disponibili aggiungere thread non aiuta. Lo speedup resta sotto N perché la memoria è condivisa e una parte del lavoro è sequenziale.</p>"
+      }
+    ]
+  },
+  {
+    "id": "t-singleton",
+    "c": "singleton",
+    "min": 35,
+    "t": "Un Singleton sicuro con i thread",
+    "testo": "<p>Il classico Singleton con <code>if (instance == null) instance = new Singleton();</code> non è sicuro con più thread.</p><ol><li>Dimostralo: 20 thread chiedono l’istanza insieme; conta quanti oggetti diversi escono.</li><li>Scrivi due versioni corrette: con la classe <b>Holder</b> (inizializzazione su richiesta) e con il <b>doppio controllo</b> e <code>volatile</code>.</li><li>Spiega perché <code>volatile</code> è necessario nella seconda.</li></ol>",
+    "sol": "<h4>La versione non sicura</h4><pre>public class Singleton {\n\n  private static Singleton instance;\n\n  private Singleton() {\n    try {\n      Thread.sleep(10);                         // costruttore \"lento\": allarga la finestra in cui due thread si sovrappongono\n    } catch (InterruptedException e) { }\n  }\n\n  // versione 1: NON thread-safe\n  public static Singleton getInstance() {\n    if (instance == null)\n      instance = new Singleton();\n    return instance;\n  }\n}</pre><p>Due thread possono trovare tutti e due <code>instance == null</code> prima che uno dei due l’abbia assegnata: escono due oggetti.</p><h4>Holder</h4><pre>public class SingletonSicuro {\n\n  private SingletonSicuro() {\n    try {\n      Thread.sleep(10);\n    } catch (InterruptedException e) { }\n  }\n\n  // Initialization-on-demand holder: la JVM carica Holder solo alla prima getInstance(), una volta sola\n  private static class Holder {\n    private static final SingletonSicuro INSTANCE = new SingletonSicuro();\n  }\n\n  public static SingletonSicuro getInstance() {\n    return Holder.INSTANCE;\n  }\n}</pre><h4>Doppio controllo con volatile</h4><pre>public class SingletonVolatile {\n\n  private static volatile SingletonVolatile instance;   // volatile: niente oggetti \"a metà\"\n\n  private SingletonVolatile() {\n    try {\n      Thread.sleep(10);\n    } catch (InterruptedException e) { }\n  }\n\n  // double-checked locking corretto (da Java 5 in poi, grazie a volatile)\n  public static SingletonVolatile getInstance() {\n    if (instance == null) {                     // 1° controllo, senza lock\n      synchronized (SingletonVolatile.class) {\n        if (instance == null)                   // 2° controllo, con il lock\n          instance = new SingletonVolatile();\n      }\n    }\n    return instance;\n  }\n}</pre><h4>La prova</h4><pre>import java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.function.Supplier;\n\npublic class Prova {\n\n  // 20 thread chiedono l'istanza nello stesso momento: quanti oggetti diversi escono?\n  static int quanti(Supplier&lt;Object&gt; get) throws InterruptedException {\n    Set&lt;Object&gt; visti = ConcurrentHashMap.newKeySet();\n    Thread[] t = new Thread[20];\n    for (int i = 0; i &lt; t.length; i++) {\n      t[i] = new Thread(() -&gt; visti.add(get.get()));\n      t[i].start();\n    }\n    for (Thread x : t) x.join();\n    return visti.size();\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    System.out.println(\"Versione 1 (non sicura): \" + quanti(Singleton::getInstance) + \" oggetti\");\n    System.out.println(\"Holder:                  \" + quanti(SingletonSicuro::getInstance) + \" oggetto\");\n    System.out.println(\"volatile + 2 controlli:  \" + quanti(SingletonVolatile::getInstance) + \" oggetto\");\n  }\n}</pre><p>Senza <code>volatile</code>, <code>instance = new …</code> può essere riordinato: il riferimento viene scritto prima che il costruttore abbia finito, e un altro thread, che fa il primo controllo senza lock, può vedere un oggetto non ancora inizializzato. <code>volatile</code> vieta quel riordino e rende la scrittura visibile a tutti. La versione Holder è più semplice: la JVM garantisce che una classe si inizializza una volta sola, in modo thread-safe.</p>",
+    "criteri": "dimostrazione con più thread che la versione semplice crea più istanze; versione Holder con classe interna statica; double-checked locking con synchronized sulla classe e doppio controllo; campo volatile con spiegazione (riordino, oggetto visto a metà)",
+    "passi": "<ol><li>Scrivi il Singleton semplice; rendi il costruttore lento con un piccolo <code>sleep</code> per far vedere il problema.</li><li>Scrivi un test: 20 thread chiamano <code>getInstance()</code> e mettono il risultato in un <code>Set</code> thread-safe; la dimensione del set è il numero di oggetti diversi.</li><li>Versione Holder: una classe interna <code>static</code> con un campo <code>static final</code> che crea l’istanza.</li><li>Versione con doppio controllo: primo <code>if</code> senza lock, poi <code>synchronized (Classe.class)</code> e secondo <code>if</code>.</li><li>Dichiara il campo <code>volatile</code> e spiega perché.</li></ol>",
+    "guida": [
+      {
+        "t": "Crea il progetto e il Singleton non sicuro",
+        "nb": [
+          "<b>File → New Project…</b> → categoria <b>Java with Ant</b> → <b>Java Application</b> → <b>Next</b>.",
+          "<b>Project Name</b>: <code>SingletonThread</code>. Togli la spunta a <b>Create Main Class</b> → <b>Finish</b>.",
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Singleton</code>, <b>Package</b>: <code>singleton</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Singleton.java",
+        "code": "package singleton;\n\npublic class Singleton {\n\n  private static Singleton instance;\n\n  private Singleton() {\n    try {\n      Thread.sleep(10);                         // costruttore \"lento\": allarga la finestra in cui due thread si sovrappongono\n    } catch (InterruptedException e) { }\n  }\n\n  // versione 1: NON thread-safe\n  public static Singleton getInstance() {\n    if (instance == null)\n      instance = new Singleton();\n    return instance;\n  }\n}",
+        "dopo": "<p>Lo <code>sleep</code> nel costruttore non c’è nel Singleton vero: serve solo ad allargare il momento in cui due thread possono superare insieme il controllo <code>instance == null</code>, così l’errore si vede sempre.</p>"
+      },
+      {
+        "t": "Versione Holder",
+        "p": "<p>La JVM inizializza una classe <b>una volta sola</b> e in modo thread-safe, la prima volta che serve. La classe interna <code>Holder</code> viene caricata solo alla prima <code>getInstance()</code>.</p>",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>SingletonSicuro</code>, <b>Package</b>: <code>singleton</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "SingletonSicuro.java",
+        "code": "package singleton;\n\npublic class SingletonSicuro {\n\n  private SingletonSicuro() {\n    try {\n      Thread.sleep(10);\n    } catch (InterruptedException e) { }\n  }\n\n  // Initialization-on-demand holder: la JVM carica Holder solo alla prima getInstance(), una volta sola\n  private static class Holder {\n    private static final SingletonSicuro INSTANCE = new SingletonSicuro();\n  }\n\n  public static SingletonSicuro getInstance() {\n    return Holder.INSTANCE;\n  }\n}",
+        "dopo": "<p>Niente <code>synchronized</code> e niente <code>volatile</code>: ci pensa il caricamento delle classi. Ed è pigra: l’oggetto nasce solo quando qualcuno lo chiede.</p>"
+      },
+      {
+        "t": "Versione con doppio controllo e volatile",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>SingletonVolatile</code>, <b>Package</b>: <code>singleton</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "SingletonVolatile.java",
+        "code": "package singleton;\n\npublic class SingletonVolatile {\n\n  private static volatile SingletonVolatile instance;   // volatile: niente oggetti \"a metà\"\n\n  private SingletonVolatile() {\n    try {\n      Thread.sleep(10);\n    } catch (InterruptedException e) { }\n  }\n\n  // double-checked locking corretto (da Java 5 in poi, grazie a volatile)\n  public static SingletonVolatile getInstance() {\n    if (instance == null) {                     // 1° controllo, senza lock\n      synchronized (SingletonVolatile.class) {\n        if (instance == null)                   // 2° controllo, con il lock\n          instance = new SingletonVolatile();\n      }\n    }\n    return instance;\n  }\n}",
+        "dopo": "<p>Il primo controllo evita il lock quando l’oggetto esiste già (cioè quasi sempre); il secondo, dentro il lock, evita di crearlo due volte se due thread hanno superato insieme il primo. <code>volatile</code> impedisce che un altro thread veda il riferimento prima che il costruttore abbia finito.</p>"
+      },
+      {
+        "t": "La prova con 20 thread",
+        "nb": [
+          "Nel pannello <b>Projects</b>, tasto destro su <b>Source Packages</b> → <b>New → Java Class…</b> (se non c’è: <b>New → Other… → Java → Java Class</b>).",
+          "<b>Class Name</b>: <code>Prova</code>, <b>Package</b>: <code>singleton</code> → <b>Finish</b>.",
+          "Nel file che si apre cancella tutto e incolla il codice qui sotto."
+        ],
+        "file": "Prova.java",
+        "code": "package singleton;\n\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.function.Supplier;\n\npublic class Prova {\n\n  // 20 thread chiedono l'istanza nello stesso momento: quanti oggetti diversi escono?\n  static int quanti(Supplier<Object> get) throws InterruptedException {\n    Set<Object> visti = ConcurrentHashMap.newKeySet();\n    Thread[] t = new Thread[20];\n    for (int i = 0; i < t.length; i++) {\n      t[i] = new Thread(() -> visti.add(get.get()));\n      t[i].start();\n    }\n    for (Thread x : t) x.join();\n    return visti.size();\n  }\n\n  public static void main(String[] args) throws InterruptedException {\n    System.out.println(\"Versione 1 (non sicura): \" + quanti(Singleton::getInstance) + \" oggetti\");\n    System.out.println(\"Holder:                  \" + quanti(SingletonSicuro::getInstance) + \" oggetto\");\n    System.out.println(\"volatile + 2 controlli:  \" + quanti(SingletonVolatile::getInstance) + \" oggetto\");\n  }\n}",
+        "dopo": "<p><code>Singleton::getInstance</code> passa il metodo come <code>Supplier</code>: lo stesso test vale per le tre versioni. <code>ConcurrentHashMap.newKeySet()</code> è un <code>Set</code> che si può riempire da più thread insieme.</p>"
+      },
+      {
+        "t": "Esegui",
+        "nb": [
+          "Tasto destro su <code>Prova.java</code> → <b>Run File</b> (oppure <kbd>Shift</kbd>+<kbd>F6</kbd>; sul Mac <kbd>Fn</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> se i tasti F regolano luce e volume).",
+          "L’uscita compare nel pannello <b>Output</b> in basso."
+        ],
+        "out": true,
+        "code": "Versione 1 (non sicura): 20 oggetti\nHolder:                  1 oggetto\nvolatile + 2 controlli:  1 oggetto",
+        "dopo": "<p>La versione semplice crea un oggetto per ogni thread (il numero può variare, ma è quasi sempre più di 1); le due corrette ne creano sempre uno. Prova a togliere <code>volatile</code>: il test probabilmente dà ancora 1, perché il riordino è raro, ma il codice resta sbagliato, ed è proprio questo che lo rende pericoloso.</p>"
+      }
+    ]
   }
 ];
 
