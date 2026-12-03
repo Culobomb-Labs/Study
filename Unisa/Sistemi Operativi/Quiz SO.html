@@ -124,6 +124,10 @@ body.running .lede{display:none}
 @media (hover:none),(max-width:640px){.hint{display:none}}
 @media (max-width:560px){.sim{grid-template-columns:1fr}.sim .btn{grid-row:auto;grid-column:1;justify-self:start;margin-top:8px}.byc li{grid-template-columns:minmax(0,1fr) 70px 46px}}
 @media (prefers-reduced-motion:reduce){.chap,.bar i{transition:none}}
+/* Ripasso degli errori: riquadro sopra i capitoli, solo se ci sono domande sbagliate da recuperare */
+.errbox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--ko) 45%,var(--line));background:color-mix(in srgb,var(--ko) 7%,var(--surface));border-radius:10px;padding:14px 16px;margin:22px 0 4px}
+.errbox p{margin:0;font-size:14.5px}
+.errbox b{color:var(--ko)}
 </style>
 </head>
 <body>
@@ -505,7 +509,26 @@ function home() {
     const c = chap(b.dataset.c);
     start(`${c.n} · ${c.t}`, chapterRun(c.id), c.id, c.id);
   });
+  addErrori(st);
   window.scrollTo({ top: 0 });
+}
+
+/* Ripasso degli errori: un giro con le domande sbagliate e non ancora recuperate di tutti i capitoli
+   (al massimo ERR_MAX, prima quelle sbagliate più volte). Contano come recuperate quando le azzecchi
+   SAPUTA volte di fila, come nei giri dei capitoli. */
+const ERR_MAX = 20;
+function addErrori(st) {
+  const errs = Q.filter(q => { const x = st[q.id]; return x && x.w > 0 && x.s < SAPUTA; });
+  if (!errs.length) return;
+  const box = document.createElement("div");
+  box.className = "errbox";
+  box.innerHTML = `<p><b>Ripassa gli errori</b> · ${errs.length === 1 ? "1 domanda sbagliata" : errs.length + " domande sbagliate"} da tutti i capitoli${errs.length > ERR_MAX ? `, ${ERR_MAX} a giro` : ""}. Escono finché non le azzecchi ${SAPUTA} volte di fila.</p><button class="btn" type="button" id="go-err">Ripassa →</button>`;
+  const label = [...app.querySelectorAll("p.label")].find(p => p.textContent.includes("Un capitolo alla volta"));
+  if (label) label.before(box); else app.append(box);
+  box.querySelector("#go-err").onclick = () => {
+    const list = errs.slice().sort((a, b) => st[b.id].w - st[a.id].w).slice(0, ERR_MAX);
+    start("Ripasso degli errori", shuffle(list), null, null);
+  };
 }
 
 function start(title, questions, chapterId, key, from) {

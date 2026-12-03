@@ -7,6 +7,9 @@
 // Dove sono i dati (Firestore):
 //   reports/<id>               le segnalazioni (le scrive il sito)
 //   utenti/<uid>.dispositivi   i codici dei dispositivi di ogni account con le notifiche attive (li scrive il sito)
+//   utenti/<uid>.progressi["ua-notifiche"]  le scelte del Profilo: segn = le mie segnalazioni, admin = segnalazioni
+//                              nuove e risposte (solo amministratore). Se una scelta è spenta, la notifica non parte
+//                              ma viene segnata come inviata (non arriva più tardi in blocco)
 //   reportNotify/<id>          cosa è già stato notificato per ogni segnalazione (solo questo script)
 //   sistema/segnalazioni       quando è stato fatto l'ultimo controllo (solo questo script)
 // reportNotify e sistema non sono leggibili né scrivibili dal sito: le regole chiudono tutto ciò che non è elencato.
@@ -54,16 +57,29 @@ const since = Timestamp.fromMillis(last ? last - OVERLAP : started.toMillis() - 
 const changed = await db.collection("reports").where("updatedAt", ">", since).orderBy("updatedAt").get();
 console.log(`Segnalazioni cambiate dal ${since.toDate().toISOString()}: ${changed.size}`);
 
-// codici dei dispositivi di un account (letti una volta per account)
+// codici dei dispositivi di un account (letti una volta per account) e le sue scelte delle notifiche
+// (Profilo → Notifiche: progressi["ua-notifiche"] = { segn, admin, … }, testo JSON; se manca, tutto acceso)
 const tokensOf = new Map();
+const prefsOf = new Map();
+async function readUser(uid) {
+  const snap = await db.collection("utenti").doc(uid).get();
+  const data = (snap.exists && snap.data()) || {};
+  const map = data.dispositivi || {};
+  tokensOf.set(uid, Object.keys(map).filter(t => typeof t === "string" && t.length > 20));
+  let pref = {};
+  try { pref = JSON.parse((data.progressi || {})["ua-notifiche"] || "{}") || {}; } catch { pref = {}; }
+  prefsOf.set(uid, pref);
+}
 async function deviceTokens(uid) {
   if (!uid) return [];
-  if (!tokensOf.has(uid)) {
-    const snap = await db.collection("utenti").doc(uid).get();
-    const map = (snap.exists && snap.data().dispositivi) || {};
-    tokensOf.set(uid, Object.keys(map).filter(t => typeof t === "string" && t.length > 20));
-  }
+  if (!tokensOf.has(uid)) await readUser(uid);
   return tokensOf.get(uid);
+}
+// false solo se l'account ha spento quella scelta
+async function wants(uid, key) {
+  if (!uid) return false;
+  if (!prefsOf.has(uid)) await readUser(uid);
+  return prefsOf.get(uid)[key] !== false;
 }
 let adminUid;
 async function adminTokens() {
@@ -105,7 +121,8 @@ for (const r of changed.docs) {
 
   // 1. all'amministratore: segnalazione nuova
   if (!note.admin) {
-    const tokens = await adminTokens();
+    const all = await adminTokens(); // trova anche adminUid
+    const tokens = (await wants(adminUid, "admin")) ? all : [];
     const n = await send(adminUid, tokens, {
       id: `seg-${r.id}-nuova`,
       titolo: `Nuova segnalazione: ${clip(d.title, 80)}`,
@@ -127,7 +144,7 @@ for (const r of changed.docs) {
   } else if (comment !== (note.comment || "") && comment !== "") adminText = comment;
   const commentChanged = adminText !== "";
   if ((statusChanged || commentChanged) && d.userId && d.userId !== adminUid) {
-    const tokens = await deviceTokens(d.userId);
+    const tokens = (await wants(d.userId, "segn")) ? await deviceTokens(d.userId) : [];
     const titolo = statusChanged ? STATUS_TITLE[status] : "Nuova risposta alla tua segnalazione";
     const parts = [`“${clip(d.title, 70)}”`];
     if (statusChanged) parts.push(`Stato: ${STATUS[status]}`);
@@ -140,7 +157,8 @@ for (const r of changed.docs) {
   if (d.lastReplyId && d.lastReplyId !== (note.reply || "")) {
     const m = await r.ref.collection("messaggi").doc(d.lastReplyId).get();
     const testo = m.exists ? m.data().testo : "";
-    const tokens = await adminTokens();
+    const all = await adminTokens(); // trova anche adminUid
+    const tokens = (await wants(adminUid, "admin")) ? all : [];
     const n = await send(adminUid, tokens, {
       id: `seg-${r.id}-r-${d.lastReplyId}`,
       titolo: `Risposta a “${clip(d.title, 60)}”`,

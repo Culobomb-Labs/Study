@@ -90,6 +90,8 @@
     bug: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2l1.9 1.9M16 2l-1.9 1.9"/><path d="M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9M6.5 9H3.5M20.5 9h-3M6 13H2M22 13h-4M6.5 17.5 3.5 20M17.5 17.5l3 2.5"/></svg>',
     cal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9 15 2 2 4-4"/></svg>',
     cap: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 12v4c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3v-4"/><path d="M21.5 9.5v5"/></svg>',
+    read: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5C5 4.5 8.5 4.5 12 6.5c3.5-2 7-2 9.5-1v13c-2.5-1-6-1-9.5 1-3.5-2-7-2-9.5-1z"/><path d="M12 6.5v13"/></svg>',
+    note: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4"/><path d="M8 9h8M8 13h5"/></svg>',
     chev: '<svg class="ua-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
     swap: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 10.5-4"/><path d="M15 14h7M19 11l3 3-3 3"/></svg>',
     logout:
@@ -192,6 +194,91 @@
   }
   window.addEventListener("storage", e => {
     if (e.key === MATR_KEY) window.dispatchEvent(new Event("ua-al-matricola"));
+  });
+
+  /* ---------------- i miei corsi ----------------
+     I corsi che segui, scelti nella tendina Profilo. Nessuna scelta = tutti i corsi (come prima).
+     Home, pagina Corsi e Sessione mostrano prima (o solo) questi. Con l'accesso Google si sincronizzano.
+     Quando cambiano, la pagina riceve l'evento "ua-miei-corsi" e si ridisegna. */
+  const MINE_KEY = "ua-miei-corsi";
+  // scelte delle notifiche (news, segnalazioni…): definite qui perché servono già alla sincronizzazione,
+  // il resto è nella sezione "news e notifiche"
+  const NOTIF_PREF = "ua-notifiche";
+  function getMine() {
+    try {
+      const v = JSON.parse(localStorage.getItem(MINE_KEY));
+      return Array.isArray(v) ? v.filter(c => CORSI.some(x => x.code === c)) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function setMine(list) {
+    try {
+      if (list.length) localStorage.setItem(MINE_KEY, JSON.stringify(list));
+      else localStorage.removeItem(MINE_KEY);
+    } catch (e) {}
+    window.dispatchEvent(new Event("ua-miei-corsi"));
+  }
+  // usata da home, Corsi e Sessione: i codici dei corsi scelti (vuoto = tutti)
+  window.uaMieiCorsi = getMine;
+  window.addEventListener("storage", e => {
+    if (e.key === MINE_KEY) window.dispatchEvent(new Event("ua-miei-corsi"));
+  });
+
+  /* ---------------- lettura dei quaderni ----------------
+     Grandezza del testo, interlinea e nero pieno per il tema scuro (schermi OLED), scelti nella tendina
+     Profilo. Valgono nei quaderni (vedi assets/quaderno.css, attributi data-read-*). L'avvio nella pagina
+     li applica prima che compaia (vedi THEME_BOOT in build_site.py). Con l'accesso Google si sincronizzano. */
+  const READ_KEY = "ua-lettura";
+  const READ_SIZES = [
+    ["s", "Piccolo"],
+    ["m", "Normale"],
+    ["l", "Grande"],
+    ["xl", "Molto grande"]
+  ];
+  const READ_LINES = [
+    ["stretta", "Compatta"],
+    ["normale", "Normale"],
+    ["ariosa", "Ariosa"]
+  ];
+  function getRead() {
+    let r = {};
+    try {
+      r = JSON.parse(localStorage.getItem(READ_KEY)) || {};
+    } catch (e) {}
+    return {
+      size: READ_SIZES.some(([k]) => k === r.size) ? r.size : "m",
+      lh: READ_LINES.some(([k]) => k === r.lh) ? r.lh : "normale",
+      nero: r.nero === true
+    };
+  }
+  function applyRead(r) {
+    const d = document.documentElement;
+    if (r.size === "m") d.removeAttribute("data-read-size");
+    else d.setAttribute("data-read-size", r.size);
+    if (r.lh === "normale") d.removeAttribute("data-read-lh");
+    else d.setAttribute("data-read-lh", r.lh);
+    if (r.nero) d.setAttribute("data-read-nero", "");
+    else d.removeAttribute("data-read-nero");
+    document
+      .querySelectorAll(".ua-read-size button")
+      .forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === r.size)));
+    document
+      .querySelectorAll(".ua-read-lh button")
+      .forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === r.lh)));
+    document
+      .querySelectorAll("[data-read-nero-switch]")
+      .forEach(b => b.setAttribute("aria-checked", String(r.nero)));
+  }
+  function setRead(change) {
+    const r = Object.assign(getRead(), change);
+    try {
+      localStorage.setItem(READ_KEY, JSON.stringify(r));
+    } catch (e) {}
+    applyRead(r);
+  }
+  window.addEventListener("storage", e => {
+    if (e.key === READ_KEY) applyRead(getRead());
   });
 
   /* ---------------- barra in alto ---------------- */
@@ -1020,11 +1107,28 @@
   const AL_KEYS = [MATR_KEY, "al-firme", "al-cv-checklist"];
   // cosa si sincronizza: le spunte (progressKey in corsi.js), i risultati dei quiz (chiavi "quiz-..."), la Sessione
   // d'esami (piano e spunte, "ua-sessione"), le chiavi di Accompagnamento al lavoro e l'aspetto (tema e barra)
-  const isPref = k => k === THEME_KEY || k === GLASS_KEY;
-  const applyPref = k => (k === THEME_KEY ? applyTheme(getTheme()) : applyGlass(getGlass())); // cambia subito, senza ricaricare
+  // preferenze: valgono subito, senza ricaricare la pagina (tema, barra, lettura, i miei corsi, notifiche)
+  const PREF_APPLY = {
+    [THEME_KEY]: () => applyTheme(getTheme()),
+    [GLASS_KEY]: () => applyGlass(getGlass()),
+    [READ_KEY]: () => applyRead(getRead()),
+    [MINE_KEY]: () => window.dispatchEvent(new Event("ua-miei-corsi")),
+    [NOTIF_PREF]: () => notifPrefChanged()
+  };
+  const isPref = k => Object.prototype.hasOwnProperty.call(PREF_APPLY, k);
+  const applyPref = k => PREF_APPLY[k]();
+  // note ed evidenziature dei quaderni: una chiave per quaderno, "ua-note-<codice>" (vedi assets/note.js)
+  const isNote = k => k.startsWith("ua-note-");
   const isSynced = k =>
-    typeof k === "string" && (PROGRESS_KEYS.has(k) || k.startsWith("quiz-") || k === SESS_KEY || AL_KEYS.includes(k) || isPref(k));
+    typeof k === "string" &&
+    (PROGRESS_KEYS.has(k) ||
+      k.startsWith("quiz-") ||
+      k === SESS_KEY ||
+      AL_KEYS.includes(k) ||
+      isPref(k) ||
+      isNote(k));
   const IS_QUIZ = !!(here && here.d.kind === "Quiz");
+  const IS_QUADERNO = !!(here && here.d.kind === "Quaderno");
   const usesKey = k =>
     IS_HOME ||
     IS_CORSI_PAGE ||
@@ -1032,6 +1136,10 @@
     (here && here.c.code === "AL" && AL_KEYS.includes(k)) ||
     (IS_QUIZ && k.startsWith("quiz-")) ||
     (IS_SESS_PAGE && k === SESS_KEY);
+  // note arrivate da un altro dispositivo: il quaderno le ridisegna da solo (vedi assets/note.js)
+  const noteChanged = k => {
+    if (IS_QUADERNO) window.dispatchEvent(new CustomEvent("ua-note-changed", { detail: k }));
+  };
 
   const origSet = Storage.prototype.setItem,
     origRemove = Storage.prototype.removeItem;
@@ -1217,6 +1325,7 @@
         if (rawGet(k) !== m) {
           rawSet(k, m);
           if (isPref(k)) applyPref(k);
+          else if (isNote(k)) noteChanged(k);
           else if (usesKey(k)) touched = true;
         }
       });
@@ -1272,6 +1381,7 @@
             changed.push(k);
           }
           changed.filter(isPref).forEach(applyPref);
+          changed.filter(isNote).forEach(noteChanged);
           if (changed.some(k => !isPref(k) && usesKey(k))) remoteChanged(first);
           first = false;
         },
@@ -1568,6 +1678,54 @@
     });
     sheetSwipe(ap.querySelector(".ua-np-box"), () => closeAccount());
   }
+  // sezione apribile della tendina (I miei corsi, Lettura, Notifiche): una riga come il menu, che si apre sotto
+  function apSection(id, ic, t, x, body) {
+    return `<div class="ua-ap-sec" data-sec="${id}">
+        <button type="button" class="ua-ap-item ua-ap-sec-b" aria-expanded="false" aria-controls="ua-ap-${id}"><span class="ua-nt-ic">${ic}</span><span class="ua-nt-txt"><b>${t}</b><span class="ua-ap-sec-x">${x}</span></span>${ICON.chev}</button>
+        <div class="ua-ap-sec-in" id="ua-ap-${id}" hidden>${body}</div>
+      </div>`;
+  }
+  function mineSummary() {
+    const m = getMine();
+    return m.length ? m.join(" · ") : "Tutti i corsi";
+  }
+  function readSummary() {
+    const r = getRead();
+    const t = READ_SIZES.find(([k]) => k === r.size)[1],
+      l = READ_LINES.find(([k]) => k === r.lh)[1];
+    return `Testo ${t.toLowerCase()} · interlinea ${l.toLowerCase()}${r.nero ? " · nero" : ""}`;
+  }
+  function notifSummary() {
+    if (!notifSupported()) return "Non disponibili qui";
+    if (Notification.permission === "denied") return "Bloccate nel browser";
+    if (Notification.permission !== "granted" || !lsGet(NEWS_ON, false)) return "Spente su questo dispositivo";
+    const p = getNotifPref(),
+      st = sessState(),
+      on = [];
+    if (p.news) on.push("news");
+    if (cloudUser && p.segn) on.push("segnalazioni");
+    if (cloudUser && st && st.cfg.notify) on.push("promemoria");
+    return on.length ? "Attive: " + on.join(", ") : "Attive, ma non hai scelto niente";
+  }
+  function paintSummaries() {
+    if (!ap) return;
+    const set = (id, x) => {
+      const s = ap.querySelector(`[data-sec="${id}"] .ua-ap-sec-x`);
+      if (s) s.textContent = x;
+    };
+    set("corsi", mineSummary());
+    set("lettura", readSummary());
+    set("notifiche", notifSummary());
+  }
+  function openSection(id, scroll) {
+    const sec = ap && ap.querySelector(`[data-sec="${id}"]`);
+    if (!sec) return;
+    const b = sec.querySelector(".ua-ap-sec-b");
+    b.setAttribute("aria-expanded", "true");
+    sec.querySelector(".ua-ap-sec-in").hidden = false;
+    if (!phone()) placeBox(ap.querySelector(".ua-np-box"), apTrigger);
+    if (scroll) sec.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
   function renderAccount() {
     const u = cloudUser;
     const item = (cls, ic, t, x, href) => {
@@ -1604,6 +1762,36 @@
             `<button type="button" role="radio" data-glass="${k}" aria-checked="${getGlass() === k}">${t}</button>`
         ).join("")}</div>
         <p class="ua-ap-note">${u ? "Tema e barra sono salvati sul tuo account: valgono su tutti i dispositivi dove accedi." : "Salvati su questo dispositivo. Accedi per averli uguali su tutti."}</p></div>
+      ${apSection(
+        "corsi",
+        ICON.cap,
+        "I miei corsi",
+        mineSummary(),
+        `<p class="ua-ap-note">Home, Corsi e Sessione mostrano prima questi. Se non ne scegli nessuno, vedi tutti i corsi.</p>
+        <div class="ua-mine" role="group" aria-label="I miei corsi">${CORSI.map(
+          c =>
+            `<button type="button" class="ua-mine-c" style="--c:var(--ua-c-${esc(c.color)}, var(--ua-muted))" data-mine="${esc(c.code)}" aria-pressed="${getMine().includes(c.code)}"><b>${esc(c.code)}</b><span>${esc(c.name)}</span></button>`
+        ).join("")}</div>`
+      )}
+      ${apSection(
+        "lettura",
+        ICON.read,
+        "Lettura dei quaderni",
+        readSummary(),
+        `<span class="ua-ap-look-l" id="ua-read-size-t">Testo</span>
+        <div class="ua-seg ua-read-size" role="radiogroup" aria-labelledby="ua-read-size-t">${READ_SIZES.map(
+          ([k, t]) =>
+            `<button type="button" role="radio" data-v="${k}" aria-checked="${getRead().size === k}">${t}</button>`
+        ).join("")}</div>
+        <span class="ua-ap-look-l" id="ua-read-lh-t">Interlinea</span>
+        <div class="ua-seg ua-read-lh" role="radiogroup" aria-labelledby="ua-read-lh-t">${READ_LINES.map(
+          ([k, t]) =>
+            `<button type="button" role="radio" data-v="${k}" aria-checked="${getRead().lh === k}">${t}</button>`
+        ).join("")}</div>
+        <div class="ua-nc ua-nc-read"><span class="ua-nt-txt"><b>Nero pieno nel tema scuro</b><span>Sfondo nero: sugli schermi OLED (come quello dell'iPhone) stanca meno e consuma meno batteria.</span></span><button type="button" class="ua-switch ua-switch-s" role="switch" aria-checked="${getRead().nero}" aria-label="Nero pieno nel tema scuro" data-read-nero-switch><i></i></button></div>
+        <p class="ua-ap-note">Valgono nei quaderni. ${u ? "Salvate sul tuo account." : "Salvate su questo dispositivo."}</p>`
+      )}
+      ${apSection("notifiche", ICON.bell, "Notifiche", notifSummary(), `<div data-ua-nt-full>${notifSection()}</div>`)}
       <ul class="ua-ap-menu">
         ${item("ua-ap-sess", ICON.cal, "La mia sessione", "Esami, date e piano giorno per giorno", `${ROOT}sessione.html`)}
         <li class="ua-ap-exp"><button type="button" class="ua-ap-item ua-do-export" aria-expanded="false" aria-controls="ua-ap-move"><span class="ua-nt-ic">${ICON.sync}</span><span class="ua-nt-txt"><b>Sposta le spunte</b><span>${u ? "Con un link o un QR" : "Senza account, con un link o un QR"}</span></span>${ICON.chev}</button>
@@ -1631,6 +1819,42 @@
       b.addEventListener("click", () => {
         setMatricola(b.dataset.matr);
         ap.querySelectorAll(".ua-matr-seg button").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      })
+    );
+    ap.querySelectorAll(".ua-ap-sec-b").forEach(b =>
+      b.addEventListener("click", () => {
+        const sec = b.closest(".ua-ap-sec");
+        if (b.getAttribute("aria-expanded") === "true") {
+          b.setAttribute("aria-expanded", "false");
+          sec.querySelector(".ua-ap-sec-in").hidden = true;
+        } else openSection(sec.dataset.sec, true);
+      })
+    );
+    ap.querySelectorAll("[data-mine]").forEach(b =>
+      b.addEventListener("click", () => {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", String(on));
+        // nell'ordine di corsi.js, come nel resto del sito
+        setMine(CORSI.map(c => c.code).filter(c => (c === b.dataset.mine ? on : getMine().includes(c))));
+        paintSummaries();
+      })
+    );
+    ap.querySelectorAll(".ua-read-size button").forEach(b =>
+      b.addEventListener("click", () => {
+        setRead({ size: b.dataset.v });
+        paintSummaries();
+      })
+    );
+    ap.querySelectorAll(".ua-read-lh button").forEach(b =>
+      b.addEventListener("click", () => {
+        setRead({ lh: b.dataset.v });
+        paintSummaries();
+      })
+    );
+    ap.querySelectorAll("[data-read-nero-switch]").forEach(b =>
+      b.addEventListener("click", () => {
+        setRead({ nero: b.getAttribute("aria-checked") !== "true" });
+        paintSummaries();
       })
     );
     const out = ap.querySelector(".ua-do-logout");
@@ -1665,9 +1889,11 @@
     ap.querySelector(".ua-np-box").focus({ preventScroll: true });
   }
   // usata dalla home (scheda AL, "Scegli pari o dispari"): apre la tendina dalla scheda Profilo visibile
-  window.uaApriProfilo = () => {
+  // con una sezione (es. "notifiche") la apre già: la usano i collegamenti "Notifiche" delle pagine
+  window.uaApriProfilo = section => {
     const t = [...document.querySelectorAll(".ua-open-sync")].find(b => b.offsetParent !== null);
     openAccount(t);
+    if (section) openSection(section, true);
   };
   function closeAccount(noFocus) {
     if (!ap || ap.hidden) return;
@@ -1990,7 +2216,13 @@
   }
 
   async function notifyNew() {
-    if (!notifSupported() || Notification.permission !== "granted" || !lsGet(NEWS_ON, false) || !news.length)
+    if (
+      !notifSupported() ||
+      Notification.permission !== "granted" ||
+      !lsGet(NEWS_ON, false) ||
+      !getNotifPref().news ||
+      !news.length
+    )
       return;
     const done = await notifiedGet();
     if (done === null) {
@@ -2028,13 +2260,14 @@
       await notifiedSet(news.map(n => n.id)); // da adesso in poi: le notizie già uscite non arrivano come notifica
       try {
         const reg = await navigator.serviceWorker.ready;
-        if (reg.periodicSync) await reg.periodicSync.register("news", { minInterval: 6 * 60 * 60 * 1000 });
+        if (reg.periodicSync && getNotifPref().news)
+          await reg.periodicSync.register("news", { minInterval: 6 * 60 * 60 * 1000 });
       } catch (e) {}
       try {
         const reg = await navigator.serviceWorker.getRegistration(ROOT);
         if (reg)
           reg.showNotification("Notifiche attive", {
-            body: "Ti avviseremo appena arriva una notizia nuova, anche a sito chiuso.",
+            body: "Riceverai gli avvisi che hai scelto nel Profilo, anche a sito chiuso.",
             tag: "news-on",
             icon: ROOT + "icon-192.png"
           });
@@ -2074,7 +2307,11 @@
     });
     if (!token) return false;
     const old = lsGet(PUSH_TOKEN, null);
-    await c.fs.setDoc(c.fs.doc(c.db, "notifiche", token), { token, aggiornato: c.fs.serverTimestamp() });
+    await c.fs.setDoc(c.fs.doc(c.db, "notifiche", token), {
+      token,
+      news: getNotifPref().news,
+      aggiornato: c.fs.serverTimestamp()
+    });
     if (old && old !== token) c.fs.deleteDoc(c.fs.doc(c.db, "notifiche", old)).catch(() => {});
     lsSet(PUSH_TOKEN, token);
     lsSet(PUSH_AT, Date.now());
@@ -2136,7 +2373,70 @@
     setTimeout(() => pushSubscribe().catch(() => {}), 3000);
   }
 
-  // interruttore delle notifiche, o una spiegazione se su questo dispositivo non si può
+  /* scelte delle notifiche (tendina Profilo → Notifiche)
+     - l'interruttore principale accende le notifiche su questo dispositivo (permesso del browser + codice di Firebase)
+     - sotto, ognuno sceglie cosa ricevere: news, le proprie segnalazioni, (solo admin) le segnalazioni nuove,
+       i promemoria della Sessione. Le scelte stanno in "ua-notifiche" e, con l'accesso, si sincronizzano:
+       gli script di GitHub le leggono da utenti/<id>.progressi (segnalazioni) e da notifiche/<codice>.news (news).
+     - i promemoria della Sessione sono cfg.notify dentro "ua-sessione" (gli orari restano nella pagina Sessione)
+     Nelle pagine (News, Segnalazioni, Sessione) resta solo un collegamento a questa sezione. */
+  const NOTIF_DEF = { news: true, segn: true, admin: true };
+  function getNotifPref() {
+    const p = lsGet(NOTIF_PREF, null);
+    return Object.assign({}, NOTIF_DEF, p && typeof p === "object" ? p : {});
+  }
+  function setNotifPref(change) {
+    lsSet(NOTIF_PREF, Object.assign(getNotifPref(), change));
+    notifPrefChanged();
+  }
+  // le scelte sono cambiate (qui o su un altro dispositivo): aggiorno il codice del dispositivo e i riquadri
+  function notifPrefChanged() {
+    const on = notifSupported() && Notification.permission === "granted" && lsGet(NEWS_ON, false);
+    if (on) {
+      pushSavePref().catch(() => {});
+      navigator.serviceWorker.ready
+        .then(reg => {
+          if (!reg.periodicSync) return;
+          return getNotifPref().news
+            ? reg.periodicSync.register("news", { minInterval: 6 * 60 * 60 * 1000 })
+            : reg.periodicSync.unregister("news");
+        })
+        .catch(() => {});
+    }
+    refreshNotifControls();
+  }
+  // "news": false nel documento del dispositivo = l'azione di GitHub non gli manda le notizie
+  async function pushSavePref() {
+    const token = lsGet(PUSH_TOKEN, null);
+    if (!token) return;
+    const c = await fbLoad();
+    await c.fs.setDoc(c.fs.doc(c.db, "notifiche", token), {
+      token,
+      news: getNotifPref().news,
+      aggiornato: c.fs.serverTimestamp()
+    });
+  }
+  // promemoria della Sessione: cfg.notify dentro "ua-sessione"
+  function sessState() {
+    try {
+      const st = JSON.parse(localStorage.getItem(SESS_KEY));
+      return st && st.cfg ? st : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function setSessNotify(on) {
+    const st = sessState();
+    if (!st) return;
+    st.cfg.notify = on;
+    try {
+      localStorage.setItem(SESS_KEY, JSON.stringify(st));
+    } catch (e) {}
+    document.dispatchEvent(new Event("ua-sessione-notify")); // la pagina Sessione si ridisegna
+    refreshNotifControls();
+  }
+
+  // interruttore principale, o una spiegazione se su questo dispositivo non si può
   function notifControl() {
     const head = `<span class="ua-nt-ic ua-nt-bell">${ICON.bell}</span>`;
     if (!notifSupported()) {
@@ -2150,20 +2450,85 @@
       return `<div class="ua-nt">${head}<div class="ua-nt-txt"><b>Notifiche bloccate</b><span>Le hai bloccate per questo sito: riattivale dalle impostazioni del browser, poi torna qui.</span></div></div>`;
     }
     const on = Notification.permission === "granted" && lsGet(NEWS_ON, false);
-    return `<div class="ua-nt">${head}<div class="ua-nt-txt"><b>Notifiche</b><span>${on ? "Ti avvisiamo per le notizie nuove e, con l'accesso fatto, per le tue segnalazioni." : "Ricevi un avviso per le notizie nuove e, con l'accesso fatto, per le tue segnalazioni."}</span></div>
-      <button type="button" class="ua-switch" role="switch" aria-checked="${on}" aria-label="Notifiche delle news" data-news-switch><i></i></button></div>`;
+    return `<div class="ua-nt">${head}<div class="ua-nt-txt"><b>Su questo dispositivo</b><span>${on ? "Attive: scegli qui sotto cosa ricevere." : "Spente: accendile per ricevere gli avvisi, anche a sito chiuso."}</span></div>
+      <button type="button" class="ua-switch" role="switch" aria-checked="${on}" aria-label="Notifiche su questo dispositivo" data-news-switch><i></i></button></div>`;
+  }
+  // le singole scelte, sotto l'interruttore principale (solo con le notifiche accese)
+  function notifChoices() {
+    if (!notifSupported() || Notification.permission !== "granted" || !lsGet(NEWS_ON, false)) return "";
+    const p = getNotifPref(),
+      u = cloudUser;
+    const row = (k, t, x, on, off) =>
+      `<li class="ua-nc"><span class="ua-nt-txt"><b>${t}</b><span>${x}</span></span>${
+        off
+          ? ""
+          : `<button type="button" class="ua-switch ua-switch-s" role="switch" aria-checked="${on}" aria-label="${t}" data-np="${k}"><i></i></button>`
+      }</li>`;
+    const login = "Serve l'accesso con Google (qui sopra).";
+    const st = sessState();
+    const ore = st && (st.cfg.ore || []).length ? st.cfg.ore.map(h => h + ":00").join(", ") : "";
+    const sess = !u
+      ? row("sess", "Promemoria della Sessione", login, false, true)
+      : st
+        ? row(
+            "sess",
+            "Promemoria della Sessione",
+            `${ore ? `Alle ${ore}. ` : ""}<a href="${ROOT}sessione.html#ss-promemoria">Cambia gli orari</a>`,
+            !!st.cfg.notify
+          )
+        : row(
+            "sess",
+            "Promemoria della Sessione",
+            `Prima <a href="${ROOT}sessione.html">crea la tua Sessione</a>.`,
+            false,
+            true
+          );
+    return `<ul class="ua-ncs">
+      ${row("news", "News", "Notizie nuove su appunti, quiz e corsi.", p.news)}
+      ${row("segn", "Le mie segnalazioni", u ? "Cambi di stato e risposte alle segnalazioni che hai inviato." : login, p.segn, !u)}
+      ${isNewsAdmin(u) ? row("admin", "Segnalazioni nuove", "Solo admin: segnalazioni nuove e risposte degli utenti.", p.admin) : ""}
+      ${sess}
+    </ul>`;
+  }
+  // sezione completa della tendina Profilo
+  function notifSection() {
+    return notifControl() + notifChoices();
+  }
+  // nelle pagine (News, Segnalazioni, Sessione): solo un collegamento alla sezione del Profilo
+  function notifLink() {
+    const on = notifSupported() && Notification.permission === "granted" && lsGet(NEWS_ON, false);
+    return `<button type="button" class="ua-nt ua-nt-link" data-open-notif><span class="ua-nt-ic ua-nt-bell">${ICON.bell}</span><span class="ua-nt-txt"><b>Notifiche ${on ? "attive" : "spente"}</b><span>Scegli cosa ricevere dal Profilo.</span></span><span class="ua-nt-go" aria-hidden="true">›</span></button>`;
   }
   function refreshNotifControls() {
     document.querySelectorAll("[data-ua-nt]").forEach(box => {
-      box.innerHTML = notifControl();
+      box.innerHTML = notifLink();
     });
+    document.querySelectorAll("[data-ua-nt-full]").forEach(box => {
+      box.innerHTML = notifSection();
+    });
+    paintSummaries();
   }
   // le pagine che disegnano un riquadro [data-ua-nt] dopo l'avvio (es. sessione.html) chiedono di riempirlo
   document.addEventListener("ua-nt-refresh", refreshNotifControls);
   document.addEventListener("click", e => {
-    const s = e.target.closest && e.target.closest("[data-news-switch]");
-    if (!s) return;
-    s.getAttribute("aria-checked") === "true" ? disableNotifications() : enableNotifications();
+    if (!e.target.closest) return;
+    const s = e.target.closest("[data-news-switch]");
+    if (s) {
+      s.getAttribute("aria-checked") === "true" ? disableNotifications() : enableNotifications();
+      return;
+    }
+    const c = e.target.closest("[data-np]");
+    if (c) {
+      const on = c.getAttribute("aria-checked") !== "true";
+      c.setAttribute("aria-checked", String(on));
+      if (c.dataset.np === "sess") setSessNotify(on);
+      else setNotifPref({ [c.dataset.np]: on });
+      return;
+    }
+    if (e.target.closest("[data-open-notif]")) {
+      e.preventDefault();
+      window.uaApriProfilo("notifiche");
+    }
   });
 
   function newsItem(n, full) {
@@ -2293,7 +2658,7 @@
     const box = document.getElementById("ua-news-page");
     if (!box) return;
     newsFresh = new Set(unread().map(n => n.id));
-    box.innerHTML = `<div id="ua-news-admin"></div><div class="ua-np-nt ua-np-nt-card" data-ua-nt>${notifControl()}</div>
+    box.innerHTML = `<div id="ua-news-admin"></div><div class="ua-np-nt ua-np-nt-card" data-ua-nt>${notifLink()}</div>
       ${newsFilters()}${news.length ? `<ul class="ua-ni-list ua-ni-full">${news.map(n => newsItem(n, true)).join("")}</ul>` : emptyNews}`;
     box
       .querySelectorAll(".ua-nf button")
@@ -2799,6 +3164,7 @@
     // accesso, news o "riprendi da dove eri" (quelli restano alla pagina del quiz sotto)
     document.documentElement.classList.add("ua-embed");
     applyTheme(getTheme());
+    applyRead(getRead());
     quizTarget();
     window.UA = { findPassage };
     return;
@@ -2813,6 +3179,15 @@
   buildSyncDialog();
   applyTheme(getTheme());
   applyGlass(getGlass()); // corregge anche una scelta non più valida salvata in passato
+  applyRead(getRead());
+  // note ed evidenziatore: solo nei quaderni (assets/note.js, caricato a parte per non appesantire le altre pagine)
+  if (IS_QUADERNO) {
+    const s = el("script", { src: ROOT + "assets/note.js", defer: "" });
+    // la chiave segue quella delle spunte, che non cambia mai (vedi corsi.js); senza, il codice del corso
+    s.dataset.key = "ua-note-" + (here.d.progressKey || here.c.code.toLowerCase() + "-quaderno");
+    s.dataset.doc = here.d.name;
+    document.head.append(s);
+  }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest(".ua-open-search, .ua-open-sync");
     if (!b) return;

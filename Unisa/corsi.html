@@ -372,9 +372,30 @@
       const list = document.getElementById("list");
       let updates = {};
 
+      // i corsi scelti nel Profilo (I miei corsi): vengono prima, gli altri sotto "Altri corsi"
+      const mine = () => {
+        try {
+          const v = JSON.parse(localStorage.getItem("ua-miei-corsi"));
+          return Array.isArray(v) ? v.filter(c => COURSES.some(x => x.code === c)) : [];
+        } catch (e) {
+          return [];
+        }
+      };
+      const sep = t => {
+        const p = document.createElement("p");
+        p.className = "list-sep";
+        p.textContent = t;
+        return p;
+      };
       function render() {
         list.textContent = "";
-        for (const c of COURSES) {
+        const m = mine();
+        const ordered = m.length
+          ? COURSES.filter(c => m.includes(c.code)).concat(COURSES.filter(c => !m.includes(c.code)))
+          : COURSES;
+        if (m.length) list.append(sep("I miei corsi"));
+        for (const c of ordered) {
+          if (m.length && c === ordered[m.length]) list.append(sep("Altri corsi"));
           const row = document.createElement("section");
           row.className = "course";
           row.id = c.code.toLowerCase();
@@ -509,6 +530,11 @@
       let lastInfo = null;
       window.addEventListener("ua-cloud-changed", e => {
         e.preventDefault();
+        paintInfo(lastInfo);
+      });
+      // I miei corsi cambiati dal Profilo (qui o su un altro dispositivo): nuovo ordine, stesse barre
+      window.addEventListener("ua-miei-corsi", () => {
+        render();
         paintInfo(lastInfo);
       });
 

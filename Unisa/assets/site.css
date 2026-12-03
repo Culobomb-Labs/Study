@@ -524,7 +524,7 @@
   position: fixed;
   pointer-events: auto;
   width: min(380px, calc(100vw - 24px));
-  max-height: min(560px, calc(100vh - 90px));
+  max-height: min(680px, calc(100vh - 90px));
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--ua-bg);
@@ -1952,6 +1952,147 @@ button.ua-np-all {
 button.ua-np-all:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* sezioni apribili della tendina Profilo: I miei corsi, Lettura dei quaderni, Notifiche */
+.ua-ap-sec {
+  margin: 0 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--ua-line);
+}
+.ua-ap-sec + .ua-ap-sec {
+  border-top: 0;
+  padding-top: 0;
+}
+.ua-ap-sec-b .ua-nt-txt span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ua-ap-sec-b[aria-expanded="true"] .ua-chev {
+  transform: rotate(180deg);
+  color: var(--ua-ink);
+}
+.ua-ap-sec-in {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 8px 14px;
+  animation: ua-pop 0.18s var(--ua-ease) both;
+}
+.ua-ap-sec-in[hidden] {
+  display: none;
+}
+.ua-ap-sec-in .ua-ap-look-l {
+  margin-bottom: -4px;
+}
+/* I miei corsi: una pillola per corso, col colore del corso quando è scelta */
+.ua-mine {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+.ua-mine-c {
+  appearance: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ua-line);
+  background: var(--ua-soft);
+  color: var(--ua-muted);
+  font: 500 12.5px/1.25 var(--ua-font);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.ua-mine-c b {
+  font: 600 11px/1 var(--ua-mono);
+  padding: 4px 5px;
+  border-radius: 6px;
+  background: var(--ua-bg);
+  color: var(--c);
+}
+.ua-mine-c span {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ua-mine-c[aria-pressed="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, var(--ua-bg));
+  color: var(--ua-ink);
+}
+.ua-mine-c[aria-pressed="true"] b {
+  background: var(--c);
+  color: #fff;
+}
+.ua-mine-c:focus-visible {
+  outline: 2px solid var(--ua-ink);
+  outline-offset: 1px;
+}
+/* Notifiche: interruttore del dispositivo e, sotto, le singole scelte */
+.ua-ncs {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.ua-nc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0 10px 46px;
+  border-top: 1px solid var(--ua-line);
+}
+.ua-nc-read {
+  padding-left: 0;
+  margin-top: 2px;
+}
+.ua-nc .ua-nt-txt b {
+  font-size: 14px;
+}
+.ua-nc .ua-nt-txt span {
+  font-size: 12.5px;
+}
+.ua-nc a {
+  color: var(--ua-ink);
+  font-weight: 600;
+}
+.ua-switch-s {
+  width: 40px;
+  height: 24px;
+}
+.ua-switch-s i {
+  width: 18px;
+  height: 18px;
+}
+.ua-switch-s[aria-checked="true"] i {
+  transform: translateX(16px);
+}
+/* nelle pagine (News, Segnalazioni, Sessione): collegamento alle notifiche del Profilo */
+button.ua-nt-link {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ua-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ua-nt-go {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ua-muted);
+  padding-right: 2px;
 }
 
 /* ---------- avviso breve ---------- */

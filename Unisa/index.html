@@ -482,7 +482,14 @@
         const prog = (data && data.progress) || {};
         const box = document.getElementById("pg");
         box.textContent = "";
+        // con "I miei corsi" scelti nel Profilo, solo quelli
+        let mine = [];
+        try {
+          const v = JSON.parse(localStorage.getItem("ua-miei-corsi"));
+          if (Array.isArray(v)) mine = v;
+        } catch (e) {}
         for (const c of COURSES) {
+          if (mine.length && !mine.includes(c.code)) continue;
           const card = document.createElement("a");
           card.className = "pg-c";
           card.href = "corsi.html#" + c.code.toLowerCase();
@@ -519,6 +526,8 @@
       });
       // parità scelta nel Profilo: la scheda AL si aggiorna subito
       window.addEventListener("ua-al-matricola", () => drawProgress(lastProgress));
+      // I miei corsi cambiati dal Profilo: le schede si aggiornano subito
+      window.addEventListener("ua-miei-corsi", () => drawProgress(lastProgress));
       // spunte arrivate da un altro dispositivo (vedi remoteChanged in assets/site.js): ridisegno qui,
       // senza ricaricare la pagina
       window.addEventListener("ua-cloud-changed", e => {

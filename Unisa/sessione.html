@@ -866,17 +866,35 @@
           ["3° anno", c => c.year === 3 && !c.opt],
           ["3° anno · a scelta", c => c.year === 3 && c.opt]
         ];
-        const courseOptions = sel =>
-          `<option value="">Scegli il corso…</option>` +
-          YEARS.map(
-            ([lbl, f]) =>
-              `<optgroup label="${lbl}">${courses
-                .filter(f)
-                .map(
-                  c => `<option value="${c.code}" ${c.code === sel ? "selected" : ""}>${esc(c.name)}</option>`
-                )
-                .join("")}</optgroup>`
-          ).join("");
+        // i corsi scelti nel Profilo (I miei corsi) vengono per primi, in un gruppo a parte
+        const mine = () => {
+          try {
+            const v = JSON.parse(localStorage.getItem("ua-miei-corsi"));
+            return Array.isArray(v) ? v : [];
+          } catch (e) {
+            return [];
+          }
+        };
+        const courseOptions = sel => {
+          const m = mine();
+          const opt = c =>
+            `<option value="${c.code}" ${c.code === sel ? "selected" : ""}>${esc(c.name)}</option>`;
+          const group = (lbl, list) =>
+            list.length ? `<optgroup label="${lbl}">${list.map(opt).join("")}</optgroup>` : "";
+          return (
+            `<option value="">Scegli il corso…</option>` +
+            group(
+              "I miei corsi",
+              courses.filter(c => m.includes(c.code))
+            ) +
+            YEARS.map(([lbl, f]) =>
+              group(
+                lbl,
+                courses.filter(c => f(c) && !m.includes(c.code))
+              )
+            ).join("")
+          );
+        };
         const seg = (name, list, val) =>
           `<div class="ss-seg" role="radiogroup">${list
             .map(
@@ -1055,9 +1073,11 @@
             orari
               .map((h, i) => hourSel("ora", h, ORE, orari.length > 1 ? i + 1 + "° promemoria" : "Alle"))
               .join("");
-          return `<div class="ss-notif">
-            <label class="ss-check"><input type="checkbox" name="notify" ${n.notify ? "checked" : ""}><span><b>Promemoria</b><small>Il primo del giorno dice cosa studiare oggi; gli altri ricordano solo le attività di oggi non ancora fatte (se hai finito, non arrivano). Serve l'accesso con Google (dal Profilo) e le notifiche attive su questo dispositivo.</small></span></label>
-            <div class="ss-notif-f" ${n.notify ? "" : "hidden"}>
+          // promemoria accesi o spenti: si sceglie nel Profilo (Notifiche); qui restano solo gli orari
+          return `<div class="ss-notif" id="ss-promemoria" data-notify="${n.notify ? 1 : 0}">
+            <p class="ss-note ss-notif-st"><b>${n.notify ? "Promemoria attivi." : "Promemoria spenti."}</b> Il primo del giorno dice cosa studiare oggi; gli altri ricordano solo le attività di oggi non ancora fatte (se hai finito, non arrivano). Si accendono e spengono dal Profilo, in Notifiche (serve l'accesso con Google).</p>
+            <div data-ua-nt style="margin-top:10px"></div>
+            <div class="ss-notif-f">
               <div class="ss-field" style="margin-top:12px"><span>Come</span>${seg(
                 "nMode",
                 [
@@ -1085,7 +1105,6 @@
               <p class="ss-note ss-when" style="margin-top:10px"></p>
               <p class="ss-note">Di solito arrivano entro un quarto d'ora dall'orario.</p>
             </div>
-            <div data-ua-nt style="margin-top:12px"></div>
           </div>`;
         }
         // legge il riquadro dei promemoria (ore = le ore effettive, in tutti e due i modi)
@@ -1104,7 +1123,7 @@
             dalle = +val("dalle") || 9,
             alle = Math.max(+val("alle") || 21, dalle + 1);
           return {
-            notify: box.querySelector('[name="notify"]').checked,
+            notify: box.dataset.notify === "1", // si cambia dal Profilo, qui si conserva com'è
             notifMode: mode,
             orari,
             ogni,
@@ -1587,6 +1606,7 @@
           // pulsanti in cima, così non serve scorrere tutto il calendario per trovarli
           app.innerHTML = `<div class="ss-tools">
               <button type="button" class="ss-btn solid" id="ss-edit" aria-label="Modifica la sessione">Modifica</button>
+              <button type="button" class="ss-btn" id="ss-ics" aria-label="Aggiungi il piano al calendario">Calendario</button>
               <button type="button" class="ss-btn" id="ss-print" aria-label="Stampa il piano">Stampa</button>
               <button type="button" class="ss-btn danger" id="ss-del" aria-label="Elimina la sessione">Elimina</button>
             </div>
@@ -1625,6 +1645,7 @@
             window.scrollTo({ top: 0, behavior: "smooth" });
           });
           app.querySelector("#ss-print").addEventListener("click", () => window.print());
+          app.querySelector("#ss-ics").addEventListener("click", () => downloadIcs(S.load() || st));
           const rpX = app.querySelector("#ss-rp-x");
           if (rpX)
             rpX.addEventListener("click", () => {
@@ -1643,6 +1664,119 @@
           });
           document.dispatchEvent(new Event("ua-nt-refresh"));
         }
+
+        /* Sessione nel calendario: un file .ics (lo aprono Calendario di iPhone e Mac, Google Calendar, Outlook)
+           con un evento di un giorno intero per ogni giorno del piano, da oggi in poi: esami, consegne dei progetti
+           e giorni di studio (nella descrizione le attività del giorno). Ogni evento ha un codice fisso (giorno +
+           tipo): se il piano cambia e lo importi di nuovo, molti calendari aggiornano gli eventi invece di doppiarli. */
+        function downloadIcs(st) {
+          const t = S.today();
+          const day = d => d.replace(/-/g, "");
+          const next = d => {
+            const x = S.parse(d);
+            x.setDate(x.getDate() + 1);
+            return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, "0")}${String(x.getDate()).padStart(2, "0")}`;
+          };
+          // testo per il formato iCalendar: caratteri speciali e righe lunghe al massimo 75 byte
+          const txt = s =>
+            String(s || "")
+              .replace(/\\/g, "\\\\")
+              .replace(/;/g, "\\;")
+              .replace(/,/g, "\\,")
+              .replace(/\r?\n/g, "\\n");
+          const fold = line => {
+            const out = [];
+            let cur = "",
+              bytes = 0;
+            for (const ch of line) {
+              const b = new TextEncoder().encode(ch).length;
+              if (bytes + b > (out.length ? 74 : 75)) {
+                out.push(cur);
+                cur = "";
+                bytes = 0;
+              }
+              cur += ch;
+              bytes += b;
+            }
+            out.push(cur);
+            return out.join("\r\n ");
+          };
+          const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+          const ev = (date, kind, title, desc) =>
+            [
+              "BEGIN:VEVENT",
+              `UID:${day(date)}-${kind}@appunti-unisa`,
+              `DTSTAMP:${stamp}`,
+              `DTSTART;VALUE=DATE:${day(date)}`,
+              `DTEND;VALUE=DATE:${next(date)}`,
+              `SUMMARY:${txt(title)}`,
+              desc ? `DESCRIPTION:${txt(desc)}` : "",
+              "TRANSP:TRANSPARENT",
+              "END:VEVENT"
+            ].filter(Boolean);
+          const lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//Appunti Unisa//Sessione//IT",
+            "CALSCALE:GREGORIAN",
+            "X-WR-CALNAME:Sessione d'esami"
+          ];
+          for (const d of st.plan.days.filter(x => x.date >= t)) {
+            if (d.exam) {
+              const c = courseOf(d.exam) || { name: d.exam };
+              lines.push(...ev(d.date, "esame-" + d.exam, `Esame di ${c.name}`, "In bocca al lupo!"));
+            } else if (d.due) {
+              const c = courseOf(d.due) || { name: d.due };
+              lines.push(...ev(d.date, "consegna-" + d.due, `Consegna progetto di ${c.name}`, ""));
+            } else if (d.tasks.length) {
+              const its = d.tasks.map(x => S.info(st, x));
+              const codes = [...new Set(its.map(x => x.c).filter(Boolean))];
+              const min = d.tasks.reduce((a, x) => a + x.m, 0);
+              const desc = its
+                .map(
+                  x =>
+                    `• ${x.c ? x.c + " · " : ""}${x.t}${x.part ? ` (parte ${x.part})` : ""}${x.m ? ` (${S.fmtMin(x.m)})` : ""}`
+                )
+                .join("\n");
+              lines.push(
+                ...ev(
+                  d.date,
+                  "studio",
+                  `Studio: ${codes.join(" · ")}${min ? ` (${S.fmtMin(min)})` : ""}`,
+                  desc + "\n\n" + location.href.split("#")[0]
+                )
+              );
+            }
+          }
+          lines.push("END:VCALENDAR");
+          const blob = new Blob([lines.map(fold).join("\r\n") + "\r\n"], {
+            type: "text/calendar;charset=utf-8"
+          });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "sessione-esami.ics";
+          document.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        }
+
+        // promemoria accesi o spenti dal Profilo (vedi setSessNotify in assets/site.js): il piano si ridisegna;
+        // nel modulo si aggiorna solo il riquadro, per non perdere quello che stai scrivendo
+        document.addEventListener("ua-sessione-notify", () => {
+          const st = S.load(),
+            box = app.querySelector(".ss-notif");
+          if (!st || !box) return;
+          if (!editing && st.plan) {
+            const y = window.scrollY;
+            render();
+            window.scrollTo(0, y);
+            return;
+          }
+          box.dataset.notify = st.cfg.notify ? "1" : "0";
+          const b = box.querySelector(".ss-notif-st b");
+          if (b) b.textContent = st.cfg.notify ? "Promemoria attivi." : "Promemoria spenti.";
+        });
 
         // arrivando da "Prepara questo esame" (programma d'esame, ?esame=BD): il corso è già scelto nel modulo
         let ask = new URLSearchParams(location.search).get("esame");

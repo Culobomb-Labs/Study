@@ -26,7 +26,8 @@ OUT = "_site"
 SITE_URL = "https://culobomb-labs.github.io/Study/"
 EXT = {"png": "png", "jpeg": "jpg", "jpg": "jpg", "gif": "gif", "webp": "webp", "svg+xml": "svg"}
 
-THEME_BOOT = '<script>try{var d=document.documentElement,t=localStorage.getItem("ua-theme"),g=localStorage.getItem("ua-glass");if(t&&t!="auto")d.setAttribute("data-theme",t);if(g)d.setAttribute("data-glass",g)}catch(e){}</script>'
+# applica tema, barra e lettura dei quaderni (ua-lettura) prima che la pagina compaia, senza sfarfallii
+THEME_BOOT = '<script>try{var d=document.documentElement,t=localStorage.getItem("ua-theme"),g=localStorage.getItem("ua-glass"),r=JSON.parse(localStorage.getItem("ua-lettura")||"{}");if(t&&t!="auto")d.setAttribute("data-theme",t);if(g)d.setAttribute("data-glass",g);if(r.size&&r.size!="m")d.setAttribute("data-read-size",r.size);if(r.lh&&r.lh!="normale")d.setAttribute("data-read-lh",r.lh);if(r.nero)d.setAttribute("data-read-nero","")}catch(e){}</script>'
 
 
 # ---------------------------------------------------------------------------
