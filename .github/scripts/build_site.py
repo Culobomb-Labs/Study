@@ -362,10 +362,34 @@ def inject(page_html, root, rel, meta=""):
     return page_html[:i] + tail + page_html[i:] if i != -1 else page_html + tail
 
 
+SITE_PARTS = "assets/site"  # parti di site.js, unite in un solo file dalla pubblicazione
+
+
+def join_site_parts():
+    """assets/site/NN-nome.js → assets/site.js: le parti in ordine di nome, una dopo l'altra.
+    Ogni parte (tranne la prima) comincia con una riga di commento che dice cos'è: nel file unito resta,
+    così chi legge site.js nel browser sa da quale parte viene il codice."""
+    src_dir = os.path.join(SRC, SITE_PARTS)
+    if not os.path.isdir(src_dir):
+        return None
+    names = sorted(n for n in os.listdir(src_dir) if n.endswith(".js"))
+    text = ""
+    for n in names:
+        with open(os.path.join(src_dir, n), encoding="utf-8") as f:
+            part = f.read()
+        text += part if part.endswith("\n") else part + "\n"
+    with open(os.path.join(OUT, "assets", "site.js"), "w", encoding="utf-8") as f:
+        f.write(text)
+    shutil.rmtree(os.path.join(OUT, SITE_PARTS))
+    print(f"site.js: unite {len(names)} parti")
+    return [os.path.join(src_dir, n) for n in names]
+
+
 def main():
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     shutil.copytree(SRC, OUT)
+    site_parts = join_site_parts()
 
     # elenco delle immagini per le news (il modulo dell'amministratore nella pagina News le propone in un menu)
     img_dir = os.path.join(OUT, "news", "img")
@@ -385,7 +409,11 @@ def main():
         for name in files:
             full = os.path.join(root_dir, name)
             rel = os.path.relpath(full, OUT).replace(os.sep, "/")
-            date = last_commit_date(os.path.join(SRC, rel))
+            if rel == "assets/site.js" and site_parts:
+                # file unito: vale la modifica più recente tra le sue parti
+                date = max((d for d in map(last_commit_date, site_parts) if d), default=None)
+            else:
+                date = last_commit_date(os.path.join(SRC, rel))
             if date:
                 updates[rel] = date
             if not name.endswith(".html") or rel in OWN_SCRIPT_PAGES:

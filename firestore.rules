@@ -14,9 +14,12 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
+    // amministratore: l'account con il ruolo "admin" (custom claim di Firebase). Il ruolo lo assegna l'azione
+    // "Imposta l'amministratore" (.github/scripts/imposta_admin.mjs) all'email salvata nel segreto ADMIN_EMAIL:
+    // così l'email non compare in nessun file pubblico.
     function isAdmin() {
       return googleUser()
-        && request.auth.token.email == 'gpeluso03@gmail.com';
+        && request.auth.token.admin == true;
     }
 
     match /utenti/{uid} {

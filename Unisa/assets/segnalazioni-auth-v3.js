@@ -329,10 +329,12 @@ onAuthStateChanged(auth, async u => {
   if (u) {
     window.dispatchEvent(new Event("ua-reports-auth"));
     try {
-      const token = await u.getIdTokenResult();
+      // ruolo "admin" sull'account (custom claim, vedi .github/scripts/imposta_admin.mjs): niente email nel codice.
+      // true = biglietto rinnovato, così un ruolo appena assegnato si vede subito
+      const token = await u.getIdTokenResult(true);
       if (version !== authVersion || auth.currentUser !== u) return;
       admin =
-        token.claims.email === "gpeluso03@gmail.com" &&
+        token.claims.admin === true &&
         token.claims.email_verified === true &&
         token.claims.firebase?.sign_in_provider === "google.com";
     } catch (e) {
