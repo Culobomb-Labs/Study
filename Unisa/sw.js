@@ -1,29 +1,63 @@
 /* Appunti Unisa · service worker: permette di leggere il sito anche senza connessione.
-   Lo script di pubblicazione sostituisce __VERSIONE__ e __FILE__ con la versione del sito
-   e l'elenco dei file da salvare. Non serve modificarlo a mano. */
+   La pubblicazione (build_site.py) mette al posto dei due segnaposto qui sotto la versione del sito e l'elenco
+   dei file da salvare, ognuno con un'impronta del suo contenuto. Non serve modificarlo a mano.
+
+   Aggiornamenti "intelligenti": tutti i file stanno in una sola cache ("appunti-file") insieme a un elenco
+   (MANIFEST) con l'impronta di ogni file salvato. A ogni nuova versione del sito si scaricano solo i file nuovi o
+   con l'impronta cambiata, e si tolgono quelli che non ci sono più. Prima si riscaricava tutto il sito (circa 18 MB)
+   a ogni pubblicazione. Un file che non si riesce a scaricare resta con l'impronta vecchia e si riprova alla volta dopo. */
 const VERSION = "__VERSIONE__";
-const PRECACHE = __FILE__;
-const CACHE = "appunti-" + VERSION;
-const FONTS = "appunti-font";
+const FILES = __FILE__; // { "./percorso": "impronta" }
+const CACHE = "appunti-file";
+const MANIFEST = "./__elenco-file-salvati";
+const PARALLEL = 6; // download contemporanei, per non intasare la connessione del telefono
+
+async function readManifest(c) {
+  try {
+    const r = await c.match(MANIFEST);
+    return r ? await r.json() : {};
+  } catch (e) {
+    return {};
+  }
+}
+async function updateCache() {
+  const c = await caches.open(CACHE);
+  const old = await readManifest(c);
+  const next = {};
+  const todo = [];
+  for (const [u, h] of Object.entries(FILES)) {
+    if (old[u] === h) next[u] = h;
+    else todo.push(u);
+  }
+  // pochi alla volta: con il telefono in mobilità tanti download insieme rallentano tutto il resto
+  let i = 0;
+  const worker = async () => {
+    while (i < todo.length) {
+      const u = todo[i++];
+      try {
+        await c.add(new Request(u, { cache: "reload" }));
+        next[u] = FILES[u];
+      } catch (e) {
+        if (old[u]) next[u] = old[u]; // resta la copia vecchia, si riprova alla prossima versione
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+  // file tolti dal sito
+  await Promise.all(Object.keys(old).filter(u => !(u in FILES)).map(u => c.delete(u)));
+  await c.put(MANIFEST, new Response(JSON.stringify(next), { headers: { "Content-Type": "application/json" } }));
+}
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then(c => Promise.all(PRECACHE.map(u => c.add(new Request(u, { cache: "reload" })).catch(() => {}))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(updateCache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
+  // via le cache delle versioni di prima (una per pubblicazione, "appunti-<versione>") e quella di Google Fonts
   event.waitUntil(
     caches
       .keys()
-      .then(keys =>
-        Promise.all(
-          keys.filter(k => k.startsWith("appunti-") && k !== CACHE && k !== FONTS).map(k => caches.delete(k))
-        )
-      )
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("appunti-") && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -32,23 +66,6 @@ self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-
-  // caratteri di Google Fonts: dalla cache, aggiornati quando possibile
-  if (url.host === "fonts.googleapis.com" || url.host === "fonts.gstatic.com") {
-    event.respondWith(
-      caches.open(FONTS).then(async c => {
-        const hit = await c.match(req);
-        const net = fetch(req)
-          .then(r => {
-            if (r.ok || r.type === "opaque") c.put(req, r.clone());
-            return r;
-          })
-          .catch(() => hit);
-        return hit || net;
-      })
-    );
-    return;
-  }
   if (url.origin !== location.origin) return;
 
   // pagine e dati: prima la rete (così vedi sempre la versione nuova), senza rete la copia salvata
