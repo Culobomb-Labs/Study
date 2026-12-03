@@ -1,4 +1,48 @@
   /* site.js · parte 06: riprendi da dove eri (ultimo punto letto, in home). */
+  /* ---------------- salti dentro i quaderni ----------------
+     I capitoli fuori schermo non vengono disegnati (content-visibility in quaderno.css, rende la pagina più
+     leggera) e finché non li vedi hanno un'altezza stimata. Un salto normale del browser (soprattutto quello
+     animato) calcola la meta all'inizio e, mentre i capitoli attraversati si disegnano e cambiano altezza,
+     arriva migliaia di pixel lontano. Qui invece si salta subito e poi ci si corregge per qualche fotogramma,
+     finché i capitoli vicini alla meta sono disegnati e la posizione non cambia più. */
+  function jumpTo(t, block = "start") {
+    if (!t) return;
+    // un capitolo dentro un <details> chiuso va aperto, se no non ha posizione
+    for (let p = t.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+    let left = 8,
+      stop = false;
+    const quit = () => (stop = true);
+    ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, quit, { once: true, passive: true }));
+    const step = () => {
+      if (stop) return;
+      t.scrollIntoView({ block, behavior: "instant" });
+      if (--left > 0) requestAnimationFrame(step);
+    };
+    step();
+  }
+  window.uaJump = jumpTo; // per note.js e per la ricerca interna delle pagine dei quaderni
+  if (IS_QUADERNO) {
+    // clic su un link interno (#capitolo): dopo gli eventuali gestori del link stesso, se non hanno già fatto loro
+    document.addEventListener("click", e => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest && e.target.closest('a[href^="#"]');
+      const id = a && decodeURIComponent(a.getAttribute("href").slice(1));
+      const t = id && document.getElementById(id);
+      if (!t) return;
+      e.preventDefault();
+      if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+      jumpTo(t);
+    });
+    // pagina aperta con #capitolo (da un altro quaderno, dalla home…) o indietro/avanti tra i capitoli
+    const jumpToHash = () => {
+      const qs = new URLSearchParams(location.search);
+      if (qs.has("riprendi") || qs.has("trova")) return; // ci pensano restoreReading e quizTarget
+      jumpTo(document.getElementById(decodeURIComponent(location.hash.slice(1))));
+    };
+    if (location.hash) jumpToHash();
+    addEventListener("popstate", () => location.hash && jumpToHash());
+  }
+
   /* ---------------- "riprendi da dove eri" ----------------
      Sulle pagine di appunti ricorda l'ultimo capitolo che stavi leggendo. La home lo mostra. */
   const LAST_KEY = "ua-last";
@@ -50,7 +94,8 @@
     };
     let moved = false;
     const place = () => {
-      if (!moved) window.scrollTo(0, Math.max(0, target()));
+      if (moved) return;
+      window.scrollTo(0, Math.max(0, target()));
     };
     place();
     ["wheel", "touchstart", "keydown"].forEach(ev =>

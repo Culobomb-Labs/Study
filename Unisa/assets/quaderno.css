@@ -415,6 +415,20 @@ mark.ua-hl {
 .ua-hl-rosa {
   --hl: var(--hl-rosa);
 }
+/* tema scuro: sul colore dell'evidenziatore il testo colorato del quaderno (es. le frasi in arancione) non si
+   leggeva; il testo evidenziato diventa chiaro e ben contrastato su qualunque colore */
+:root[data-theme="dark"] mark.ua-hl:not(.has-note) {
+  color: #f6f6f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) mark.ua-hl:not(.has-note) {
+    color: #f6f6f8;
+  }
+}
+/* testo con una nota: niente sfondo, resta solo il segno della nota alla fine (si apre toccando l'una o l'altro) */
+mark.ua-hl.has-note {
+  background: none;
+}
 /* segno della nota, alla fine del testo evidenziato */
 mark.ua-hl.has-note.ua-hl-end::after {
   content: "";
@@ -720,8 +734,9 @@ mark.ua-hl.ua-hl-flash {
 /* ---------------- velocità: capitoli fuori schermo ----------------
    Il browser non impagina e non disegna i capitoli finché non si avvicinano allo schermo (content-visibility),
    e intanto tiene il loro posto con l'ultima altezza vista (auto) o una stima. Nei quaderni lunghi (IS, PD) è il
-   lavoro più pesante all'apertura della pagina. La ricerca del browser (Cmd/Ctrl+F) e i link ai capitoli
-   funzionano lo stesso; in stampa si disegna tutto. */
+   lavoro più pesante all'apertura della pagina. La ricerca del browser (Cmd/Ctrl+F) funziona lo stesso; in
+   stampa si disegna tutto. I salti (indice, ricerca, note) si correggono da soli mentre i
+   capitoli si disegnano: vedi jumpTo in assets/site/06-riprendi.js. */
 section.ch {
   content-visibility: auto;
   contain-intrinsic-size: auto 2400px;

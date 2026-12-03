@@ -397,7 +397,9 @@
       if (m) {
         // i capitoli chiusi (details) si aprono prima di scorrere
         for (let p = m.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
-        m.scrollIntoView({ block: "center", behavior: "smooth" });
+        // window.uaJump (site.js) corregge il salto mentre i capitoli si disegnano
+        if (window.uaJump) window.uaJump(m, "center");
+        else m.scrollIntoView({ block: "center", behavior: "smooth" });
         document.querySelectorAll(`mark[data-hl="${go.dataset.go}"]`).forEach(x => {
           x.classList.remove("ua-hl-flash");
           void x.offsetWidth;
