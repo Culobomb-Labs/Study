@@ -351,7 +351,7 @@ pre,
 }
 
 /* ---------------- lettura (tendina Profilo → Lettura dei quaderni) ----------------
-   data-read-size / data-read-lh / data-read-nero sull'elemento <html>, messi da site.js (e dall'avvio della
+   data-read-size / data-read-lh sull'elemento <html>, messi da site.js (e dall'avvio della
    pagina, prima che compaia). I quaderni usano misure in px: zoom ingrandisce tutto il capitolo insieme
    (testo, tabelle, codice, disegni) e lo fa stare comunque nella larghezza dello schermo. */
 :root[data-read-size="s"] section.ch {
@@ -368,19 +368,6 @@ pre,
 }
 :root[data-read-lh="ariosa"] section.ch :is(p, li, dd, td, blockquote) {
   line-height: 1.95 !important;
-}
-/* nero pieno nel tema scuro (schermi OLED) */
-:root[data-theme="dark"][data-read-nero] {
-  --q-bg: #000;
-  --q-card: #000;
-  --q-line: #22262b;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"])[data-read-nero] {
-    --q-bg: #000;
-    --q-card: #000;
-    --q-line: #22262b;
-  }
 }
 
 /* ---------------- note ed evidenziatore (assets/note.js) ---------------- */

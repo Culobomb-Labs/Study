@@ -226,7 +226,7 @@
   });
 
   /* ---------------- lettura dei quaderni ----------------
-     Grandezza del testo, interlinea e nero pieno per il tema scuro (schermi OLED), scelti nella tendina
+     Grandezza del testo e interlinea, scelte nella tendina
      Profilo. Valgono nei quaderni (vedi assets/quaderno.css, attributi data-read-*). L'avvio nella pagina
      li applica prima che compaia (vedi THEME_BOOT in build_site.py). Con l'accesso Google si sincronizzano. */
   const READ_KEY = "ua-lettura";
@@ -248,8 +248,7 @@
     } catch (e) {}
     return {
       size: READ_SIZES.some(([k]) => k === r.size) ? r.size : "m",
-      lh: READ_LINES.some(([k]) => k === r.lh) ? r.lh : "normale",
-      nero: r.nero === true
+      lh: READ_LINES.some(([k]) => k === r.lh) ? r.lh : "normale"
     };
   }
   function applyRead(r) {
@@ -258,17 +257,12 @@
     else d.setAttribute("data-read-size", r.size);
     if (r.lh === "normale") d.removeAttribute("data-read-lh");
     else d.setAttribute("data-read-lh", r.lh);
-    if (r.nero) d.setAttribute("data-read-nero", "");
-    else d.removeAttribute("data-read-nero");
     document
       .querySelectorAll(".ua-read-size button")
       .forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === r.size)));
     document
       .querySelectorAll(".ua-read-lh button")
       .forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === r.lh)));
-    document
-      .querySelectorAll("[data-read-nero-switch]")
-      .forEach(b => b.setAttribute("aria-checked", String(r.nero)));
   }
   function setRead(change) {
     const r = Object.assign(getRead(), change);
@@ -1693,7 +1687,7 @@
     const r = getRead();
     const t = READ_SIZES.find(([k]) => k === r.size)[1],
       l = READ_LINES.find(([k]) => k === r.lh)[1];
-    return `Testo ${t.toLowerCase()} · interlinea ${l.toLowerCase()}${r.nero ? " · nero" : ""}`;
+    return `Testo ${t.toLowerCase()} · interlinea ${l.toLowerCase()}`;
   }
   function notifSummary() {
     if (!notifSupported()) return "Non disponibili qui";
@@ -1788,7 +1782,6 @@
           ([k, t]) =>
             `<button type="button" role="radio" data-v="${k}" aria-checked="${getRead().lh === k}">${t}</button>`
         ).join("")}</div>
-        <div class="ua-nc ua-nc-read"><span class="ua-nt-txt"><b>Nero pieno nel tema scuro</b><span>Sfondo nero: sugli schermi OLED (come quello dell'iPhone) stanca meno e consuma meno batteria.</span></span><button type="button" class="ua-switch ua-switch-s" role="switch" aria-checked="${getRead().nero}" aria-label="Nero pieno nel tema scuro" data-read-nero-switch><i></i></button></div>
         <p class="ua-ap-note">Valgono nei quaderni. ${u ? "Salvate sul tuo account." : "Salvate su questo dispositivo."}</p>`
       )}
       ${apSection("notifiche", ICON.bell, "Notifiche", notifSummary(), `<div data-ua-nt-full>${notifSection()}</div>`)}
@@ -1848,12 +1841,6 @@
     ap.querySelectorAll(".ua-read-lh button").forEach(b =>
       b.addEventListener("click", () => {
         setRead({ lh: b.dataset.v });
-        paintSummaries();
-      })
-    );
-    ap.querySelectorAll("[data-read-nero-switch]").forEach(b =>
-      b.addEventListener("click", () => {
-        setRead({ nero: b.getAttribute("aria-checked") !== "true" });
         paintSummaries();
       })
     );

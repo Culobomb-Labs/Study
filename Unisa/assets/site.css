@@ -2051,10 +2051,6 @@ button.ua-np-all:disabled {
   padding: 10px 0 10px 46px;
   border-top: 1px solid var(--ua-line);
 }
-.ua-nc-read {
-  padding-left: 0;
-  margin-top: 2px;
-}
 .ua-nc .ua-nt-txt b {
   font-size: 14px;
 }
