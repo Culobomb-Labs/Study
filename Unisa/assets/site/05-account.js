@@ -1,0 +1,876 @@
+  /* site.js · parte 05: accesso con Google e sincronizzazione (Firebase), tendina Profilo. */
+  /* ---------------- accesso con Google: spunte salvate online (Firebase) ----------------
+     Chi accede con Google ritrova le stesse spunte su tutti i dispositivi.
+     Le pagine continuano a salvare nel browser come sempre: qui ascoltiamo quei salvataggi e li copiamo
+     su Firestore (documento utenti/<id>), e viceversa copiamo nel browser quelli fatti altrove.
+     La libreria di Firebase si scarica solo per chi ha fatto l'accesso o attiva le notifiche.
+     Le chiavi qui sotto sono pubbliche per natura: i dati li proteggono le regole di sicurezza di Firestore. */
+  const T0 = Date.now();
+  const FB_V = "13.1.0";
+  const FB_URL = m => `https://www.gstatic.com/firebasejs/${FB_V}/firebase-${m}.js`;
+  const FB_CONFIG = {
+    apiKey: "AIzaSyAI8QZjC3qSNq33bNBk7Ls19bjanc4-QnQ",
+    authDomain: "appunti-unisa.firebaseapp.com",
+    projectId: "appunti-unisa",
+    storageBucket: "appunti-unisa.firebasestorage.app",
+    messagingSenderId: "682409351930",
+    appId: "1:682409351930:web:728a3ba5a1d23ffe0a0743"
+  };
+  const FB_VAPID = "BDF4bbxkQpLtnCEwTAuHnmPnNcEznKknF_QaEfQ910ATwDbu31pTlv0GUs-lhgVyfAieSh02-4zKnOG6V1nl45k";
+  const CLOUD_ON = "ua-cloud",
+    CLOUD_UID = "ua-cloud-uid",
+    CLOUD_DIRTY = "ua-cloud-dirty",
+    CLOUD_MSG = "ua-cloud-msg";
+  const PROGRESS_KEYS = new Set();
+  CORSI.forEach(c =>
+    c.docs.forEach(d => {
+      if (d.progressKey) PROGRESS_KEYS.add(d.progressKey);
+    })
+  );
+  // Accompagnamento al lavoro: parità della matricola, firme dei seminari e checklist del CV
+  const AL_KEYS = [MATR_KEY, "al-firme", "al-cv-checklist"];
+  // cosa si sincronizza: le spunte (progressKey in corsi.js), i risultati dei quiz (chiavi "quiz-..."), la Sessione
+  // d'esami (piano e spunte, "ua-sessione"), le chiavi di Accompagnamento al lavoro e l'aspetto (tema e barra)
+  // preferenze: valgono subito, senza ricaricare la pagina (tema, barra, lettura, i miei corsi, notifiche)
+  const PREF_APPLY = {
+    [THEME_KEY]: () => applyTheme(getTheme()),
+    [GLASS_KEY]: () => applyGlass(getGlass()),
+    [READ_KEY]: () => applyRead(getRead()),
+    [MINE_KEY]: () => window.dispatchEvent(new Event("ua-miei-corsi")),
+    [NOTIF_PREF]: () => notifPrefChanged()
+  };
+  const isPref = k => Object.prototype.hasOwnProperty.call(PREF_APPLY, k);
+  const applyPref = k => PREF_APPLY[k]();
+  // note ed evidenziature dei quaderni: una chiave per quaderno, "ua-note-<codice>" (vedi assets/note.js)
+  const isNote = k => k.startsWith("ua-note-");
+  const isSynced = k =>
+    typeof k === "string" &&
+    (PROGRESS_KEYS.has(k) ||
+      k.startsWith("quiz-") ||
+      k === SESS_KEY ||
+      AL_KEYS.includes(k) ||
+      isPref(k) ||
+      isNote(k));
+  const IS_QUIZ = !!(here && here.d.kind === "Quiz");
+  const IS_QUADERNO = !!(here && here.d.kind === "Quaderno");
+  const usesKey = k =>
+    IS_HOME ||
+    IS_CORSI_PAGE ||
+    (here && here.d.progressKey === k) ||
+    (here && here.c.code === "AL" && AL_KEYS.includes(k)) ||
+    (IS_QUIZ && k.startsWith("quiz-")) ||
+    (IS_SESS_PAGE && k === SESS_KEY);
+  // note arrivate da un altro dispositivo: il quaderno le ridisegna da solo (vedi assets/note.js)
+  const noteChanged = k => {
+    if (IS_QUADERNO) window.dispatchEvent(new CustomEvent("ua-note-changed", { detail: k }));
+  };
+
+  const origSet = Storage.prototype.setItem,
+    origRemove = Storage.prototype.removeItem;
+  let LS = null;
+  try {
+    LS = window.localStorage;
+  } catch (e) {}
+  const rawGet = k => {
+    try {
+      return LS ? LS.getItem(k) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const rawSet = (k, v) => {
+    try {
+      if (LS) origSet.call(LS, k, v);
+    } catch (e) {}
+  };
+  const rawDel = k => {
+    try {
+      if (LS) origRemove.call(LS, k);
+    } catch (e) {}
+  };
+  const dirtyList = () => {
+    try {
+      return JSON.parse(rawGet(CLOUD_DIRTY)) || [];
+    } catch (e) {
+      return [];
+    }
+  };
+  const cloudOn = () => rawGet(CLOUD_ON) === "1";
+
+  let fbCore = null,
+    fbAuthP = null,
+    fbNow = null;
+  let cloudUser = null,
+    cloudRef = null,
+    cloudUnsub = null,
+    cloudTimer = null,
+    cloudBusy = false;
+
+  function fbLoad() {
+    if (!fbCore) {
+      fbCore = Promise.all([import(FB_URL("app")), import(FB_URL("firestore"))]).then(([a, fs]) => {
+        const app = a.getApps().length ? a.getApp() : a.initializeApp(FB_CONFIG);
+        return { a, fs, app, db: fs.getFirestore(app) };
+      });
+      fbCore.catch(() => {
+        fbCore = null;
+      }); // senza rete: si riprova la volta dopo
+    }
+    return fbCore;
+  }
+  function fbAuth() {
+    if (!fbAuthP) {
+      fbAuthP = Promise.all([fbLoad(), import(FB_URL("auth"))]).then(([c, au]) => {
+        const auth = au.getAuth(c.app);
+        auth.languageCode = "it";
+        au.onAuthStateChanged(auth, onUser);
+        return (fbNow = Object.assign({}, c, { au, auth }));
+      });
+      fbAuthP.catch(() => {
+        fbAuthP = null;
+      });
+    }
+    return fbAuthP;
+  }
+
+  // La pagina delle segnalazioni condivide lo stesso accesso e la sincronizzazione.
+  window.addEventListener("ua-reports-auth", () => {
+    fbAuth().catch(() => {});
+  });
+
+  // ogni volta che una pagina salva una spunta, la segniamo "da inviare"
+  function watchStorage() {
+    if (!LS) return;
+    const mark = k => {
+      if (!cloudOn() || !isSynced(k)) return;
+      const d = dirtyList();
+      if (!d.includes(k)) {
+        d.push(k);
+        rawSet(CLOUD_DIRTY, JSON.stringify(d));
+      }
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(pushDirty, 700);
+    };
+    Storage.prototype.setItem = function (k, v) {
+      origSet.call(this, k, v);
+      if (this === LS) mark(String(k));
+    };
+    Storage.prototype.removeItem = function (k) {
+      origRemove.call(this, k);
+      if (this === LS) mark(String(k));
+    };
+    const flush = () => {
+      if (dirtyList().length) {
+        clearTimeout(cloudTimer);
+        pushDirty();
+      }
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flush();
+    });
+    window.addEventListener("online", flush);
+  }
+
+  async function pushDirty() {
+    if (!cloudUser || !cloudRef || cloudBusy) return;
+    const keys = dirtyList();
+    if (!keys.length) return;
+    cloudBusy = true;
+    try {
+      const { fs } = await fbLoad();
+      const sent = {},
+        prog = {};
+      keys.forEach(k => {
+        const v = rawGet(k);
+        sent[k] = v;
+        prog[k] = v === null ? fs.deleteField() : v;
+      });
+      await fs.setDoc(cloudRef, { progressi: prog, aggiornato: fs.serverTimestamp() }, { merge: true });
+      // tolgo dall'elenco solo quello che non è cambiato di nuovo nel frattempo
+      rawSet(CLOUD_DIRTY, JSON.stringify(dirtyList().filter(k => !(k in sent) || rawGet(k) !== sent[k])));
+    } catch (e) {
+      /* senza rete: resta "da inviare" e riparte alla prossima occasione */
+    } finally {
+      cloudBusy = false;
+    }
+    if (dirtyList().length) {
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(pushDirty, 5000);
+    }
+  }
+
+  // unione delle spunte al primo accesso: una spunta messa su un dispositivo resta messa
+  function mergeAny(x, y) {
+    const obj = o => o && typeof o === "object" && !Array.isArray(o);
+    if (typeof x === "boolean" && typeof y === "boolean") return x || y;
+    if (obj(x) && obj(y)) {
+      if (typeof x.v === "number" && typeof y.v === "number") return x.v >= y.v ? x : y; // statistiche dei quiz: vince chi ha visto di più
+      const o = Object.assign({}, y);
+      for (const k in x) o[k] = k in y ? mergeAny(x[k], y[k]) : x[k];
+      return o;
+    }
+    return x === undefined ? y : x;
+  }
+  function mergeVal(local, remote) {
+    if (local === null) return typeof remote === "string" ? remote : null;
+    if (typeof remote !== "string") return local;
+    try {
+      return JSON.stringify(mergeAny(JSON.parse(local), JSON.parse(remote)));
+    } catch (e) {
+      return local;
+    }
+  }
+  function localSyncedKeys() {
+    const out = [];
+    try {
+      for (let i = 0; i < LS.length; i++) {
+        const k = LS.key(i);
+        if (isSynced(k)) out.push(k);
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  async function linkAccount(user, switched) {
+    const { fs, db } = await fbLoad();
+    cloudRef = fs.doc(db, "utenti", user.uid);
+    if (rawGet(CLOUD_UID) !== user.uid) {
+      // primo accesso su questo dispositivo: unisco le spunte del browser con quelle online
+      const snap = await fs.getDoc(cloudRef);
+      const remote = (snap.exists() && snap.data().progressi) || {};
+      const keys = new Set(localSyncedKeys().concat(Object.keys(remote).filter(isSynced)));
+      const out = {};
+      let touched = false;
+      keys.forEach(k => {
+        const m = mergeVal(rawGet(k), remote[k]);
+        if (m === null) return;
+        out[k] = m;
+        if (rawGet(k) !== m) {
+          rawSet(k, m);
+          if (isPref(k)) applyPref(k);
+          else if (isNote(k)) noteChanged(k);
+          else if (usesKey(k)) touched = true;
+        }
+      });
+      await fs.setDoc(cloudRef, { progressi: out, aggiornato: fs.serverTimestamp() }, { merge: true });
+      rawSet(CLOUD_UID, user.uid);
+      rawSet(CLOUD_DIRTY, "[]");
+      if (switched) {
+        // la pagina mostra ancora le spunte dell'altro account: ricarico con quelle nuove
+        try {
+          sessionStorage.setItem(
+            CLOUD_MSG,
+            "Ora sei entrato con " + (user.email || "l'altro account") + ": vedi le sue spunte."
+          );
+        } catch (e) {}
+        location.reload();
+        return;
+      }
+      if (touched && redrawInPlace()) {
+        toast("Accesso fatto: le spunte sono state unite con quelle del tuo account.");
+      } else if (touched) {
+        try {
+          sessionStorage.setItem(
+            CLOUD_MSG,
+            "Accesso fatto: le spunte sono state unite con quelle del tuo account."
+          );
+        } catch (e) {}
+        location.reload();
+        return;
+      } else toast("Accesso fatto: le spunte ora si salvano sul tuo account.");
+    } else {
+      await pushDirty();
+    }
+    listenCloud();
+  }
+
+  // aggiornamenti in tempo reale dagli altri dispositivi
+  function listenCloud() {
+    if (!cloudRef) return;
+    let first = true;
+    fbLoad().then(({ fs }) => {
+      if (cloudUnsub) cloudUnsub();
+      cloudUnsub = fs.onSnapshot(
+        cloudRef,
+        snap => {
+          if (snap.metadata.hasPendingWrites) return;
+          const remote = (snap.exists() && snap.data().progressi) || {};
+          const dirty = new Set(dirtyList());
+          const changed = [];
+          for (const k in remote) {
+            if (!isSynced(k) || dirty.has(k) || typeof remote[k] !== "string" || rawGet(k) === remote[k])
+              continue;
+            rawSet(k, remote[k]);
+            changed.push(k);
+          }
+          changed.filter(isPref).forEach(applyPref);
+          changed.filter(isNote).forEach(noteChanged);
+          if (changed.some(k => !isPref(k) && usesKey(k))) remoteChanged(first);
+          first = false;
+        },
+        () => {}
+      );
+    });
+  }
+
+  // Le pagine che sanno ridisegnarsi da sole (Home e Corsi) ascoltano "ua-cloud-changed" e chiamano
+  // preventDefault(): così non serve ricaricare la pagina (niente salti e niente animazioni ripetute).
+  function redrawInPlace() {
+    const ev = new CustomEvent("ua-cloud-changed", { cancelable: true });
+    window.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  }
+  // primo tocco, rotella o tasto: da qui in poi la pagina non si ricarica più da sola
+  let touchedPage = false;
+  ["touchstart", "pointerdown", "wheel", "keydown"].forEach(ev =>
+    addEventListener(
+      ev,
+      () => {
+        touchedPage = true;
+      },
+      { once: true, passive: true, capture: true }
+    )
+  );
+
+  let reloadOnShow = false;
+  function remoteChanged(first) {
+    if (redrawInPlace()) return;
+    // la pagina ha già disegnato le spunte vecchie: la ricarico, ma solo nei primi secondi e se non l'hai
+    // ancora toccata (mai a metà di un quiz); altrimenti compare l'avviso con "Aggiorna"
+    if (!IS_QUIZ && first && !touchedPage && Date.now() - T0 < 10000) {
+      location.reload();
+      return;
+    }
+    if (!IS_QUIZ && document.hidden) {
+      reloadOnShow = true;
+      return;
+    }
+    toast("Spunte aggiornate da un altro dispositivo.", "Aggiorna", () => location.reload());
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && reloadOnShow) location.reload();
+  });
+
+  function onUser(user) {
+    const prev = cloudUser;
+    const switched = !!(prev && user && prev.uid !== user.uid);
+    if (switched) {
+      // cambio di account senza uscire: questo dispositivo non riceve più le notifiche dell'account di prima
+      const t = lsGet(PUSH_TOKEN, null);
+      if (t)
+        fbLoad()
+          .then(c =>
+            c.fs.setDoc(
+              c.fs.doc(c.db, "utenti", prev.uid),
+              { dispositivi: { [t]: c.fs.deleteField() } },
+              { merge: true }
+            )
+          )
+          .catch(() => {});
+      try {
+        localStorage.removeItem(PUSH_LINK);
+      } catch (e) {}
+      // le spunte del browser sono già nell'account di prima: le tolgo, così il nuovo account parte dalle sue
+      // (nessuna spunta passa da un account all'altro)
+      localSyncedKeys().forEach(rawDel);
+      rawSet(CLOUD_DIRTY, "[]");
+      rawDel(CLOUD_UID);
+    }
+    cloudUser = user || null;
+    checkAdmin(cloudUser); // ruolo admin: news, notifiche delle segnalazioni nuove
+    if (cloudUnsub) {
+      cloudUnsub();
+      cloudUnsub = null;
+    }
+    if (user) {
+      rawSet(CLOUD_ON, "1");
+      setTimeout(() => pushLinkUser().catch(() => {}), 1500);
+      linkAccount(user, switched).catch(() =>
+        toast(
+          "Non riesco a raggiungere il tuo account. Le spunte restano salvate qui e si inviano appena torna la rete."
+        )
+      );
+    } else {
+      cloudRef = null;
+      [CLOUD_ON, CLOUD_UID, CLOUD_DIRTY].forEach(rawDel);
+    }
+    paintAccount();
+    if (ap && !ap.hidden) renderAccount();
+    if (IS_NEWS_PAGE) paintNewsAdmin();
+  }
+
+  // Google mostra sempre la scelta dell'account, invece di entrare da solo con l'ultimo usato
+  const googleProvider = A => {
+    const p = new A.au.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: "select_account" });
+    return p;
+  };
+
+  /* "Accedi con un altro account": si sceglie un altro account Google senza uscire prima.
+     Le spunte di questo browser sono già salvate nell'account di prima: per non mescolarle con quelle del nuovo
+     account, se l'account cambia davvero le spunte del browser lasciano il posto a quelle del nuovo (vedi onUser).
+     Se si annulla o si sceglie lo stesso account, non cambia niente. */
+  async function switchAccount(btn, err) {
+    const say = m => {
+      if (err) {
+        err.innerHTML = m;
+        err.hidden = !m;
+      }
+    };
+    say("");
+    if (btn) {
+      btn.disabled = true;
+    }
+    try {
+      await pushDirty();
+      if (dirtyList().length) {
+        say(
+          "Alcune spunte non sono ancora salvate nel tuo account (manca la rete?). Riprova quando sei online."
+        );
+        return;
+      }
+      const A = fbNow || (await fbAuth());
+      await A.au.signInWithPopup(A.auth, googleProvider(A));
+    } catch (e) {
+      const code = (e && e.code) || "";
+      if (!/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code))
+        say(
+          /popup-blocked/.test(code)
+            ? "Il browser ha bloccato la finestra di Google: consenti i popup per questo sito e riprova."
+            : /network/.test(code)
+              ? "Serve la connessione a internet. Riprova quando sei online."
+              : "Cambio account non riuscito. Riprova tra poco."
+        );
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function signIn(btn, err) {
+    const say = m => {
+      err.innerHTML = m;
+      err.hidden = !m;
+    };
+    say("");
+    btn.disabled = true;
+    btn.textContent = "Apro Google…";
+    const reset = () => {
+      btn.disabled = false;
+      btn.textContent = "Accedi con Google";
+    };
+    let A = fbNow;
+    try {
+      if (!A) A = await fbAuth();
+      await A.au.signInWithPopup(A.auth, googleProvider(A));
+    } catch (e) {
+      const code = (e && e.code) || "";
+      if (A && /popup-blocked|operation-not-supported/.test(code)) {
+        // finestra bloccata: si passa dalla pagina di Google
+        rawSet(CLOUD_ON, "1");
+        try {
+          await A.au.signInWithRedirect(A.auth, googleProvider(A));
+          return;
+        } catch (e2) {}
+      }
+      reset();
+      if (/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code)) return;
+      say(
+        /network/.test(code) || !A
+          ? "Serve la connessione a internet per accedere. Riprova quando sei online."
+          : /unauthorized-domain/.test(code)
+            ? "Questo indirizzo non è autorizzato per l'accesso (impostazioni di Firebase)."
+            : "Accesso non riuscito. Riprova tra poco."
+      );
+    }
+  }
+  async function signOutNow() {
+    try {
+      await pushDirty();
+      await pushUnlinkUser(lsGet(PUSH_TOKEN, null)).catch(() => {});
+      const A = fbNow || (await fbAuth());
+      await A.au.signOut(A.auth);
+    } catch (e) {}
+    onUser(null);
+  }
+
+  const initialOf = u => esc(((u && (u.displayName || u.email)) || "?").trim().charAt(0).toUpperCase());
+  const photoOf = u => {
+    const candidates = [u && u.photoURL];
+    if (u && Array.isArray(u.providerData)) {
+      u.providerData.forEach(p => {
+        if (p && p.providerId === "google.com") candidates.push(p.photoURL);
+      });
+    }
+    for (const value of candidates) {
+      try {
+        const photo = new URL(value);
+        if (photo.protocol === "https:") return photo.href;
+      } catch (e) {}
+    }
+    return "";
+  };
+  const avatarOf = (u, small = false) => {
+    const photo = photoOf(u);
+    return `<span class="ua-avatar${small ? " ua-avatar-sm" : ""}" aria-hidden="true"${photo ? ' style="position:relative;overflow:hidden"' : ""}>${initialOf(u)}${photo ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit">` : ""}</span>`;
+  };
+  function installAvatarFallbacks(root = document) {
+    root
+      .querySelectorAll(".ua-avatar img")
+      .forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
+  }
+  function paintAccount() {
+    document.querySelectorAll(".ua-open-sync").forEach(b => {
+      if (cloudUser) {
+        const who = cloudUser.displayName || cloudUser.email || "account Google";
+        const ic = b.querySelector(".ua-tab-ic") || b; // nella barra in basso la foto prende il posto dell'icona, la scritta resta
+        ic.innerHTML = avatarOf(cloudUser, true);
+        installAvatarFallbacks(ic);
+        b.setAttribute("aria-label", `Profilo: accesso fatto come ${who}, spunte sincronizzate`);
+        b.title = `Accesso fatto come ${who}`;
+      } else {
+        (b.querySelector(".ua-tab-ic") || b).innerHTML = ICON.user;
+        b.setAttribute("aria-label", "Accedi: salva i tuoi progressi su tutti i dispositivi");
+        b.title = "Accedi per salvare i progressi";
+      }
+    });
+  }
+
+  /* servizi UNISA: un solo elenco per i link a destra della barra in alto e per la tendina
+     della colonna "Link esterni" in fondo alla home. Per aggiungere, togliere o cambiare un link basta modificare qui.
+     "corto" è la scritta nella barra in alto, "t" e "x" il nome completo e la descrizione. */
+  const SERVIZI = [
+    {
+      ic: "esse3",
+      href: "https://esse3web.unisa.it/Root.do",
+      t: "Esse3",
+      corto: "Esse3",
+      x: "Carriera, esami e prenotazioni"
+    },
+    {
+      ic: "elearning",
+      href: "https://elearning.informatica.unisa.it/el-platform/",
+      t: "E-learning Informatica",
+      corto: "E-learning",
+      x: "Materiale e avvisi dei corsi"
+    },
+    {
+      ic: "biblio",
+      href: "https://www.biblioteche.unisa.it/chiedi-al-bibliotecario",
+      t: "Biblioteca UNISA",
+      corto: "Biblioteca",
+      x: "Chiedi al bibliotecario"
+    }
+  ];
+  // disegni delle icone: uno per ogni servizio
+  const SERVIZI_IC = {
+    esse3: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+    elearning: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+    biblio:
+      '<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>'
+  };
+  // barra in alto: 16 px e tratto 2, come le altre icone; fondo della home: 18 px e tratto 1.8, come le cartelle Drive
+  const servIcon = (k, size = 16, stroke = 2) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SERVIZI_IC[k]}</svg>`;
+  // home: riempie la tendina "Servizi UNISA" sotto le cartelle Drive (resta nascosta finché non è pronta)
+  function buildServizi() {
+    const box = document.querySelector("[data-ua-servizi]");
+    if (!box) return;
+    box.querySelector(".drives-sum .drive-s").textContent = SERVIZI.length + " link";
+    box.querySelector(".drives-list").innerHTML = SERVIZI.map(
+      s =>
+        `<a class="drive uni" href="${s.href}" target="_blank" rel="noopener"><span class="drive-ic">${servIcon(s.ic, 18, 1.8)}</span><span class="drive-t">${s.t}</span><span class="drive-s">${s.x}</span><span class="drive-go" aria-hidden="true">↗</span></a>`
+    ).join("");
+    box.hidden = false;
+  }
+
+  /* tendina Profilo (accesso, aspetto, spunte): sopra la scheda Profilo su PC, dal basso su telefono */
+  let ap = null,
+    apTrigger = null;
+  function buildAccountPanel() {
+    ap = el("div", {
+      class: "ua-np ua-ap",
+      role: "dialog",
+      "aria-modal": "false",
+      "aria-label": "Profilo",
+      hidden: ""
+    });
+    ap.innerHTML = `<div class="ua-np-veil"></div><div class="ua-np-box" tabindex="-1"><span class="ua-np-grip" aria-hidden="true"></span><div class="ua-np-in"></div></div>`;
+    document.body.append(ap);
+    ap.querySelector(".ua-np-veil").addEventListener("click", () => closeAccount());
+    ap.addEventListener("click", e => {
+      if (e.target.closest(".ua-np-close")) closeAccount();
+    });
+    sheetSwipe(ap.querySelector(".ua-np-box"), () => closeAccount());
+  }
+  // sezione apribile della tendina (I miei corsi, Lettura, Notifiche): una riga come il menu, che si apre sotto
+  function apSection(id, ic, t, x, body) {
+    return `<div class="ua-ap-sec" data-sec="${id}">
+        <button type="button" class="ua-ap-item ua-ap-sec-b" aria-expanded="false" aria-controls="ua-ap-${id}"><span class="ua-nt-ic">${ic}</span><span class="ua-nt-txt"><b>${t}</b><span class="ua-ap-sec-x">${x}</span></span>${ICON.chev}</button>
+        <div class="ua-ap-sec-in" id="ua-ap-${id}" hidden>${body}</div>
+      </div>`;
+  }
+  function mineSummary() {
+    const m = getMine();
+    return m.length ? m.join(" · ") : "Tutti i corsi";
+  }
+  function readSummary() {
+    const r = getRead();
+    const t = READ_SIZES.find(([k]) => k === r.size)[1],
+      l = READ_LINES.find(([k]) => k === r.lh)[1];
+    return `Testo ${t.toLowerCase()} · interlinea ${l.toLowerCase()}`;
+  }
+  function notifSummary() {
+    if (!notifSupported()) return "Non disponibili qui";
+    if (Notification.permission === "denied") return "Bloccate nel browser";
+    if (Notification.permission !== "granted" || !lsGet(NEWS_ON, false)) return "Spente su questo dispositivo";
+    const p = getNotifPref(),
+      st = sessState(),
+      on = [];
+    if (p.news) on.push("news");
+    if (cloudUser && p.segn) on.push("segnalazioni");
+    if (cloudUser && st && st.cfg.notify) on.push("promemoria");
+    return on.length ? "Attive: " + on.join(", ") : "Attive, ma non hai scelto niente";
+  }
+  function paintSummaries() {
+    if (!ap) return;
+    const set = (id, x) => {
+      const s = ap.querySelector(`[data-sec="${id}"] .ua-ap-sec-x`);
+      if (s) s.textContent = x;
+    };
+    set("corsi", mineSummary());
+    set("lettura", readSummary());
+    set("notifiche", notifSummary());
+  }
+  function openSection(id, scroll) {
+    const sec = ap && ap.querySelector(`[data-sec="${id}"]`);
+    if (!sec) return;
+    const b = sec.querySelector(".ua-ap-sec-b");
+    b.setAttribute("aria-expanded", "true");
+    sec.querySelector(".ua-ap-sec-in").hidden = false;
+    if (!phone()) placeBox(ap.querySelector(".ua-np-box"), apTrigger);
+    if (scroll) sec.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  function renderAccount() {
+    const u = cloudUser;
+    const item = (cls, ic, t, x, href) => {
+      const inner = `<span class="ua-nt-ic">${ic}</span><span class="ua-nt-txt"><b>${t}</b><span>${x}</span></span>`;
+      return `<li>${href ? `<a class="ua-ap-item ${cls}" href="${href}">${inner}</a>` : `<button type="button" class="ua-ap-item ${cls}">${inner}</button>`}</li>`;
+    };
+    const top = u
+      ? `<div class="ua-acct-box">${avatarOf(u)}
+          <div class="ua-acct-who"><b>${esc(u.displayName || "Account Google")}</b><span>${esc(u.email || "")}</span></div></div>
+        <p class="ua-ap-p"><span class="ua-acct-ok">Sincronizzate ✓</span> Spunte del piano di studio, dei quaderni, risultati dei quiz, tema e barra si aggiornano da soli su ogni dispositivo dove accedi.</p>`
+      : `<p class="ua-ap-p">Accedi con Google per ritrovare <b>le stesse spunte su PC e telefono</b>, sempre aggiornate. Ognuno vede solo le proprie.</p>
+        <button type="button" class="ua-btn ua-btn-solid ua-btn-wide ua-do-login">Accedi con Google</button>
+        <p class="ua-ap-p ua-acct-err" role="alert" hidden></p>
+        <p class="ua-ap-note">Le spunte già presenti qui vengono unite a quelle del tuo account.</p>`;
+    ap.querySelector(".ua-np-in").innerHTML = `
+      <div class="ua-np-head"><h2>Profilo</h2><button type="button" class="ua-np-close" aria-label="Chiudi">×</button></div>
+      <div class="ua-ap-body">${top}</div>
+      <div class="ua-ap-look"><b class="ua-ap-look-t">Matricola</b>
+        <span class="ua-ap-look-l" id="ua-matr-t">Ultima cifra della matricola</span>
+        <div class="ua-seg ua-matr-seg" role="radiogroup" aria-labelledby="ua-matr-t">${MATRICOLE.map(
+          ([k, t]) =>
+            `<button type="button" role="radio" data-matr="${k}" aria-checked="${getMatricola() === k}">${t}</button>`
+        ).join("")}</div>
+        <p class="ua-ap-note">Serve per Accompagnamento al lavoro: in home vedi le firme dei seminari della tua parità e il prossimo seminario.${u ? " Salvata sul tuo account." : ""}</p></div>
+      <div class="ua-ap-look"><b class="ua-ap-look-t">Aspetto</b>
+        <span class="ua-ap-look-l" id="ua-theme-t">Tema</span>
+        <div class="ua-seg ua-theme-seg" role="radiogroup" aria-labelledby="ua-theme-t">${THEMES.map(
+          ([k, t]) =>
+            `<button type="button" role="radio" data-theme="${k}" aria-checked="${getTheme() === k}">${ICON[k]}${t}</button>`
+        ).join("")}</div>
+        <span class="ua-ap-look-l" id="ua-glass-t">Barra in basso</span>
+        <div class="ua-seg ua-glass-seg" role="radiogroup" aria-labelledby="ua-glass-t">${GLASSES.map(
+          ([k, t]) =>
+            `<button type="button" role="radio" data-glass="${k}" aria-checked="${getGlass() === k}">${t}</button>`
+        ).join("")}</div>
+        <p class="ua-ap-note">${u ? "Tema e barra sono salvati sul tuo account: valgono su tutti i dispositivi dove accedi." : "Salvati su questo dispositivo. Accedi per averli uguali su tutti."}</p></div>
+      ${apSection(
+        "corsi",
+        ICON.cap,
+        "I miei corsi",
+        mineSummary(),
+        `<p class="ua-ap-note">Home, Corsi e Sessione mostrano prima questi. Se non ne scegli nessuno, vedi tutti i corsi.</p>
+        <div class="ua-mine" role="group" aria-label="I miei corsi">${CORSI.map(
+          c =>
+            `<button type="button" class="ua-mine-c" style="--c:var(--ua-c-${esc(c.color)}, var(--ua-muted))" data-mine="${esc(c.code)}" aria-pressed="${getMine().includes(c.code)}"><b>${esc(c.code)}</b><span>${esc(c.name)}</span></button>`
+        ).join("")}</div>`
+      )}
+      ${apSection(
+        "lettura",
+        ICON.read,
+        "Lettura dei quaderni",
+        readSummary(),
+        `<span class="ua-ap-look-l" id="ua-read-size-t">Testo</span>
+        <div class="ua-seg ua-read-size" role="radiogroup" aria-labelledby="ua-read-size-t">${READ_SIZES.map(
+          ([k, t]) =>
+            `<button type="button" role="radio" data-v="${k}" aria-checked="${getRead().size === k}">${t}</button>`
+        ).join("")}</div>
+        <span class="ua-ap-look-l" id="ua-read-lh-t">Interlinea</span>
+        <div class="ua-seg ua-read-lh" role="radiogroup" aria-labelledby="ua-read-lh-t">${READ_LINES.map(
+          ([k, t]) =>
+            `<button type="button" role="radio" data-v="${k}" aria-checked="${getRead().lh === k}">${t}</button>`
+        ).join("")}</div>
+        <p class="ua-ap-note">Valgono nei quaderni. ${u ? "Salvate sul tuo account." : "Salvate su questo dispositivo."}</p>`
+      )}
+      ${apSection("notifiche", ICON.bell, "Notifiche", notifSummary(), `<div data-ua-nt-full>${notifSection()}</div>`)}
+      <ul class="ua-ap-menu">
+        ${item("ua-ap-sess", ICON.cal, "La mia sessione", "Esami, date e piano giorno per giorno", `${ROOT}sessione.html`)}
+        <li class="ua-ap-exp"><button type="button" class="ua-ap-item ua-do-export" aria-expanded="false" aria-controls="ua-ap-move"><span class="ua-nt-ic">${ICON.sync}</span><span class="ua-nt-txt"><b>Sposta le spunte</b><span>${u ? "Con un link o un QR" : "Senza account, con un link o un QR"}</span></span>${ICON.chev}</button>
+          <div class="ua-ap-move" id="ua-ap-move" hidden></div></li>
+        ${u ? item("ua-ap-switch ua-do-switch", ICON.swap, "Accedi con un altro account", "Scegli un altro account Google") : ""}
+        ${item("ua-ap-report", ICON.bug, "Segnala un problema", "Qualcosa non va negli appunti o nel sito?", `${ROOT}segnalazioni.html`)}
+      </ul>
+      ${u ? `<button type="button" class="ua-np-all ua-do-logout">${ICON.logout}<span>Esci</span></button>` : ""}`;
+    installAvatarFallbacks(ap);
+    const login = ap.querySelector(".ua-do-login");
+    if (login) login.addEventListener("click", () => signIn(login, ap.querySelector(".ua-acct-err")));
+    const sw = ap.querySelector(".ua-do-switch");
+    if (sw) {
+      const swErr = el("p", { class: "ua-ap-p ua-acct-err", role: "alert", hidden: "" });
+      sw.closest("li").append(swErr);
+      sw.addEventListener("click", () => switchAccount(sw, swErr));
+    }
+    ap.querySelectorAll(".ua-theme-seg button").forEach(b =>
+      b.addEventListener("click", () => setTheme(b.dataset.theme))
+    );
+    ap.querySelectorAll(".ua-glass-seg button").forEach(b =>
+      b.addEventListener("click", () => setGlass(b.dataset.glass))
+    );
+    ap.querySelectorAll(".ua-matr-seg button").forEach(b =>
+      b.addEventListener("click", () => {
+        setMatricola(b.dataset.matr);
+        ap.querySelectorAll(".ua-matr-seg button").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      })
+    );
+    ap.querySelectorAll(".ua-ap-sec-b").forEach(b =>
+      b.addEventListener("click", () => {
+        const sec = b.closest(".ua-ap-sec");
+        if (b.getAttribute("aria-expanded") === "true") {
+          b.setAttribute("aria-expanded", "false");
+          sec.querySelector(".ua-ap-sec-in").hidden = true;
+        } else openSection(sec.dataset.sec, true);
+      })
+    );
+    ap.querySelectorAll("[data-mine]").forEach(b =>
+      b.addEventListener("click", () => {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", String(on));
+        // nell'ordine di corsi.js, come nel resto del sito
+        setMine(CORSI.map(c => c.code).filter(c => (c === b.dataset.mine ? on : getMine().includes(c))));
+        paintSummaries();
+      })
+    );
+    ap.querySelectorAll(".ua-read-size button").forEach(b =>
+      b.addEventListener("click", () => {
+        setRead({ size: b.dataset.v });
+        paintSummaries();
+      })
+    );
+    ap.querySelectorAll(".ua-read-lh button").forEach(b =>
+      b.addEventListener("click", () => {
+        setRead({ lh: b.dataset.v });
+        paintSummaries();
+      })
+    );
+    const out = ap.querySelector(".ua-do-logout");
+    if (out)
+      out.addEventListener("click", () => {
+        out.disabled = true;
+        signOutNow();
+      });
+    const exp = ap.querySelector(".ua-do-export"),
+      move = ap.querySelector(".ua-ap-move");
+    exp.addEventListener("click", () => {
+      const open = exp.getAttribute("aria-expanded") !== "true";
+      exp.setAttribute("aria-expanded", String(open));
+      move.hidden = !open;
+      if (open) {
+        fillExport(move);
+        if (!phone()) placeBox(ap.querySelector(".ua-np-box"), apTrigger);
+        move.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    });
+  }
+  function openAccount(trigger) {
+    if (!cloudUser) fbAuth().catch(() => {}); // la libreria arriva mentre leggi: il tocco su "Accedi" apre subito Google
+    if (!ap) buildAccountPanel();
+    if (pal && !pal.hidden) closeSearch();
+    apTrigger = trigger || document.querySelector(".ua-open-sync");
+    renderAccount();
+    ap.hidden = false;
+    placeBox(ap.querySelector(".ua-np-box"), apTrigger);
+    document.documentElement.classList.add("ua-sheet-open"); // telefono: la pagina dietro il pannello non scorre (vedi site.css)
+    document.querySelectorAll(".ua-open-sync").forEach(b => b.setAttribute("aria-expanded", "true"));
+    ap.querySelector(".ua-np-box").focus({ preventScroll: true });
+  }
+  // usata dalla home (scheda AL, "Scegli pari o dispari"): apre la tendina dalla scheda Profilo visibile
+  // con una sezione (es. "notifiche") la apre già: la usano i collegamenti "Notifiche" delle pagine
+  window.uaApriProfilo = section => {
+    const t = [...document.querySelectorAll(".ua-open-sync")].find(b => b.offsetParent !== null);
+    openAccount(t);
+    if (section) openSection(section, true);
+  };
+  function closeAccount(noFocus) {
+    if (!ap || ap.hidden) return;
+    ap.hidden = true;
+    document.documentElement.classList.remove("ua-sheet-open");
+    document.querySelectorAll(".ua-open-sync").forEach(b => b.setAttribute("aria-expanded", "false"));
+    if (!noFocus && apTrigger && document.contains(apTrigger)) apTrigger.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", e => {
+    if (ap && !ap.hidden && !phone() && !e.target.closest(".ua-np-box, .ua-open-sync")) closeAccount(true);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && ap && !ap.hidden) {
+      e.preventDefault();
+      closeAccount();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (ap && !ap.hidden) placeBox(ap.querySelector(".ua-np-box"), apTrigger);
+  });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (ap && !ap.hidden && !phone()) closeAccount(true);
+    },
+    { passive: true }
+  );
+
+  /* avviso breve in basso */
+  let toastEl = null,
+    toastTimer = null;
+  function toast(msg, action, onAction) {
+    if (!toastEl) {
+      toastEl = el("div", { class: "ua-toast", role: "status" });
+      document.body.append(toastEl);
+    }
+    toastEl.innerHTML = `<span>${esc(msg)}</span>${action ? `<button type="button" class="ua-toast-act">${esc(action)}</button>` : ""}<button type="button" class="ua-toast-x" aria-label="Chiudi">×</button>`;
+    const hide = () => {
+      toastEl.classList.remove("is-on");
+    };
+    toastEl.querySelector(".ua-toast-x").addEventListener("click", hide);
+    if (action)
+      toastEl.querySelector(".ua-toast-act").addEventListener("click", () => {
+        hide();
+        onAction();
+      });
+    requestAnimationFrame(() => toastEl.classList.add("is-on"));
+    clearTimeout(toastTimer);
+    if (!action) toastTimer = setTimeout(hide, 5000);
+  }
+
+  function startCloud() {
+    watchStorage();
+    if (cloudOn()) fbAuth().catch(() => {});
+    let msg = null;
+    try {
+      msg = sessionStorage.getItem(CLOUD_MSG);
+      sessionStorage.removeItem(CLOUD_MSG);
+    } catch (e) {}
+    if (msg) setTimeout(() => toast(msg), 400);
+  }
+

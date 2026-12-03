@@ -1,6 +1,8 @@
 name: Pubblica le regole di Firestore
 # Quando cambia firestore.rules: prima le prova sull'emulatore (test-report-rules.mjs), poi le pubblica
 # sul progetto Firebase con il segreto FIREBASE_SERVICE_ACCOUNT. Così non serve incollarle nella console.
+# Prima di pubblicarle dà il ruolo "admin" all'account dell'email nel segreto ADMIN_EMAIL (imposta_admin.mjs).
+# Per riassegnare il ruolo (es. nuova email nel segreto): Actions → questa azione → Run workflow.
 on:
   push:
     branches: [main]
@@ -29,9 +31,15 @@ jobs:
         run: |
           echo '{"emulators":{"firestore":{"port":8080},"ui":{"enabled":false}}}' > firebase.json
           npx firebase emulators:exec --only firestore --project demo-report-rules "node .github/scripts/test-report-rules.mjs"
+      - run: npm install --prefix .github/scripts --no-save --no-audit --no-fund firebase-admin@14
+      # prima il ruolo admin (dall'email nel segreto ADMIN_EMAIL), poi le regole che lo usano: se il segreto manca
+      # l'azione si ferma qui e le regole vecchie restano, così l'amministratore non perde l'accesso
+      - name: Assegna il ruolo admin
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+        run: node .github/scripts/imposta_admin.mjs
       - name: Pubblica le regole su Firebase
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          npm install --prefix .github/scripts --no-save --no-audit --no-fund firebase-admin@14
-          node .github/scripts/pubblica_regole.mjs
+        run: node .github/scripts/pubblica_regole.mjs

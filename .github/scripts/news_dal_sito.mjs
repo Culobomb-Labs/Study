@@ -16,7 +16,6 @@ if (!sa.project_id) { console.log("Manca FIREBASE_SERVICE_ACCOUNT: niente da far
 initializeApp({ credential: cert(sa) });
 const db = getFirestore();
 
-const ADMIN = "gpeluso03@gmail.com";
 const CORSI = ["", "IS", "MP", "PD", "SO", "AL"]; // AL = Accompagnamento al lavoro (solo nelle news)
 const snap = await db.collection("newsBozze").where("stato", "==", "in-attesa").get();
 const docs = snap.docs.sort((a, b) => (a.get("createdAt")?.toMillis() || 0) - (b.get("createdAt")?.toMillis() || 0));
@@ -33,9 +32,9 @@ const fatte = [], errori = [];
 for (const d of docs) {
   const n = d.data();
   try {
-    // doppio controllo: la bozza deve venire dall'account amministratore
+    // doppio controllo: la bozza deve venire dall'account con il ruolo admin (vedi imposta_admin.mjs)
     const u = await (await import("firebase-admin/auth")).getAuth().getUser(n.uid);
-    if (u.email !== ADMIN) throw new Error("bozza non scritta dall'amministratore");
+    if (!(u.customClaims && u.customClaims.admin === true)) throw new Error("bozza non scritta dall'amministratore");
     const corso = CORSI.includes(n.corso) ? n.corso : "";
     const out = run("python3", [".github/scripts/aggiungi_news.py"], {
       TITOLO: n.titolo || "", TESTO: n.testo || "", CORSO: corso, LINK: n.link || "",

@@ -5,7 +5,8 @@ import { doc, collection, runTransaction, serverTimestamp, setDoc, getDoc, updat
 const env = await initializeTestEnvironment({projectId:'demo-report-rules', firestore:{rules:readFileSync('firestore.rules','utf8')}});
 const claims = {email:'reader@example.com',email_verified:true,firebase:{sign_in_provider:'google.com'}};
 const user = env.authenticatedContext('reader',claims).firestore();
-const admin = env.authenticatedContext('admin',{...claims,email:'gpeluso03@gmail.com'}).firestore();
+// amministratore = ruolo "admin" sull'account (custom claim), non più un'email scritta nelle regole
+const admin = env.authenticatedContext('admin',{...claims,email:'admin@example.com',admin:true}).firestore();
 const another = env.authenticatedContext('another',{...claims,email:'another@example.com'}).firestore();
 const payload = () => ({userId:'reader',authorEmail:claims.email,title:'Test title',message:'Test message for a report',contact:'',status:'new',createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
 async function submit(db, uid='reader', countOverride) {
@@ -24,6 +25,9 @@ try {
   await assertSucceeds(setDoc(doc(collection(admin,'newsBozze')),bozza()));
   await assertSucceeds(setDoc(doc(collection(admin,'newsBozze')),bozza({tipo:'avviso',corso:'IS'})));
   await assertFails(setDoc(doc(collection(user,'newsBozze')),bozza({uid:'reader'})));
+  // il ruolo admin conta solo con l'accesso Google verificato
+  const fakeAdmin=env.authenticatedContext('fakeadmin',{...claims,admin:true,email_verified:false}).firestore();
+  await assertFails(setDoc(doc(collection(fakeAdmin,'newsBozze')),bozza({uid:'fakeadmin'})));
   await assertFails(setDoc(doc(collection(admin,'newsBozze')),bozza({tipo:'altro'})));
   await assertFails(setDoc(doc(collection(admin,'newsBozze')),bozza({stato:'pubblicata'})));
   await assertFails(setDoc(doc(collection(admin,'newsBozze')),bozza({titolo:''})));

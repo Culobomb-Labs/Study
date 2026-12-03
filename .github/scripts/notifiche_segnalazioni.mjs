@@ -22,7 +22,6 @@ import { getMessaging } from "firebase-admin/messaging";
 
 const SITE_URL = "https://culobomb-labs.github.io/Study/";
 const PAGE = SITE_URL + "segnalazioni.html";
-const ADMIN_EMAIL = "gpeluso03@gmail.com";
 const OVERLAP = 10 * 60 * 1000;        // si ricontrollano anche gli ultimi 10 minuti (orologi, ritardi)
 const FIRST_LOOKBACK = 24 * 3600 * 1000; // al primo avvio: le segnalazioni delle ultime 24 ore
 const STATUS = { new: "Nuova", in_progress: "In elaborazione", rejected: "Rifiutata", resolved: "Risolta" };
@@ -81,11 +80,23 @@ async function wants(uid, key) {
   if (!prefsOf.has(uid)) await readUser(uid);
   return prefsOf.get(uid)[key] !== false;
 }
+// l'amministratore è l'account con il ruolo "admin" (custom claim, vedi imposta_admin.mjs): si cerca tra gli utenti
+async function findAdmin() {
+  let pageToken;
+  do {
+    const page = await getAuth().listUsers(1000, pageToken);
+    const u = page.users.find(x => x.customClaims && x.customClaims.admin === true);
+    if (u) return u.uid;
+    pageToken = page.pageToken;
+  } while (pageToken);
+  return null;
+}
 let adminUid;
 async function adminTokens() {
   if (adminUid === undefined) {
-    try { adminUid = (await getAuth().getUserByEmail(ADMIN_EMAIL)).uid; }
+    try { adminUid = await findAdmin(); }
     catch (e) { adminUid = null; console.warn(`Account amministratore non trovato: ${e.code || e}`); }
+    if (!adminUid) { adminUid = null; console.warn("Nessun account con il ruolo admin: lancia l'azione \"Imposta l'amministratore\"."); }
   }
   return deviceTokens(adminUid);
 }
