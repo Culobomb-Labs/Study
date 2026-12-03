@@ -264,7 +264,7 @@
       const t = document.getElementById(it.hash);
       if (t) {
         history.replaceState(null, "", "#" + it.hash);
-        t.scrollIntoView({ behavior: "smooth", block: "start" });
+        jumpTo(t); // vedi parte 06: un salto animato sbaglierebbe meta nei quaderni
         return;
       }
     }

@@ -3350,7 +3350,8 @@ static final ArchRule entityIndipendenti =
     var det = it.el.closest('details'); if (det && !det.open) det.open = true;
     res.hidden = true;
     clearMarks(); markIn(it.el);
-    it.el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    if (window.uaJump) window.uaJump(it.el, 'center');
+    else it.el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     it.el.classList.remove('flash'); void it.el.offsetWidth; it.el.classList.add('flash');
   }
   function hi(){ var ls = res.querySelectorAll('a.sr'); Array.prototype.forEach.call(ls, function(l, i){ l.classList.toggle('on', i === sel); }); if (ls[sel]) ls[sel].scrollIntoView({ block: 'nearest' }); }
