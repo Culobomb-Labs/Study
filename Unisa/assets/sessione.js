@@ -21,7 +21,8 @@
              replanned: { at, n, moved, cut, over, ded, seen } (resoconto dell'ultimo ricalcolo: vedi replanOffline),
              intro: { sigla: [{ ch, t, href }] } (capitoli introduttivi: solo consiglio),
              introV (versione dei capitoli introduttivi con cui è fatto il piano: vedi INTRO_V) },
-     done: { idPezzo: true } } */
+     done: { idPezzo: true },
+     skip: { iid: true } (attività tolte dal piano con "Togli": non si spostano e non tornano) } */
 (function () {
   const KEY = "ua-sessione";
   /* Versione dei capitoli introduttivi: si aumenta di 1 quando un capitolo diventa introduttivo in un piano di studio
@@ -865,10 +866,10 @@
 
   // attività divise per traccia (studio di un esame o suo progetto), con i minuti che restano (in ordine di studio)
   const isWork = i => i.k === "top" || i.k === "prj" || i.k === "pra";
-  function leftByExam(items, doneMin) {
+  function leftByExam(items, doneMin, skip) {
     const out = {};
     Object.values(items).forEach(i => {
-      if (!isWork(i)) return;
+      if (!isWork(i) || (skip && skip[i.iid])) return;
       const left = i.m - (doneMin[i.iid] || 0),
         tr = i.tr || i.c;
       if (left >= 5) (out[tr] = out[tr] || []).push(Object.assign({}, i, { m: left }));
@@ -967,7 +968,7 @@
         .concat(projectItems(e, course, data, root, qz))
         .forEach(i => (fresh[i.iid] = i));
     }
-    const g = generate(cfg, leftByExam(fresh, doneMin), { start: from, courseOf, recap, sim });
+    const g = generate(cfg, leftByExam(fresh, doneMin, st.skip), { start: from, courseOf, recap, sim });
     const old = (st.plan && st.plan.items) || {};
     const days = st.plan ? withDone(st, g.days) : g.days;
     st.plan = {
@@ -1035,10 +1036,10 @@
     const doneMin = doneMinutes(st);
     // com'era prima: minuti che restano di ogni attività, giorni di solo ripasso e ore negli ultimi giorni
     const before = {};
-    Object.values(leftByExam(st.plan.items, doneMin)).forEach(list => list.forEach(i => (before[i.iid] = i)));
+    Object.values(leftByExam(st.plan.items, doneMin, st.skip)).forEach(list => list.forEach(i => (before[i.iid] = i)));
     const dedBefore = pureDed(st.plan, from);
     const overBefore = st.plan.over || {};
-    const g = generate(st.cfg, leftByExam(st.plan.items, doneMin), {
+    const g = generate(st.cfg, leftByExam(st.plan.items, doneMin, st.skip), {
       start: from,
       courseOf,
       recap: st.plan.recap || {},
@@ -1223,6 +1224,18 @@
       color: code => (list.find(c => c.code === code) || {}).color || "var(--ua-muted)"
     };
   }
+  /* Toglie un'attività dal piano (pulsante "Togli"): sparisce da tutti i giorni, senza spostarla
+     né mettere altro al suo posto. I pezzi già spuntati restano. st.skip ricorda le attività tolte,
+     così non tornano nei ricalcoli e quando si rifà il piano. */
+  function skip(st, iid) {
+    st.skip = st.skip || {};
+    st.skip[iid] = true;
+    const done = st.done || {};
+    st.plan.days.forEach(d => {
+      d.tasks = d.tasks.filter(x => x.iid !== iid || done[x.id]);
+    });
+    tidy(st);
+  }
   // spunta o toglie la spunta a un pezzo
   function toggle(st, id, on) {
     st.done = st.done || {};
@@ -1256,6 +1269,7 @@
     prjFrom,
     prjFromExact,
     toggle,
+    skip,
     topicsOf,
     iso,
     parse,
