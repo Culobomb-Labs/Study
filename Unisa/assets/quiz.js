@@ -881,21 +881,15 @@
        la foto facoltativa, la soluzione e il voto (ultimo voto in load().esercizi[id]). */
     const esercizio = id => ESERCIZI.find(x => x.id === id);
     const ES_ORD = CHAPTERS.flatMap(c => ESERCIZI.filter(x => x.c === c.id)); // in ordine di capitolo
+    // tutti gli esercizi in una griglia sola, in ordine di capitolo; il capitolo è scritto in cima a ogni scheda
+    // (prima c'era un gruppo per capitolo, ma quasi tutti hanno un esercizio solo: veniva una colonna lunga e vuota)
     function exList(saved) {
       const done = saved.esercizi || {};
-      return CHAPTERS.filter(c => ESERCIZI.some(x => x.c === c.id))
-        .map(
-          c =>
-            `<div class="exs-cap"><h3>${c.n} · ${esc(c.t)}</h3><div class="exs-list">${ES_ORD.filter(
-              x => x.c === c.id
-            )
-              .map(x => {
-                const v = done[x.id] && voto(done[x.id].v);
-                return `<button class="ex" type="button" data-e="${x.id}">${x.teoria ? `<span class="k">Teoria</span>` : ""}<b>${esc(x.t)}</b><span class="s">${x.min}′ · ${v ? `ultimo: <span class="vlab ${v.k}">${v.t}</span>` : "non ancora fatto"}</span></button>`;
-              })
-              .join("")}</div></div>`
-        )
-        .join("");
+      return `<div class="exs-list">${ES_ORD.map(x => {
+        const c = chap(x.c),
+          v = done[x.id] && voto(done[x.id].v);
+        return `<button class="ex" type="button" data-e="${x.id}"><span class="c" title="${esc(c.n + " · " + c.t)}">${c.n} · ${esc(c.t)}</span>${x.teoria ? `<span class="k">Teoria</span>` : ""}<b>${esc(x.t)}</b><span class="s">${x.min}′ · ${v ? `ultimo: <span class="vlab ${v.k}">${v.t}</span>` : "non ancora fatto"}</span></button>`;
+      }).join("")}</div>`;
     }
     function esStart(id) {
       const x = esercizio(id);
