@@ -597,8 +597,10 @@ button {
   font-size: 14px;
   color: var(--muted);
 }
-.sim > h2,
-.sim > p {
+/* con le tracce dello scritto (PD, BD) titolo e testo prendono tutta la larghezza, sopra le tracce;
+   senza (IS, MP, SO) stanno a sinistra e i pulsanti a destra */
+.sim:has(> .traces) > h2,
+.sim:has(> .traces) > p {
   grid-column: 1 / -1;
 }
 .traces {
