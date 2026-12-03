@@ -682,6 +682,27 @@
         color: inherit;
         text-underline-offset: 3px;
       }
+      .ss-tm {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+      }
+      .ss-skip {
+        padding: 2px 4px;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-size: 12.5px;
+        color: var(--ua-muted);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .ss-skip:hover,
+      .ss-skip:focus-visible {
+        color: var(--ua-ink);
+      }
       .ss-task.done .ss-tx b {
         text-decoration: line-through;
         color: var(--ua-muted);
@@ -1458,7 +1479,7 @@
           return `<li class="ss-task${it.done ? " done" : ""}" style="--c:${c.color || "var(--ua-muted)"}"><label>
             <input type="checkbox" data-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
             <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (parte ${it.part})` : ""}</b><small>${esc(c.code || "")} · ${sub}</small></span>
-            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}</span></label></li>`;
+            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" aria-label="Togli dal piano: ${esc(it.t)}">Togli</button>`}</span></label></li>`;
         }
         // etichette "Consegna progetto" (segni a parte nel piano: vedi sessione.js) e "Arriva la traccia" per un giorno
         const dueTags = (st, date) =>
@@ -1624,6 +1645,21 @@
             cb.addEventListener("change", () => {
               const cur = S.load() || st;
               S.toggle(cur, cb.dataset.id, cb.checked);
+              S.save(cur);
+              const y = window.scrollY;
+              render();
+              window.scrollTo(0, y);
+            })
+          );
+          // "Togli": l'attività esce dal piano (tutti i suoi pezzi non fatti), senza spostarla né sostituirla
+          app.querySelectorAll(".ss-skip").forEach(b =>
+            b.addEventListener("click", e => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!confirm("Togliere questa attività dal piano? Non viene spostata e non torna nei prossimi giorni."))
+                return;
+              const cur = S.load() || st;
+              S.skip(cur, b.dataset.iid);
               S.save(cur);
               const y = window.scrollY;
               render();
