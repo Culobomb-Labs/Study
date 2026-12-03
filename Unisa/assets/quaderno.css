@@ -349,3 +349,370 @@ pre,
   border-radius: 22px;
   margin-inline: 0 !important;
 }
+
+/* ---------------- lettura (tendina Profilo → Lettura dei quaderni) ----------------
+   data-read-size / data-read-lh sull'elemento <html>, messi da site.js (e dall'avvio della
+   pagina, prima che compaia). I quaderni usano misure in px: zoom ingrandisce tutto il capitolo insieme
+   (testo, tabelle, codice, disegni) e lo fa stare comunque nella larghezza dello schermo. */
+:root[data-read-size="s"] section.ch {
+  zoom: 0.92;
+}
+:root[data-read-size="l"] section.ch {
+  zoom: 1.12;
+}
+:root[data-read-size="xl"] section.ch {
+  zoom: 1.25;
+}
+:root[data-read-lh="stretta"] section.ch :is(p, li, dd, td, blockquote) {
+  line-height: 1.42 !important;
+}
+:root[data-read-lh="ariosa"] section.ch :is(p, li, dd, td, blockquote) {
+  line-height: 1.95 !important;
+}
+
+/* ---------------- note ed evidenziatore (assets/note.js) ---------------- */
+:root {
+  --hl-giallo: #ffe066;
+  --hl-verde: #9be3b0;
+  --hl-azzurro: #9fd3ff;
+  --hl-rosa: #ffb3cf;
+  --hl-a: 0.55; /* quanto è forte il colore sul testo */
+}
+:root[data-theme="dark"] {
+  --hl-giallo: #c9a400;
+  --hl-verde: #2f9e5b;
+  --hl-azzurro: #2f7fc4;
+  --hl-rosa: #c2457a;
+  --hl-a: 0.45;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --hl-giallo: #c9a400;
+    --hl-verde: #2f9e5b;
+    --hl-azzurro: #2f7fc4;
+    --hl-rosa: #c2457a;
+    --hl-a: 0.45;
+  }
+}
+mark.ua-hl {
+  color: inherit;
+  background: color-mix(in srgb, var(--hl) calc(var(--hl-a) * 100%), transparent);
+  border-radius: 3px;
+  padding: 0.05em 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+.ua-hl-giallo {
+  --hl: var(--hl-giallo);
+}
+.ua-hl-verde {
+  --hl: var(--hl-verde);
+}
+.ua-hl-azzurro {
+  --hl: var(--hl-azzurro);
+}
+.ua-hl-rosa {
+  --hl: var(--hl-rosa);
+}
+/* segno della nota, alla fine del testo evidenziato */
+mark.ua-hl.has-note.ua-hl-end::after {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.18em;
+  vertical-align: 0.32em;
+  border-radius: 50% 50% 50% 0;
+  background: var(--hl);
+  box-shadow: 0 0 0 1.5px var(--q-card);
+}
+mark.ua-hl.ua-hl-flash {
+  animation: ua-hl-flash 1.4s ease-out;
+}
+@keyframes ua-hl-flash {
+  0%,
+  35% {
+    background: var(--hl);
+    box-shadow: 0 0 0 3px var(--hl);
+  }
+}
+
+/* barretta che compare selezionando del testo, e riquadro di un'evidenziatura */
+.ua-hlbar,
+.ua-hlpop {
+  position: absolute;
+  z-index: 60;
+  background: var(--ua-bg);
+  color: var(--ua-ink);
+  border: 1px solid var(--ua-line);
+  border-radius: 14px;
+  box-shadow: var(--ua-shadow);
+  font: 500 14px/1.3 var(--ua-font);
+  animation: ua-hl-pop 0.14s ease-out both;
+}
+@keyframes ua-hl-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+.ua-hlbar[hidden],
+.ua-hlpop[hidden],
+.ua-notes[hidden],
+.ua-notes-open[hidden] {
+  display: none !important;
+}
+.ua-hlbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+.ua-hlc {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--ua-bg);
+  background: var(--hl);
+  box-shadow: 0 0 0 1px var(--ua-line);
+  cursor: pointer;
+  padding: 0;
+}
+.ua-hlc-giallo {
+  --hl: var(--hl-giallo);
+}
+.ua-hlc-verde {
+  --hl: var(--hl-verde);
+}
+.ua-hlc-azzurro {
+  --hl: var(--hl-azzurro);
+}
+.ua-hlc-rosa {
+  --hl: var(--hl-rosa);
+}
+.ua-hlc[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ua-ink);
+}
+.ua-hlbar-note,
+.ua-hlpop-del,
+.ua-hlpop-ok {
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font: 600 13px/1 var(--ua-font);
+  cursor: pointer;
+  background: var(--ua-soft);
+  color: var(--ua-ink);
+}
+.ua-hlbar-note {
+  margin-left: 2px;
+}
+.ua-hlpop {
+  width: min(320px, calc(100vw - 16px));
+  padding: 12px;
+}
+.ua-hlpop-cs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ua-hlpop-del {
+  margin-left: auto;
+  color: #c4314b;
+}
+.ua-hlpop-l {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+}
+.ua-hlpop-l span {
+  font-size: 12.5px;
+  color: var(--ua-muted);
+}
+.ua-hlpop-l textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 70px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ua-line);
+  background: var(--ua-soft);
+  color: var(--ua-ink);
+  font: 400 15px/1.45 var(--ua-font);
+}
+.ua-hlpop-l textarea:focus {
+  outline: 2px solid var(--q-acc);
+  outline-offset: -1px;
+}
+.ua-hlpop-ft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.ua-hlpop-saved {
+  font-size: 12.5px;
+  color: var(--ua-muted);
+}
+.ua-hlpop-ok {
+  background: var(--ua-ink);
+  color: var(--ua-bg);
+}
+
+/* "Le mie note": pulsante in copertina ed elenco */
+.ua-notes-open {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--q-line);
+  background: var(--q-card);
+  color: var(--ua-ink);
+  font: 600 13.5px/1 var(--ua-font);
+  cursor: pointer;
+}
+.ua-notes-open b {
+  min-width: 20px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hl-giallo) 60%, transparent);
+  font-weight: 700;
+  font-size: 12px;
+  text-align: center;
+}
+.ua-notes {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+}
+.ua-notes-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+}
+.ua-notes-box {
+  position: relative;
+  width: min(620px, calc(100vw - 24px));
+  max-height: min(78vh, 760px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--ua-bg);
+  color: var(--ua-ink);
+  border: 1px solid var(--ua-line);
+  border-radius: 16px;
+  box-shadow: var(--ua-shadow);
+  padding: 4px 18px 20px;
+  font: 400 15px/1.5 var(--ua-font);
+  outline: 0;
+}
+.ua-notes-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 8px;
+  background: var(--ua-bg);
+}
+.ua-notes-head h2 {
+  margin: 0;
+  font: 600 12px/1 var(--ua-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ua-muted);
+}
+.ua-notes-x {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ua-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 22px;
+  cursor: pointer;
+}
+.ua-notes-tip {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ua-muted);
+}
+.ua-notes h3 {
+  margin: 18px 0 8px;
+  font: 600 15px/1.3 var(--ua-font);
+}
+.ua-notes h3 span {
+  margin-right: 8px;
+  font: 600 12px/1 var(--ua-mono);
+  color: var(--q-acc);
+}
+.ua-notes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ua-notes-it {
+  padding: 10px 0;
+  border-top: 1px solid var(--ua-line);
+}
+.ua-notes-q {
+  display: inline;
+  color: inherit;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--hl) calc(var(--hl-a) * 100%), transparent);
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.ua-notes-n {
+  margin: 6px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--ua-line);
+  font-size: 14px;
+  color: var(--ua-muted);
+  white-space: pre-wrap;
+}
+.ua-notes-lost {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ua-muted);
+}
+.ua-notes-lost button {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: #c4314b;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  .ua-notes {
+    place-items: end stretch;
+  }
+  .ua-notes-box {
+    width: 100%;
+    max-height: 86vh;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  .ua-hlbar,
+  .ua-hlpop,
+  .ua-notes,
+  .ua-notes-open {
+    display: none !important;
+  }
+}

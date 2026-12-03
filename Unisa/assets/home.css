@@ -481,6 +481,23 @@ h1 .h1-dot {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+/* "I miei corsi" e "Altri corsi" (scelti nel Profilo): titoletti su tutta la riga */
+.list-sep {
+  grid-column: 1 / -1;
+  margin: 6px 2px -6px;
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.list-sep + .course {
+  margin-top: 0;
+}
+.course + .list-sep {
+  margin-top: 22px;
+}
 .course {
   position: relative;
   isolation: isolate;

@@ -25,11 +25,14 @@ service cloud.firestore {
     }
 
     match /notifiche/{token} {
+      // news: false = questo dispositivo non vuole le notifiche delle news (scelta nel Profilo)
       allow create, update: if request.resource.data.token == token
         && request.resource.data.keys().hasOnly([
           'token',
-          'aggiornato'
-        ]);
+          'aggiornato',
+          'news'
+        ])
+        && (!('news' in request.resource.data) || request.resource.data.news is bool);
 
       allow delete: if true;
       allow read: if false;

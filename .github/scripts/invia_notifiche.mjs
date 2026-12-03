@@ -2,7 +2,7 @@
 // Lo esegue l'azione di GitHub dopo aver pubblicato il sito.
 //   FIREBASE_SERVICE_ACCOUNT  il contenuto del file .json dell'account di servizio (segreto del repository)
 //   NUOVE                     elenco JSON delle notizie nuove: [{ id, titolo, testo }]
-// I dispositivi iscritti sono i documenti della raccolta "notifiche" in Firestore.
+// I dispositivi iscritti sono i documenti della raccolta "notifiche" in Firestore (tranne quelli con news: false).
 // I codici scaduti o non più validi vengono tolti dall'elenco.
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -30,8 +30,10 @@ initializeApp({ credential: cert(account) });
 const db = getFirestore();
 const messaging = getMessaging();
 
-const tokens = (await db.collection("notifiche").get()).docs.map(d => d.id);
-console.log(`Dispositivi iscritti: ${tokens.length}`);
+// news: false = il dispositivo ha spento le news nel Profilo (resta iscritto per le altre notifiche)
+const docs = (await db.collection("notifiche").get()).docs;
+const tokens = docs.filter(d => d.data().news !== false).map(d => d.id);
+console.log(`Dispositivi iscritti: ${docs.length}, con le news attive: ${tokens.length}`);
 if (!tokens.length) process.exit(0);
 
 const gone = new Set();
