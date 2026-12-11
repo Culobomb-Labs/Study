@@ -196,6 +196,9 @@ td.num{font-family:var(--f-mono); font-variant-numeric:tabular-nums; white-space
 .btn.ghost{background:transparent; color:var(--ink)}
 .btn:disabled{opacity:.4; cursor:default}
 
+/* parti di un capitolo lungo (es. 09 System design, parte 1/2/3 come nel piano di studio) */
+.ch .partbreak{margin:40px 0 4px !important; font-family:var(--f-mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--acc); scroll-margin-top:80px}
+.ch .partbreak:first-of-type{margin-top:28px !important}
 .quiz{margin:28px 0 8px; max-width:68ch}
 .quiz h4{font-family:var(--f-mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 6px; font-weight:600}
 .quiz details{border-top:1px solid var(--rule); padding:8px 0}
@@ -1535,6 +1538,9 @@ static final ArchRule entityIndipendenti =
   <div class="ch-head"><span class="ch-num">09</span><h2>System design</h2><span class="ch-sub">Dal modello di analisi all'architettura: obiettivi, sottosistemi, stili, hardware, dati, accessi, controllo, condizioni limite, revisione (dispense L15 e System Design 2, cap. 6 e 7 del Bruegge)</span></div>
   <div class="def"><b class="lbl">In una frase</b>Il <b>system design</b> trasforma il modello di analisi (il <i>cosa</i>) nel modello di progettazione del sistema (il <i>come</i>, ad alto livello): fissa i <b>design goal</b>, <mark>scompone il sistema in sottosistemi</mark> e decide architettura, hardware, dati, accessi e controllo.</div>
 
+  <!-- ===== Parte 1 di 3 ===== -->
+  <div class="partbreak" id="sd-1">Parte 1 di 3 · Obiettivi e sottosistemi</div>
+
   <h3>Scopo, output e difficoltà</h3>
   <p>Lo <b>scopo</b> del system design è: definire gli <b>obiettivi di design</b> del progetto; <b>decomporre</b> il sistema in sottosistemi più piccoli, realizzabili da <b>team individuali</b>; scegliere le <b>strategie</b> per costruire il sistema (hardware/software, dati persistenti, flusso di controllo globale, controllo degli accessi, condizioni limite).</p>
   <p>L'<b>output</b> è un modello del sistema con la <b>decomposizione in sottosistemi</b> e una descrizione chiara di <b>ognuna delle strategie</b>.</p>
@@ -1544,33 +1550,20 @@ static final ArchRule entityIndipendenti =
   </div>
 
   <h3>Le 8 attività</h3>
-  <ol>
-    <li><b>Identificare i design goal</b>: le qualità su cui ottimizzare, ricavate soprattutto dai requisiti non funzionali.</li>
-    <li><b>Decomposizione in sottosistemi</b>: scelta dell'architettura (stile) e dei sottosistemi.</li>
-    <li><b>Mapping hardware/software</b>: su quali nodi gira cosa e come comunicano.</li>
-    <li><b>Gestione dei dati persistenti</b>: file o database, cosa va salvato.</li>
-    <li><b>Controllo degli accessi</b>: chi può fare cosa (matrice degli accessi), autenticazione, cifratura.</li>
-    <li><b>Flusso di controllo globale</b>: procedure-driven, event-driven o thread.</li>
-    <li><b>Condizioni limite</b>: avvio, spegnimento, gestione dei guasti (casi d'uso limite).</li>
-    <li><b>Revisione</b> del system design (corretto, completo, consistente, realistico, leggibile).</li>
-  </ol>
-  <p>Nella prima lezione le attività sono raccolte in tre passi, e ci si concentra sui primi due:</p>
-  <div class="flow"><span class="hot">1. Identificare i design goal</span><i>→</i><span class="hot">2. Decomporre in sottosistemi</span><i>→</i><span>3. Raffinare la decomposizione</span></div>
-  <ol>
-    <li><b>Identificare gli obiettivi di design</b>: quali qualità ottimizzare e con quale <b>priorità</b>.</li>
-    <li><b>Progettare la decomposizione</b>: partendo dai casi d'uso e dai modelli di analisi, usando <b>stili architetturali standard</b>.</li>
-    <li><b>Raffinare la decomposizione</b>: quella iniziale di solito non soddisfa gli obiettivi di design, e si raffina finché non li soddisfa.</li>
-  </ol>
-
-  <h3>Dall'analisi al design</h3>
-  <p>L'analisi consegna il <b>modello dei requisiti</b>: requisiti non funzionali e vincoli, use case model, object model, un sequence diagram per ogni caso d'uso. Ogni prodotto alimenta attività diverse del system design:</p>
+  <p>È la mappa di tutto il capitolo: le attività hanno sempre questi numeri. L'analisi consegna il <b>modello dei requisiti</b> (requisiti non funzionali e vincoli, use case model, object model, un sequence diagram per ogni caso d'uso) e ogni prodotto alimenta attività diverse.</p>
   <div class="tbl"><table>
-    <tr><th>Prodotto dell'analisi</th><th>Attività di system design</th></tr>
-    <tr><td><b>Requisiti non funzionali</b></td><td>1. Definizione dei design goal</td></tr>
-    <tr><td><b>Use case model</b></td><td>2. Decomposizione in sottosistemi (in base ai requisiti funzionali, alla coesione e all'accoppiamento)</td></tr>
-    <tr><td><b>Object model</b></td><td>4. Mapping hardware/software · 5. Gestione dei dati persistenti</td></tr>
-    <tr><td><b>Modello dinamico</b></td><td>3. Concorrenza · 6. Gestione delle risorse globali</td></tr>
+    <tr><th>Attività</th><th>Cosa decide</th><th>Parte da (analisi)</th><th>Dove</th></tr>
+    <tr><td><b>1. Design goal</b></td><td>Le qualità su cui ottimizzare, con la loro <b>priorità</b></td><td>Requisiti non funzionali</td><td>Parte 1</td></tr>
+    <tr><td><b>2. Decomposizione in sottosistemi</b></td><td>Lo stile architetturale e i sottosistemi</td><td>Use case model (requisiti funzionali, coesione e accoppiamento)</td><td>Parte 1 e 2</td></tr>
+    <tr><td><b>3. Mapping hardware/software</b></td><td>Su quali nodi gira cosa e come comunicano</td><td>Object model</td><td>Parte 2</td></tr>
+    <tr><td><b>4. Dati persistenti</b></td><td>Cosa va salvato: file o database</td><td>Object model</td><td>Parte 3</td></tr>
+    <tr><td><b>5. Controllo degli accessi</b></td><td>Chi può fare cosa (matrice degli accessi), autenticazione, cifratura</td><td>—</td><td>Parte 3</td></tr>
+    <tr><td><b>6. Flusso di controllo globale</b></td><td>Procedure-driven, event-driven o thread; concorrenza e risorse globali</td><td>Modello dinamico</td><td>Parte 3</td></tr>
+    <tr><td><b>7. Condizioni limite</b></td><td>Avvio, spegnimento, gestione dei guasti (casi d'uso limite)</td><td>—</td><td>Parte 3</td></tr>
+    <tr><td><b>8. Revisione</b></td><td>Il modello è corretto, completo, consistente, realistico, leggibile?</td><td>—</td><td>Parte 3</td></tr>
   </table></div>
+  <p>Nella prima lezione le attività 1 e 2 sono raccolte in tre passi: la decomposizione iniziale di solito non soddisfa i design goal, e si raffina finché non li soddisfa.</p>
+  <div class="flow"><span class="hot">1. Identificare i design goal</span><i>→</i><span class="hot">2. Decomporre in sottosistemi</span><i>→</i><span>3. Raffinare la decomposizione</span></div>
   <p>I <b>prodotti</b> del system design sono:</p>
   <ul>
     <li>gli <b>obiettivi di design</b>, cioè la qualità del sistema (derivati per lo più dai requisiti non funzionali);</li>
@@ -1579,15 +1572,7 @@ static final ArchRule entityIndipendenti =
   </ul>
 
   <h3>Design goal</h3>
-  <p>Sono le qualità che il sistema deve privilegiare. Spesso sono in <b>conflitto</b> (trade-off: es. velocità contro spazio, tempi di consegna contro funzionalità).</p>
-  <p>Identificarli è il <b>primo passo</b> del system design. Molti vengono dai <b>requisiti non funzionali</b> o dal <b>dominio di applicazione</b>, altri li dà il <b>cliente</b>, altri vengono da aspetti di <b>management</b>. Vanno <b>formalizzati esplicitamente</b>, perché ogni decisione importante di design deve seguire lo stesso insieme di criteri. I criteri sono in <b>cinque gruppi</b>:</p>
-  <div class="levels">
-    <div><b>Performance</b><span>Tempo di risposta, throughput, memoria.</span></div>
-    <div><b>Dependability</b><span><b>Robustezza</b> (resistere a input sbagliati), affidabilità, disponibilità, tolleranza ai guasti, sicurezza (security e safety).</span></div>
-    <div><b>Costo</b><span>Sviluppo, deployment, aggiornamento, manutenzione, amministrazione.</span></div>
-    <div><b>Manutenibilità</b><span>Estensibilità, modificabilità, adattabilità, portabilità, leggibilità, tracciabilità dei requisiti.</span></div>
-    <div><b>End user</b><span>Usabilità e utilità: criteri che contano per l'utente finale.</span></div>
-  </div>
+  <p>Sono le qualità che il sistema deve privilegiare. Identificarli è il <b>primo passo</b> del system design. Molti vengono dai <b>requisiti non funzionali</b> o dal <b>dominio di applicazione</b>, altri li dà il <b>cliente</b>, altri vengono da aspetti di <b>management</b>. Vanno <b>formalizzati esplicitamente</b>, perché ogni decisione importante di design deve seguire lo stesso insieme di criteri. I criteri sono in <b>cinque gruppi</b>:</p>
   <div class="tbl"><table>
     <tr><th>Criterio</th><th>Domanda o definizione delle slide</th></tr>
     <tr><td colspan="2"><b>Performance</b>: requisiti di spazio e velocità</td></tr>
@@ -1620,16 +1605,15 @@ static final ArchRule entityIndipendenti =
   </table></div>
   <div class="note"><b>Coppie da non confondere</b>: adattabilità (altri <b>domini</b>) e portabilità (altre <b>piattaforme</b>); robustezza (input non validi) e fault tolerance (condizioni di errore); security (attacchi) e safety (vite umane).</div>
   <p>Ogni parte interessata spinge su goal diversi:</p>
-  <div class="vs">
-    <div><h4>Cliente (customer, sponsor)</h4><p>Basso costo, aumento della produttività, backward compatibility, tracciabilità dei requisiti, sviluppo rapido, flessibilità.</p></div>
-    <div><h4>Utente finale</h4><p>Funzionalità, user-friendliness, facilità d'uso e di apprendimento, efficienza a run-time, tolleranza ai guasti, robustezza.</p></div>
-  </div>
-  <div class="vs">
-    <div><h4>Sviluppatore / manutentore</h4><p>Minimo numero di errori, modificabilità, leggibilità, riusabilità, adattabilità, interfacce ben definite.</p></div>
-    <div><h4>In comune</h4><p>Affidabilità, portabilità, buona documentazione.</p></div>
-  </div>
+  <div class="tbl"><table>
+    <tr><th>Chi</th><th>Spinge su</th></tr>
+    <tr><td><b>Cliente</b> (customer, sponsor)</td><td>Basso costo, aumento della produttività, backward compatibility, tracciabilità dei requisiti, sviluppo rapido, flessibilità.</td></tr>
+    <tr><td><b>Utente finale</b></td><td>Funzionalità, user-friendliness, facilità d'uso e di apprendimento, efficienza a run-time, tolleranza ai guasti, robustezza.</td></tr>
+    <tr><td><b>Sviluppatore / manutentore</b></td><td>Minimo numero di errori, modificabilità, leggibilità, riusabilità, adattabilità, interfacce ben definite.</td></tr>
+    <tr><td><b>In comune</b></td><td>Affidabilità, portabilità, buona documentazione.</td></tr>
+  </table></div>
   <h4>Design trade-off</h4>
-  <p>Di solito si può tenere conto solo di un <b>piccolo sottoinsieme</b> dei criteri: non è realistico un software insieme safe, sicuro ed economico. Gli sviluppatori danno <b>priorità</b> agli obiettivi, considerando anche schedule e budget.</p>
+  <p>I design goal sono spesso in <b>conflitto</b> e di solito si può tenere conto solo di un <b>piccolo sottoinsieme</b> dei criteri: non è realistico un software insieme safe, sicuro ed economico. Gli sviluppatori danno <b>priorità</b> agli obiettivi, considerando anche schedule e budget.</p>
   <div class="tbl"><table>
     <tr><th>Trade-off</th><th>Esempio</th></tr>
     <tr><td><b>Spazio vs velocità</b></td><td>Se non si rispettano tempo di risposta e throughput si usa più memoria (caching, ridondanza); se non si rispetta la memoria si comprime, a scapito della velocità.</td></tr>
@@ -1639,7 +1623,7 @@ static final ArchRule entityIndipendenti =
   </table></div>
   <div class="note">Il risultato di questa attività è una <mark>lista prioritizzata di design goal</mark>.</div>
 
-  <h3>Sottosistemi, servizi, coesione e accoppiamento</h3>
+  <h3>Sottosistemi e servizi</h3>
   <p>Un <b>sottosistema</b> è un insieme di classi che lavorano insieme e offrono <b>servizi</b> agli altri sottosistemi. L'insieme dei servizi esposti è l'<b>interfaccia</b> del sottosistema (in object design diventa la sua API).</p>
   <ul>
     <li>Si decompone il sistema per <b>ridurre la complessità</b> della soluzione. Un sottosistema è fatto di classi del <b>dominio della soluzione</b> e corrisponde di solito al lavoro di <b>un singolo sviluppatore o di un sottoteam</b>.</li>
@@ -1652,60 +1636,81 @@ static final ArchRule entityIndipendenti =
     <div><h4>Object design</h4><p>Definisce l'<b>API</b> (Application Programmer Interface), che raffina ed estende le interfacce con i tipi dei parametri e i valori di ritorno.</p></div>
   </div>
   <p>Definire i sottosistemi in termini di servizi aiuta a concentrarsi sull'<b>interfaccia</b> e non sull'implementazione: un'interfaccia non deve parlare di strutture dati interne (liste linkate, hash table…), così i cambiamenti di un sottosistema hanno meno impatto sugli altri.</p>
+
+  <h3>Coesione e accoppiamento</h3>
   <div class="vs">
-    <div><h4>Coesione</h4><p>Quanto sono legati gli elementi <b>dentro</b> un sottosistema. Va tenuta <mark>alta</mark>: classi che collaborano sullo stesso scopo stanno insieme.</p></div>
-    <div><h4>Accoppiamento</h4><p>Quanto dipendono l'uno dall'altro <b>due</b> sottosistemi. Va tenuto <mark>basso</mark>: una modifica in uno deve toccare poco gli altri.</p></div>
+    <div><h4>Coesione (cohesion)</h4><p>Quanto gli elementi <b>dentro</b> un sottosistema sono <b>correlati</b> e contribuiscono a una <b>responsabilità comune</b>. Va tenuta <mark>alta</mark>.</p></div>
+    <div><h4>Accoppiamento (coupling)</h4><p>Il <b>numero di dipendenze</b> tra <b>due</b> sottosistemi (connessioni tra classi: aggregazione, specializzazione, chiamate di operazioni). Va tenuto <mark>basso</mark>.</p></div>
   </div>
-  <h4>Accoppiamento (coupling)</h4>
-  <p>È il <b>numero di dipendenze</b> tra due sottosistemi (connessioni tra classi: aggregazione, specializzazione, chiamate di operazioni). Sottosistemi <b>loosely coupled</b> sono relativamente indipendenti; <b>strongly coupled</b> vuol dire che una modifica a uno avrà probabilmente impatto sull'altro. La decomposizione desiderabile è quella <b>loosely coupled</b>.</p>
+  <h4>Accoppiamento</h4>
+  <p>Sottosistemi <b>loosely coupled</b> sono relativamente indipendenti; <b>strongly coupled</b> vuol dire che una modifica a uno avrà probabilmente impatto sull'altro. La decomposizione desiderabile è quella <b>loosely coupled</b>.</p>
   <div class="vs">
     <div><h4>Accesso diretto al database</h4><p>Tutti i sottosistemi (es. ResourceManagement, MapManagement, IncidentManagement) usano il sottosistema Database <b>direttamente</b>: se cambia la sua interfaccia, vanno cambiati tutti.</p></div>
     <div><h4>Con un sottosistema Storage</h4><p>Tutti passano da <b>Storage</b>: se cambia il Database, cambia <b>solo Storage</b>. L'assunzione è che Storage abbia un'interfaccia <b>più stabile</b> del Database.</p></div>
   </div>
   <div class="def"><b class="lbl">Nota</b>Così si riduce l'accoppiamento ma si <b>aumenta la complessità</b> (un sottosistema in più). Puntando a ridurre il coupling si rischia di aggiungere livelli di astrazione che costano tempo di sviluppo e di elaborazione: un coupling <b>estremamente basso</b> va cercato solo se è molto probabile che qualche sottosistema cambi.</div>
-  <h4>Coesione (cohesion)</h4>
-  <p>Misura quanto gli elementi di un sottosistema sono <b>correlati</b> e contribuiscono a una <b>responsabilità comune</b>.</p>
+  <h4>Coesione</h4>
+  <p><b>Alta coesione</b>: le classi collaborano a funzionalità correlate con uno scopo comune. <b>Bassa coesione</b>: il sottosistema contiene classi con funzionalità non correlate.</p>
   <div class="vs">
     <div><h4>Classe coesa</h4><p>Le operazioni formano un tutt'uno funzionale; attributi e strutture dati descrivono stati ben definiti modificati dalle operazioni; le operazioni si usano a vicenda.</p></div>
     <div><h4>Sottosistema coeso</h4><p>Le classi sono concettualmente correlate; le relazioni sono soprattutto <b>generalizzazioni e aggregazioni</b> (formano cluster); le operazioni chiave si eseguono dentro il sottosistema.</p></div>
   </div>
-  <p><b>Alta coesione</b>: le classi collaborano a funzionalità correlate con uno scopo comune. <b>Bassa coesione</b>: il sottosistema contiene classi con funzionalità non correlate.</p>
   <div class="note">Due classi possono avere <b>molte associazioni</b> ma responsabilità poco correlate: conta la <b>coerenza funzionale</b> delle responsabilità, non la sola presenza di collegamenti strutturali.</div>
   <h4>Il trade-off tra coesione e accoppiamento</h4>
   <div class="flow"><span>più coesione</span><i>→</i><span>più sottosistemi</span><i>→</i><span>più interfacce</span><i>→</i><span class="hot">più accoppiamento</span></div>
-  <p><b>Euristica 7±2</b>: a ogni livello di astrazione uno sviluppatore gestisce 7±2 concetti. Qualcosa non va se ci sono <b>più di 9 sottosistemi</b> a un livello di astrazione o se un sottosistema offre <b>più di 9 servizi</b>.</p>
+  <p><b>Euristica 7±2</b>: a ogni livello di astrazione uno sviluppatore gestisce 7±2 concetti. Qualcosa non va se ci sono <b>più di 9 sottosistemi</b> a un livello di astrazione (cioè in un layer) o se un sottosistema offre <b>più di 9 servizi</b>; i layer non dovrebbero essere più di <b>5±2</b>.</p>
 
-  <h3 id="sd-2">Layer e partizioni</h3>
-  <div class="vs">
-    <div><h4>Layering</h4><p>Il sistema è diviso in <b>livelli</b>: ogni livello usa i servizi di quelli sotto. <b>Architettura chiusa (opaca)</b>: un livello usa solo quello immediatamente sotto (più manutenibile). <b>Aperta (trasparente)</b>: può usare tutti quelli sotto (più efficiente).</p></div>
-    <div><h4>Partitioning</h4><p>Il sistema è diviso in sottosistemi <b>alla pari</b>, ognuno responsabile di una classe di servizi, con poche dipendenze tra loro.</p></div>
+  <div class="def"><b class="lbl">Da sapere per l'esame · parte 1</b>
+    <ul>
+      <li>Le <b>8 attività</b> in ordine; i design goal vengono dai <b>requisiti non funzionali</b> e il risultato è una <b>lista prioritizzata</b>.</li>
+      <li>I cinque gruppi di criteri e le coppie da non confondere: <b>reliability</b> (specificato vs osservato) e <b>availability</b> (% di tempo utilizzabile), adattabilità (domini) e portabilità (piattaforme).</li>
+      <li>System design = <b>servizi</b>; object design = <b>API</b> (tipi dei parametri e valori di ritorno).</li>
+      <li><b>Coesione alta, accoppiamento basso</b>; il sottosistema Storage riduce l'accoppiamento ma aggiunge complessità; più coesione porta più accoppiamento.</li>
+      <li>Euristica <b>7±2</b> (sottosistemi per layer, servizi per sottosistema) e <b>5±2</b> layer.</li>
+    </ul>
   </div>
-  <p>Una decomposizione gerarchica è un insieme <b>ordinato</b> di layer. Un <b>layer</b> raggruppa sottosistemi che forniscono servizi correlati, eventualmente usando i servizi di altri layer. Un layer <b>dipende solo dai layer più bassi</b> e <b>non conosce</b> quelli più alti.</p>
-  <ul>
-    <li><b>Euristiche</b>: non più di <b>7±2 sottosistemi per layer</b> (più sottosistemi aumentano la coesione ma anche la complessità) e non più di <b>5±2 layer</b>.</li>
-    <li>I sistemi a layer sono <b>gerarchici</b> e la gerarchia riduce la complessità. Le architetture <b>chiuse</b> sono più <b>portabili</b>, quelle <b>aperte</b> più <b>efficienti</b>.</li>
-  </ul>
+  <div class="quiz"><h4>Domande lampo · parte 1</h4>
+    <details><summary>Quale attività produce la scomposizione in sottosistemi?</summary><p>Il system design.</p></details>
+    <details><summary>Da quale prodotto dell'analisi si ricavano i design goal?</summary><p>Dai requisiti non funzionali.</p></details>
+    <details><summary>Qual è il risultato dell'identificazione dei design goal?</summary><p>Una lista prioritizzata di design goal.</p></details>
+    <details><summary>Reliability o availability: quale è la percentuale di tempo in cui il sistema è utilizzabile?</summary><p>Availability. La reliability è la differenza tra comportamento specificato e osservato.</p></details>
+    <details><summary>Adattabilità o portabilità per “portare il sistema su un altro dominio applicativo”?</summary><p>Adattabilità; la portabilità riguarda altre piattaforme.</p></details>
+    <details><summary>Che differenza c'è tra l'interfaccia del system design e l'API dell'object design?</summary><p>Il system design definisce i servizi (operazioni, parametri, comportamento ad alto livello); l'API dell'object design aggiunge tipi dei parametri e valori di ritorno.</p></details>
+    <details><summary>Coesione e accoppiamento: come devono essere?</summary><p>Coesione alta, accoppiamento basso.</p></details>
+    <details><summary>A cosa serve il sottosistema Storage davanti al Database?</summary><p>A ridurre l'accoppiamento: se cambia il Database cambia solo Storage. Il prezzo è più complessità.</p></details>
+    <details><summary>Perché aumentare la coesione può aumentare l'accoppiamento?</summary><p>Più coesione vuol dire più sottosistemi, quindi più interfacce e più accoppiamento.</p></details>
+    <details><summary>Cosa dice l'euristica 7±2?</summary><p>Non più di 7±2 sottosistemi per layer (o servizi per sottosistema) e non più di 5±2 layer.</p></details>
+  </div>
+
+  <!-- ===== Parte 2 di 3 ===== -->
+  <div class="partbreak" id="sd-2">Parte 2 di 3 · Decomporre e distribuire</div>
+
+  <h3>Layer e partizioni</h3>
+  <div class="vs">
+    <div><h4>Layering</h4><p>Il sistema è diviso in <b>livelli</b>: ogni livello usa i servizi di quelli sotto. Una decomposizione gerarchica è un insieme <b>ordinato</b> di layer; un layer raggruppa sottosistemi con servizi correlati, <b>dipende solo dai layer più bassi</b> e <b>non conosce</b> quelli più alti.</p></div>
+    <div><h4>Partitioning</h4><p>Il sistema è diviso in sottosistemi <b>alla pari</b> (peer), ognuno responsabile di una classe di servizi diversa, con poche dipendenze tra loro.</p></div>
+  </div>
+  <p>In generale una decomposizione è il risultato di <b>entrambi</b>, layering e partitioning. I sistemi a layer sono <b>gerarchici</b> e la gerarchia riduce la complessità; ma ogni sottosistema aggiunge overhead per la sua interfaccia, e una <b>frammentazione eccessiva</b> aumenta la complessità.</p>
   <div class="def"><b class="lbl">Macchina virtuale (Dijkstra, 1965)</b>Un sistema si sviluppa come un insieme di <b>macchine virtuali</b>, ognuna costruita su quelle sottostanti. Una macchina virtuale è un'astrazione con attributi e operazioni, collegata alle altre con associazioni "provides services for". Un sottosistema che è un layer si chiama spesso macchina virtuale.</div>
-  <div class="vs">
-    <div><h4>Architettura chiusa (opaque layering)</h4><p>Una macchina virtuale può chiamare <b>solo le operazioni dello strato sottostante</b>. Design goal: <b>alta manutenibilità</b>. Esempio: il modello <b>ISO/OSI</b> a 7 livelli (application, presentation, session, transport, network, data link, physical).</p></div>
-    <div><h4>Architettura aperta (transparent layering)</h4><p>Una macchina virtuale può usare i servizi di <b>tutti i layer sottostanti</b>. Design goal: <b>efficienza</b> a tempo di esecuzione.</p></div>
-  </div>
-  <div class="vs">
-    <div><h4>Architettura chiusa: vantaggi</h4><p>Basso accoppiamento tra le componenti; integrazione e testing <b>incrementali</b>.</p></div>
-    <div><h4>Architettura chiusa: svantaggi</h4><p>Ogni livello aggiunge <b>overhead</b> di tempo e memoria; è difficile soddisfare alcuni goal (performance); aggiungere funzionalità può essere difficile.</p></div>
-  </div>
-  <p>Una <b>partizione</b> divide il sistema in sottosistemi <b>peer</b>, ognuno responsabile di classi di servizi diverse. In generale una decomposizione è il risultato di <b>entrambi</b>, layering e partitioning. Ogni sottosistema aggiunge overhead per la sua interfaccia: una <b>frammentazione eccessiva</b> aumenta la complessità.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>Architettura chiusa (opaque layering)</th><th>Architettura aperta (transparent layering)</th></tr>
+    <tr><td><b>Chi può chiamare</b></td><td>Solo le operazioni dello strato <b>immediatamente sotto</b></td><td>I servizi di <b>tutti i layer sottostanti</b></td></tr>
+    <tr><td><b>Design goal</b></td><td><b>Manutenibilità</b> e portabilità</td><td><b>Efficienza</b> a tempo di esecuzione</td></tr>
+    <tr><td><b>Esempio</b></td><td>Il modello <b>ISO/OSI</b> a 7 livelli (application, presentation, session, transport, network, data link, physical)</td><td>—</td></tr>
+    <tr><td><b>Vantaggi</b></td><td>Basso accoppiamento tra le componenti; integrazione e testing <b>incrementali</b></td><td>Meno passaggi tra livelli, quindi più veloce</td></tr>
+    <tr><td><b>Svantaggi</b></td><td>Ogni livello aggiunge <b>overhead</b> di tempo e memoria; è difficile soddisfare alcuni goal (performance); aggiungere funzionalità può essere difficile</td><td>Più dipendenze tra i layer, quindi meno manutenibile</td></tr>
+  </table></div>
 
   <h3>Stili architetturali</h3>
   <div class="def"><b class="lbl">Architettura software</b>Comprende la <b>decomposizione</b> del sistema, il <b>flusso di controllo globale</b>, la gestione delle <b>condizioni limite</b> e il <b>protocollo di comunicazione</b> tra sottosistemi. La decomposizione è <b>critica</b>: una volta partito lo sviluppo è difficile cambiarla, perché andrebbero cambiate molte interfacce. Gli <b>stili architetturali</b> sono pattern da usare come base.</div>
   <div class="tbl"><table>
-    <tr><th>Stile</th><th>Idea</th></tr>
-    <tr><td><b>Repository</b></td><td>I sottosistemi lavorano su una struttura dati centrale e comunicano solo attraverso di essa (es. compilatori, DBMS). Il repository può diventare un collo di bottiglia.</td></tr>
-    <tr><td><b>MVC</b></td><td>Model (dati), View (presentazione), Controller (interazione). È un caso di repository: il Model è il dato centrale; le View vengono <b>avvisate dal Model</b> con il pattern <b>Observer</b>.</td></tr>
-    <tr><td><b>Client/server</b></td><td>Il server offre servizi, i client li richiedono. Gli utenti interagiscono <b>solo con il client</b>; il client conosce l'interfaccia del server, il server <b>non conosce</b> i client; i flussi di controllo sono indipendenti.</td></tr>
-    <tr><td><b>Peer-to-peer</b></td><td>Generalizzazione del client/server: ogni nodo può essere sia client sia server.</td></tr>
-    <tr><td><b>Three-tier / N-tier</b></td><td>Interfaccia, logica applicativa e dati su tre livelli distinti.</td></tr>
-    <tr><td><b>Pipe and filter</b></td><td>I filtri elaborano dati e li passano al successivo tramite pipe; un filtro non conosce gli altri (es. pipe Unix).</td></tr>
+    <tr><th>Stile</th><th>Com'è fatto</th><th>Quando usarlo</th><th>Attenzione</th></tr>
+    <tr><td><b>Repository</b></td><td>I sottosistemi lavorano su una struttura dati centrale e comunicano solo attraverso di essa</td><td>Elaborazioni sui dati che <b>cambiano spesso</b> (compilatori, DBMS)</td><td>Collo di bottiglia; accoppiamento alto con il repository</td></tr>
+    <tr><td><b>MVC</b></td><td>Model (dati), View (presentazione), Controller (interazione); le View sono <b>avvisate dal Model</b> (Observer)</td><td>Sistemi <b>interattivi</b>, con più viste dello stesso Model</td><td>Lo stesso collo di bottiglia del repository</td></tr>
+    <tr><td><b>Client/server</b></td><td>Il server offre servizi, i client li richiedono; il server <b>non conosce</b> i client</td><td>Lavoro distribuito, database</td><td>Non basta quando serve comunicazione nei due versi</td></tr>
+    <tr><td><b>Peer-to-peer</b></td><td>Ogni nodo può essere sia client sia server</td><td>Quando anche il "server" deve notificare</td><td>Possibile <b>deadlock</b>, control flow più complicato</td></tr>
+    <tr><td><b>Three-tier / N-tier</b></td><td>Interfaccia, logica applicativa e dati su tre livelli distinti</td><td>Applicazioni web e aziendali</td><td>—</td></tr>
+    <tr><td><b>Pipe and filter</b></td><td>I filtri elaborano dati e li passano al successivo tramite pipe; un filtro non conosce gli altri</td><td>Trasformare dati in una catena (pipe Unix)</td><td><b>Non adatto</b> ai sistemi interattivi</td></tr>
   </table></div>
   <h4>Repository</h4>
   <p>I sottosistemi accedono e modificano <b>una sola struttura dati</b>, il repository (operazioni tipo createData, setData, getData, searchData). Sono <b>loosely coupled</b> tra loro (interagiscono solo tramite il repository) e il repository <b>non conosce</b> gli altri sottosistemi. Esempi: compilatori (analizzatore lessicale, sintattico, semantico, ottimizzatore e generatore di codice condividono parse tree e symbol table), DBMS (sistemi bancari, paghe), ambienti di sviluppo.</p>
@@ -1729,9 +1734,9 @@ static final ArchRule entityIndipendenti =
     <li>Il Model cambia il nome e <b>notifica</b> gli iscritti.</li>
     <li>Entrambe le View si aggiornano: l'utente vede il cambiamento in modo consistente.</li>
   </ol>
-  <p><b>Perché separare</b>: le interfacce utente cambiano <b>più spesso</b> della conoscenza del dominio. MVC è adatto ai sistemi <b>interattivi</b>, soprattutto con <b>più viste dello stesso Model</b>. Introduce lo stesso <b>collo di bottiglia</b> del repository. Nato con Smalltalk, è usato da molti framework (Symfony, Ruby on Rails, Django, Swing, JSF, Struts, .NET).</p>
+  <p><b>Perché separare</b>: le interfacce utente cambiano <b>più spesso</b> della conoscenza del dominio. Nato con Smalltalk, MVC è usato da molti framework (Symfony, Ruby on Rails, Django, Swing, JSF, Struts, .NET).</p>
   <h4>Client/server e peer-to-peer</h4>
-  <p>Il client/server nasce per distribuire il lavoro tra processori geograficamente separati (es. autorizzazione delle carte di credito): un <b>server</b> offre servizi specifici, un insieme di <b>client</b> li richiede, una <b>rete</b> li collega. Spesso si usa nei database:</p>
+  <p>Il client/server nasce per distribuire il lavoro tra processori geograficamente separati (es. autorizzazione delle carte di credito): un <b>server</b> offre servizi specifici, un insieme di <b>client</b> li richiede, una <b>rete</b> li collega. Gli utenti interagiscono <b>solo con il client</b>; il client conosce l'interfaccia del server; i flussi di controllo sono indipendenti. Spesso si usa nei database:</p>
   <div class="vs">
     <div><h4>Client (front-end)</h4><p>Interfaccia utente personalizzata; elaborazione front-end dei dati per verificare i vincoli; avvio della transazione quando i dati sono raccolti.</p></div>
     <div><h4>Server di database (back-end)</h4><p>Gestione centralizzata dei dati; integrità e consistenza; sicurezza; concorrenza (accessi di più utenti); elaborazioni centralizzate (es. archiviazione).</p></div>
@@ -1743,44 +1748,38 @@ static final ArchRule entityIndipendenti =
     <div><b>Application logic layer</b><span>Gli oggetti <b>control</b> ed <b>entity</b>: elaborazione, regole di verifica, notifiche.</span></div>
     <div><b>Storage layer</b><span>Memorizzazione, recupero e interrogazione degli oggetti <b>persistenti</b> (es. Query).</span></div>
   </div>
-  <p>Tipico delle applicazioni web e aziendali. Separare l'interfaccia dalla logica permette di sviluppare <b>interfacce utente diverse</b> per la stessa logica applicativa.</p>
+  <p>Separare l'interfaccia dalla logica permette di sviluppare <b>interfacce utente diverse</b> per la stessa logica applicativa.</p>
   <h4>Flusso di dati (pipeline)</h4>
-  <p>Utile quando un insieme di dati in input va trasformato attraverso una <b>catena di filtri</b>. Ogni componente lavora in modo <b>indipendente</b>, trasforma il suo input e delega al successivo; non sa come funzionano i componenti vicini. Esempio: la shell Unix. <b>Non adatto</b> ai sistemi interattivi o con molta interazione tra componenti.</p>
+  <p>Un insieme di dati in input va trasformato attraverso una <b>catena di filtri</b>. Ogni componente lavora in modo <b>indipendente</b>, trasforma il suo input e delega al successivo; non sa come funzionano i componenti vicini. Esempio: la shell Unix. Non va bene con molta interazione tra componenti.</p>
 
   <h3>Come scegliere i sottosistemi</h3>
-  <p>Trovare i sottosistemi è simile a trovare gli oggetti nell'analisi. Criterio: la maggior parte delle interazioni deve stare <b>dentro</b> i sottosistemi, non attraversarne i confini (basso accoppiamento).</p>
+  <p>Trovare i sottosistemi è simile a trovare gli oggetti nell'analisi. L'obiettivo è un alto livello di <b>information hiding</b>: una volta definite le interfacce dei sottosistemi, il loro progetto e sviluppo può procedere in modo indipendente. Il processo è <b>basato su euristiche e iterativo</b>: i sottosistemi vengono fusi, divisi, aggiunti. Criterio: la maggior parte delle interazioni deve stare <b>dentro</b> i sottosistemi, non attraversarne i confini (basso accoppiamento).</p>
   <ul>
     <li><b>Domanda principale</b>: che tipo di servizio fornisce il sottosistema? <b>Domanda secondaria</b>: i sottosistemi si possono ordinare gerarchicamente (layer)? E quale sottosistema chiama quale per avere servizi?</li>
     <li>Gli oggetti di uno stesso sottosistema devono essere <b>funzionalmente correlati</b> (alta coesione).</li>
     <li>Gli oggetti identificati in <b>un caso d'uso</b> vanno nello <b>stesso sottosistema</b>.</li>
     <li>Creare un <b>sottosistema dedicato</b> per gli oggetti che spostano dati tra sottosistemi.</li>
-    <li><b>Minimizzare</b> le associazioni che attraversano i confini dei sottosistemi.</li>
+    <li><b>Minimizzare le interazioni</b>, cioè il numero di associazioni e di messaggi (distinti) che attraversano i confini dei sottosistemi.</li>
   </ul>
-  <div class="def"><b class="lbl">Esempio delle slide · MyTrip</b>Un autista pianifica un viaggio da casa con un servizio web di trip planning (caso d'uso <b>PlanTrip</b>: login, destinazioni in sequenza, calcolo del percorso più breve su un database di mappe, revisione, salvataggio per nome sul server, che serve più autisti). Poi in auto il computer di bordo scarica il viaggio dal servizio e, con la posizione GPS, dà le indicazioni (caso d'uso <b>ExecuteTrip</b>). È il caso su cui il libro esercita design goal e decomposizione.</div>
+  <div class="def"><b class="lbl">Esempio delle slide · MyTrip</b>Un autista pianifica un viaggio da casa con un servizio web di trip planning (caso d'uso <b>PlanTrip</b>: login, destinazioni in sequenza, calcolo del percorso più breve su un database di mappe, revisione, salvataggio per nome sul server, che serve più autisti). Poi in auto il computer di bordo scarica il viaggio dal servizio e, con la posizione GPS, dà le indicazioni (caso d'uso <b>ExecuteTrip</b>). La decomposizione iniziale parte dai <b>requisiti funzionali</b>: le classi Trip, Direction, Crossing, Segment e Destination, usate in PlanTrip ed ExecuteTrip, sono strettamente accoppiate e vanno nel <b>PlanningSubsystem</b> (con PlanningService), per minimizzare le associazioni che attraversano i confini.</div>
 
-  <h3>Seconda parte: affrontare i design goal (dispensa System Design 2, cap. 7 del libro)</h3>
-  <p>I <b>design goal</b> guidano le decisioni, soprattutto quando servono compromessi. Dividere il sistema in sottosistemi permette di assegnare ognuno a un team e svilupparlo in modo indipendente; perché funzioni, quando si decompone il sistema bisogna fare cinque <b>scelte</b>, ognuna con le sue domande:</p>
+  <h3>Dopo la decomposizione: le cinque scelte</h3>
+  <p>I <b>design goal</b> guidano le decisioni, soprattutto quando servono compromessi. Perché i team possano lavorare in modo indipendente sui sottosistemi, dopo la decomposizione restano cinque <b>scelte</b>, cioè le attività 3–7 dello schema (poi c'è la revisione):</p>
   <div class="tbl"><table>
     <tr><th>Scelta</th><th>Domande</th><th>Perché pesa</th></tr>
-    <tr><td><b>Mapping hardware/software</b></td><td>Qual è la configurazione hardware? Quale nodo è responsabile di quale funzionalità? Come comunicano i nodi? Quali servizi si realizzano con componenti esistenti e come si incapsulano?</td><td>Spesso porta a <b>componenti addizionali</b> per spostare informazioni tra nodi e gestire la concorrenza.</td></tr>
-    <tr><td><b>Dati persistenti</b></td><td>Quali informazioni sono persistenti? Dove si memorizzano? Come si accede?</td><td>Può diventare un <b>collo di bottiglia</b>: l'accesso deve essere veloce e affidabile, con scelte consistenti a livello di sistema.</td></tr>
-    <tr><td><b>Controllo di accesso</b></td><td>Chi può accedere alle informazioni? Il controllo può cambiare dinamicamente? Come è specificato e realizzato?</td><td>Deve essere <b>consistente</b>: la stessa politica per tutti i sottosistemi.</td></tr>
-    <tr><td><b>Flusso di controllo</b></td><td>Come è gestita la sequenza delle operazioni? Il sistema è guidato da eventi? Gestisce più interazioni utente alla volta?</td><td>Ricade sulle <b>interfacce</b>: con eventi i sottosistemi forniscono un gestore degli eventi; con i thread devono garantire la <b>mutua esclusione</b> nelle sezioni critiche.</td></tr>
-    <tr><td><b>Condizioni limite</b></td><td>Come si avvia il sistema? Come si interrompe? Come si individuano e gestiscono i casi eccezionali?</td><td>Avvio e interruzione sono spesso gran parte della complessità, soprattutto nei sistemi <b>distribuiti</b>, e incidono sulle interfacce di tutti i sottosistemi.</td></tr>
+    <tr><td><b>3. Mapping hardware/software</b></td><td>Qual è la configurazione hardware? Quale nodo è responsabile di quale funzionalità? Come comunicano i nodi? Quali servizi si realizzano con componenti esistenti e come si incapsulano?</td><td>Spesso porta a <b>componenti addizionali</b> per spostare informazioni tra nodi e gestire la concorrenza.</td></tr>
+    <tr><td><b>4. Dati persistenti</b></td><td>Quali informazioni sono persistenti? Dove si memorizzano? Come si accede?</td><td>Può diventare un <b>collo di bottiglia</b>: l'accesso deve essere veloce e affidabile, con scelte consistenti a livello di sistema.</td></tr>
+    <tr><td><b>5. Controllo di accesso</b></td><td>Chi può accedere alle informazioni? Il controllo può cambiare dinamicamente? Come è specificato e realizzato?</td><td>Deve essere <b>consistente</b>: la stessa politica per tutti i sottosistemi.</td></tr>
+    <tr><td><b>6. Flusso di controllo</b></td><td>Come è gestita la sequenza delle operazioni? Il sistema è guidato da eventi? Gestisce più interazioni utente alla volta?</td><td>Ricade sulle <b>interfacce</b>: con eventi i sottosistemi forniscono un gestore degli eventi; con i thread devono garantire la <b>mutua esclusione</b> nelle sezioni critiche.</td></tr>
+    <tr><td><b>7. Condizioni limite</b></td><td>Come si avvia il sistema? Come si interrompe? Come si individuano e gestiscono i casi eccezionali?</td><td>Avvio e interruzione sono spesso gran parte della complessità, soprattutto nei sistemi <b>distribuiti</b>, e incidono sulle interfacce di tutti i sottosistemi.</td></tr>
   </table></div>
-  <p>Le attività, in ordine: <b>mappare le componenti</b> su piattaforme e processori, <b>identificare e memorizzare</b> le informazioni persistenti, stabilire il <b>controllo di accesso</b>, progettare il <b>flusso di controllo globale</b>, identificare le <b>condizioni limite</b>, <b>rivedere</b> il modello del system design.</p>
 
-  <h4>Identificare i sottosistemi</h4>
-  <p>L'obiettivo è un alto livello di <b>information hiding</b>: una volta definite le interfacce dei sottosistemi, il loro progetto e sviluppo può procedere in modo indipendente. Il processo è <b>basato su euristiche e iterativo</b>: i sottosistemi vengono fusi, divisi, aggiunti. La decomposizione iniziale parte dai <b>requisiti funzionali</b>: in MyTrip le classi Trip, Direction, Crossing, Segment e Destination, usate in PlanTrip ed ExecuteTrip, sono strettamente accoppiate e vanno nel <b>PlanningSubsystem</b> (con PlanningService), per minimizzare le associazioni che attraversano i confini.</p>
-  <p>Le euristiche delle slide: gli oggetti di un caso d'uso nello stesso sottosistema; un sottosistema dedicato agli oggetti che spostano dati; <b>minimizzare le interazioni</b>, cioè il numero di associazioni e di messaggi (distinti) tra sottosistemi; oggetti dello stesso sottosistema funzionalmente correlati.</p>
-
-<h3>Mapping hardware/software</h3>
-  <p>Si sceglie la configurazione hardware e la piattaforma, si assegnano i componenti ai nodi e si decide la comunicazione tra i nodi.</p>
+  <h3>Mapping hardware/software</h3>
+  <p>Si sceglie la configurazione hardware e la piattaforma, si assegnano i componenti ai nodi e si decide la comunicazione tra i nodi. Si modellano con due diagrammi:</p>
   <div class="vs">
-    <div><h4>Deployment diagram</h4><p>Mostra la struttura <b>a run-time</b>: i <b>nodi</b> (box 3-D: computer, dispositivi, ambienti di esecuzione), i componenti che girano su ciascuno e le connessioni.</p></div>
-    <div><h4>Component diagram</h4><p>Mostra i <b>componenti</b> e le <b>dipendenze</b> tra loro attraverso le interfacce (fornite e richieste). Struttura statica, non dice dove girano.</p></div>
+    <div><h4>Component diagram</h4><p>Struttura <b>statica</b> (al <i>design time</i> o <i>compile time</i>): i <b>componenti</b> e le <b>dipendenze</b> tra loro attraverso le interfacce (fornite e richieste). Non dice dove girano.</p></div>
+    <div><h4>Deployment diagram</h4><p>Struttura <b>dinamica</b>, <b>a run-time</b>: i <b>nodi</b> (box 3-D: computer, dispositivi, ambienti di esecuzione), i componenti che girano su ciascuno e le connessioni.</p></div>
   </div>
-  <p>Nel system design si modellano la struttura <b>statica</b> con il <b>component diagram</b> (struttura al <i>design time</i> o <i>compile time</i>) e quella <b>dinamica</b> con il <b>deployment diagram</b> (struttura a <i>run-time</i>).</p>
   <h4>Componenti, dipendenze e interfacce</h4>
   <ul>
     <li>In UML si dice che i <b>componenti</b> vengono distribuiti sui <b>nodi</b>. Un componente può essere un file sorgente, ma anche un eseguibile, un database, una libreria, una pagina web. Un <b>nodo</b> è un processore che può eseguire processi del sistema. Nel caso più semplice ogni sottosistema è un componente.</li>
@@ -1801,12 +1800,31 @@ static final ArchRule entityIndipendenti =
   </ul>
   <div class="def"><b class="lbl">MyTrip · hardware</b>Il <b>PlanningSubsystem</b> è un servizio web e gira su un <code>:WebServer</code> (macchina virtuale Unix); il <b>RoutingSubsystem</b> gira sul computer di bordo <code>:OnBoardComputer</code> (macchina virtuale: il browser). I due condividono Trip, Destination, Crossing, Segment e Direction, che viaggiano su una connessione wireless: nasce il <b>CommunicationSubsystem</b>, su entrambi i nodi, con gli oggetti <b>Connection</b> (il collegamento attivo, gestisce la perdita della rete) e <b>Message</b> (un Trip con le sue parti, codificato per il trasporto). Il RoutingSubsystem tiene solo i segmenti vicini: per il resto usa i surrogati <b>SegmentProxy</b> e <b>TripProxy</b>, che in caso di replanning chiedono i dati al PlanningSubsystem in modo trasparente.</div>
 
-  <h3 id="sd-3">Dati persistenti, accessi, controllo</h3>
-  <ul>
-    <li><b>File</b>: economici, ma di <b>basso livello</b>: serve codice in più per astrarre i dati (lettura, scrittura, concorrenza). <b>Database</b>: gestiscono concorrenza, query, transazioni; costano di più.</li>
-    <li><b>Controllo degli accessi</b>: per ogni attore si decide a quali operazioni e dati può accedere (matrice degli accessi, liste di controllo, capability); poi autenticazione e cifratura.</li>
-  </ul>
-  <h4>Identificare le informazioni persistenti</h4>
+  <div class="def"><b class="lbl">Da sapere per l'esame · parte 2</b>
+    <ul>
+      <li>Layering (livelli ordinati) e partitioning (sottosistemi alla pari); architettura <b>chiusa</b> = manutenibile (ISO/OSI), <b>aperta</b> = efficiente.</li>
+      <li>I sei stili con quando usarli e il loro difetto: repository e MVC hanno il <b>collo di bottiglia</b>, il peer-to-peer il <b>deadlock</b>, la pipeline non va bene per i sistemi interattivi.</li>
+      <li>In MVC le View sono avvisate dal Model (<b>Observer</b>, subscribe/notify) perché le interfacce cambiano più spesso del dominio.</li>
+      <li>Le euristiche per scegliere i sottosistemi: oggetti di un caso d'uso insieme, un sottosistema per spostare i dati, poche interazioni tra i confini.</li>
+      <li><b>Component diagram</b> = struttura statica; <b>deployment diagram</b> = run-time, nodi come box 3-D.</li>
+    </ul>
+  </div>
+  <div class="quiz"><h4>Domande lampo · parte 2</h4>
+    <details><summary>Architettura chiusa o aperta: qual è più manutenibile?</summary><p>Chiusa (opaca): ogni livello usa solo quello immediatamente sotto.</p></details>
+    <details><summary>Architettura chiusa: un esempio?</summary><p>Il modello ISO/OSI a 7 livelli.</p></details>
+    <details><summary>In MVC come vengono aggiornate le View?</summary><p>Il Model le avvisa quando cambia (pattern Observer).</p></details>
+    <details><summary>Perché si separano Model e View in MVC?</summary><p>Perché le interfacce utente cambiano più spesso della conoscenza del dominio.</p></details>
+    <details><summary>Nel client/server il server conosce i client?</summary><p>No: il client conosce l'interfaccia del server, il server non conosce i client.</p></details>
+    <details><summary>Quale problema introduce il peer-to-peer?</summary><p>La possibilità di deadlock e un flusso di controllo più complicato.</p></details>
+    <details><summary>Dove vanno gli oggetti di uno stesso caso d'uso?</summary><p>Nello stesso sottosistema.</p></details>
+    <details><summary>Che diagramma usi per il mapping hardware/software?</summary><p>Il deployment diagram (nodi come box 3-D).</p></details>
+    <details><summary>Component diagram o deployment diagram per la struttura a run-time?</summary><p>Deployment diagram; il component diagram mostra la struttura statica (design time o compile time).</p></details>
+  </div>
+
+  <!-- ===== Parte 3 di 3 ===== -->
+  <div class="partbreak" id="sd-3">Parte 3 di 3 · Le altre scelte e la revisione</div>
+
+  <h3>Dati persistenti</h3>
   <p>Sono persistenti le informazioni che <b>sopravvivono a una singola esecuzione</b> del sistema (il file salvato da un romanziere esiste anche a word processor chiuso; i dati dei dipendenti in un DB sono usati in modo consistente da più programmi e interrogabili con query). Gli <b>oggetti entity</b> dell'analisi sono i candidati, ma:</p>
   <ul>
     <li><b>non tutti</b>: Location e Direction di MyTrip si ricalcolano continuamente mentre l'auto si muove;</li>
@@ -1814,15 +1832,16 @@ static final ArchRule entityIndipendenti =
     <li>vanno esaminate tutte le classi che devono sopravvivere allo <b>shutdown</b>, sia controllato sia per crash inattesi.</li>
   </ul>
   <div class="vs">
-    <div><h4>File, quando</h4><p>Dati <b>voluminosi</b> (immagini); informazioni da tenere solo per <b>poco tempo</b>; <b>bassa densità</b> di informazione. Economici, semplici, permanenti, ma con operazioni di basso livello (read, write).</p></div>
-    <div><h4>Database, quando</h4><p>Accesso a un livello di <b>dettaglio fine</b> da <b>più utenti</b>; dati da portare su <b>piattaforme diverse</b>; <b>più programmi</b> accedono alle informazioni. Potenti, portabili, supportano letture e scritture multiple.</p></div>
+    <div><h4>File, quando</h4><p>Dati <b>voluminosi</b> (immagini); informazioni da tenere solo per <b>poco tempo</b>; <b>bassa densità</b> di informazione. Economici, semplici, permanenti, ma di <b>basso livello</b> (read, write): serve codice in più per astrarre i dati e gestire la concorrenza.</p></div>
+    <div><h4>Database, quando</h4><p>Accesso a un livello di <b>dettaglio fine</b> da <b>più utenti</b>; dati da portare su <b>piattaforme diverse</b>; <b>più programmi</b> accedono alle informazioni. Potenti, portabili, gestiscono concorrenza, query e transazioni; costano di più.</p></div>
   </div>
   <div class="vs">
     <div><h4>Database relazionali</h4><p>Basati sull'<b>algebra relazionale</b>: tabelle con un numero dato di colonne (attributi) e righe arbitrarie; <b>chiave primaria</b> che identifica una riga, <b>chiave esterna</b> che rimanda a un'altra tabella; SQL come linguaggio standard; vincoli come l'<b>integrità referenziale</b>.</p></div>
     <div><h4>Database object-oriented</h4><p>Servizi simili, ma supportano classi, attributi, metodi, associazioni ed ereditarietà. Il problema è l'<b>efficienza</b>.</p></div>
   </div>
   <div class="def"><b class="lbl">MyTrip · dati persistenti</b>Il Trip corrente si salva su un <b>file</b> del disco rimovibile (<b>TripFileStoreSubsystem</b>), per riprenderlo se l'autista spegne l'auto prima della destinazione: è la soluzione più semplice ed efficiente, perché si salvano solo Trip completi allo shutdown e si caricano allo start-up. Nel PlanningSubsystem i Trip e le mappe vanno in un <b>database</b> (<b>MapDBStoreSubsystem</b>): più autisti, più Trip, query complesse.</div>
-  <h4>Controllo di accesso</h4>
+
+  <h3>Controllo di accesso</h3>
   <p>Nei sistemi multi-utente attori diversi accedono a funzionalità e dati diversi (un utente solo ai dati che crea, l'amministratore a tutti). Nell'<b>analisi</b> la distinzione si modella associando casi d'uso diversi ad attori diversi; nel <b>system design</b> si decide quali <b>oggetti sono condivisi</b> tra attori: diritti di accesso per ogni classe di attori, come gli oggetti si proteggono dagli accessi non autorizzati, meccanismi di <b>autenticazione</b> (nome utente e password? liste di controllo?) e di <b>crittografia</b>, interfaccia utente per l'autenticazione.</p>
   <p>La <b>matrice di accesso</b> ha gli <b>attori sulle righe</b> e le <b>classi sulle colonne</b>; ogni cella contiene le operazioni che quell'attore può eseguire sulle istanze di quella classe. Si rappresenta in tre modi:</p>
   <div class="tbl"><table>
@@ -1832,22 +1851,21 @@ static final ArchRule entityIndipendenti =
     <tr><td><b>Capability</b></td><td>Per ogni attore, coppie (classe, operazione): una capability permette all'attore di accedere agli oggetti di quella classe.</td><td>Risponde facilmente a <b>“a quali oggetti accede questo attore?”</b></td></tr>
   </table></div>
   <div class="def"><b class="lbl">MyTrip · accessi</b>Tenere mappe e Trip di più utenti nello stesso database crea problemi di sicurezza: i Trip vanno inviati solo agli autisti che li hanno creati. Si aggiunge la classe <b>Driver</b> (utente autenticato) associata ai Trip; il <b>PlanningSubsystem</b> autentica il Driver prima di inviare un Trip; il <b>CommunicationSubsystem</b> cifra il traffico con una chiave scelta in base al Driver.</div>
-  <h4>Flusso di controllo globale</h4>
+
+  <h3>Flusso di controllo globale</h3>
   <p>È la <b>sequenza di azioni</b> del sistema: quali operazioni eseguire e in che ordine, in base a eventi esterni generati dagli attori o dal trascorrere del tempo. È un problema di system design: nell'<b>analisi</b> si assume che tutti gli oggetti girino in contemporanea; nel design bisogna tenere conto che non ogni oggetto ha un processore a disposizione.</p>
   <div class="levels">
-    <div><b>Procedure-driven</b><span>Il controllo sta <b>nel codice del programma</b>: le operazioni aspettano l'input quando ne hanno bisogno. Semplice, adatto ai linguaggi procedurali.</span></div>
+    <div><b>Procedure-driven</b><span>Il controllo sta <b>nel codice del programma</b>: le operazioni aspettano l'input quando ne hanno bisogno. Semplice, adatto ai linguaggi procedurali; si usa nei <b>sistemi legacy</b> (il main chiama le procedure dei sottosistemi).</span></div>
     <div><b>Event-driven</b><span>Un <b>main loop</b> aspetta un evento esterno e lo passa (dispatcher) all'oggetto giusto. Più flessibile, tipico delle interfacce grafiche.</span></div>
-    <div><b>Thread</b><span>Più flussi di controllo concorrenti, uno per evento o richiesta. Intuitivo ma difficile da testare e da sincronizzare.</span></div>
+    <div><b>Thread</b><span>La <b>versione concorrente del procedure-driven</b>: ogni thread risponde a un evento diverso e, se gli servono informazioni, aspetta l'input di un attore. Intuitivo ma difficile da testare e da sincronizzare.</span></div>
   </div>
-  <p>Dalle slide: il procedure-driven si usa nei <b>sistemi legacy</b> (il main chiama le procedure dei sottosistemi); nell'event-driven il controllo sta in un <b>dispatcher</b>; i <b>thread</b> sono la <b>versione concorrente del procedure-driven</b>: ogni thread risponde a un evento diverso e, se gli servono informazioni, aspetta l'input di un attore.</p>
   <ul>
     <li><b>Concorrenza</b> (design goal: tempo di risposta, performance). Due oggetti sono <b>concorrenti</b> se possono ricevere eventi nello stesso istante <b>senza interagire</b>: vanno assegnati a <b>thread di controllo diversi</b>. Domande: quali oggetti sono indipendenti? Quali thread si identificano? Ci sono più utenti? Una richiesta si può scomporre in richieste parallele?</li>
     <li>Il meccanismo scelto si realizza con uno o più <b>oggetti control</b>: memorizzano gli eventi esterni e il loro stato temporaneo e gestiscono la giusta sequenza di chiamate sugli oggetti boundary ed entity. Concentrare le decisioni di flusso di un caso d'uso in <b>un solo oggetto</b> rende il codice più comprensibile e il sistema più flessibile ai cambiamenti.</li>
   </ul>
-  <div class="note">Le <b>condizioni limite</b> (avvio, spegnimento, guasti) diventano nuovi <b>casi d'uso limite</b>, gestiti di solito dall'amministratore del sistema.</div>
 
   <h3>Condizioni limite ed eccezioni</h3>
-  <p>Non si trattano nell'analisi perché molte dipendono da <b>decisioni di design</b>.</p>
+  <p>Non si trattano nell'analisi perché molte dipendono da <b>decisioni di design</b>. Diventano nuovi <b>casi d'uso limite</b>, gestiti di solito dall'<b>amministratore</b> del sistema.</p>
   <div class="tbl"><table>
     <tr><th>Condizione</th><th>Cosa descrive</th><th>Domande</th></tr>
     <tr><td><b>Inizializzazione</b></td><td>Come il sistema passa da non inizializzato a uno stato stabile (<b>startup use case</b>).</td><td>Quali informazioni servono all'avvio? Quali servizi vanno registrati? Cosa mostrano le interfacce utente all'avvio?</td></tr>
@@ -1881,29 +1899,19 @@ static final ArchRule entityIndipendenti =
     <li>Il system design è <b>iterativo e incrementale</b>, ma i cambiamenti vanno controllati per evitare il caos. Tre tipi di iterazioni: cambiamenti alla <b>decomposizione</b>; alle <b>interfacce</b> (anche con prototipi); per gestire <b>condizioni di errore</b> scoperte in fasi avanzate.</li>
   </ul>
 
-  <div class="quiz"><h4>Domande lampo</h4>
-    <details><summary>Quale attività produce la scomposizione in sottosistemi?</summary><p>Il system design.</p></details>
-    <details><summary>Coesione e accoppiamento: come devono essere?</summary><p>Coesione alta, accoppiamento basso.</p></details>
-    <details><summary>Architettura chiusa o aperta: qual è più manutenibile?</summary><p>Chiusa (opaca): ogni livello usa solo quello immediatamente sotto.</p></details>
-    <details><summary>In MVC come vengono aggiornate le View?</summary><p>Il Model le avvisa quando cambia (pattern Observer).</p></details>
-    <details><summary>Nel client/server il server conosce i client?</summary><p>No: il client conosce l'interfaccia del server, il server non conosce i client.</p></details>
-    <details><summary>Che diagramma usi per il mapping hardware/software?</summary><p>Il deployment diagram (nodi come box 3-D).</p></details>
-    <details><summary>Dove sta il controllo nel procedure-driven?</summary><p>Nel codice del programma. Nell'event-driven sta in un main loop che smista gli eventi.</p></details>
+  <div class="def"><b class="lbl">Da sapere per l'esame · parte 3</b>
+    <ul>
+      <li><b>File</b> (voluminosi, temporanei, a bassa densità, di basso livello) o <b>database</b> (più utenti, più programmi, dettaglio fine); gli entity sono candidati alla persistenza, ma non tutti e non solo.</li>
+      <li>Matrice di accesso (attori × classi): <b>access control list</b> = chi accede a questo oggetto; <b>capability</b> = a cosa accede questo attore.</li>
+      <li>Flusso di controllo: <b>procedure-driven</b> (nel codice), <b>event-driven</b> (main loop), <b>thread</b>; due oggetti concorrenti vanno su thread diversi.</li>
+      <li>Condizioni limite: inizializzazione, terminazione, fallimento; per ogni componente <b>start, shutdown, configure</b>.</li>
+      <li>Revisione: corretto, completo, consistente, realistico, leggibile; la fanno manager e sviluppatori, perché <b>manca il cliente</b>.</li>
+    </ul>
+  </div>
+  <div class="quiz"><h4>Domande lampo · parte 3</h4>
     <details><summary>Perché i file sono di "basso livello"?</summary><p>Perché serve codice in più per astrarre i dati e gestirne l'accesso; un database lo fa già.</p></details>
-    <details><summary>Da quale prodotto dell'analisi si ricavano i design goal?</summary><p>Dai requisiti non funzionali.</p></details>
-    <details><summary>Qual è il risultato dell'identificazione dei design goal?</summary><p>Una lista prioritizzata di design goal.</p></details>
-    <details><summary>Reliability o availability: quale è la percentuale di tempo in cui il sistema è utilizzabile?</summary><p>Availability. La reliability è la differenza tra comportamento specificato e osservato.</p></details>
-    <details><summary>Adattabilità o portabilità per “portare il sistema su un altro dominio applicativo”?</summary><p>Adattabilità; la portabilità riguarda altre piattaforme.</p></details>
-    <details><summary>Che differenza c'è tra l'interfaccia del system design e l'API dell'object design?</summary><p>Il system design definisce i servizi (operazioni, parametri, comportamento ad alto livello); l'API dell'object design aggiunge tipi dei parametri e valori di ritorno.</p></details>
-    <details><summary>A cosa serve il sottosistema Storage davanti al Database?</summary><p>A ridurre l'accoppiamento: se cambia il Database cambia solo Storage. Il prezzo è più complessità.</p></details>
-    <details><summary>Perché aumentare la coesione può aumentare l'accoppiamento?</summary><p>Più coesione vuol dire più sottosistemi, quindi più interfacce e più accoppiamento.</p></details>
-    <details><summary>Cosa dice l'euristica 7±2?</summary><p>Non più di 7±2 sottosistemi per layer (o servizi per sottosistema) e non più di 5±2 layer.</p></details>
-    <details><summary>Architettura chiusa: un esempio?</summary><p>Il modello ISO/OSI a 7 livelli.</p></details>
-    <details><summary>Quale problema introduce il peer-to-peer?</summary><p>La possibilità di deadlock e un flusso di controllo più complicato.</p></details>
-    <details><summary>Perché si separano Model e View in MVC?</summary><p>Perché le interfacce utente cambiano più spesso della conoscenza del dominio.</p></details>
-    <details><summary>Dove vanno gli oggetti di uno stesso caso d'uso?</summary><p>Nello stesso sottosistema.</p></details>
-    <details><summary>Component diagram o deployment diagram per la struttura a run-time?</summary><p>Deployment diagram; il component diagram mostra la struttura statica (design time o compile time).</p></details>
     <details><summary>Access control list o capability per sapere chi accede a un oggetto?</summary><p>Access control list. La capability dice a quali oggetti accede un attore.</p></details>
+    <details><summary>Dove sta il controllo nel procedure-driven?</summary><p>Nel codice del programma. Nell'event-driven sta in un main loop che smista gli eventi.</p></details>
     <details><summary>Quando due oggetti sono concorrenti?</summary><p>Quando possono ricevere eventi nello stesso istante senza interagire: vanno su thread diversi.</p></details>
     <details><summary>Quali casi d'uso si aggiungono per ogni componente?</summary><p>Start, shutdown e configure.</p></details>
     <details><summary>Perché la revisione del system design è diversa da quella dell'analisi?</summary><p>Non c'è il cliente: manager e sviluppatori organizzano una revisione che lo sostituisca.</p></details>
