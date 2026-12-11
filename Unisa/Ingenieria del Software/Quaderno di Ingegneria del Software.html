@@ -199,6 +199,13 @@ td.num{font-family:var(--f-mono); font-variant-numeric:tabular-nums; white-space
 /* parti di un capitolo lungo (es. 09 System design, parte 1/2/3 come nel piano di studio) */
 .ch .partbreak{margin:40px 0 4px !important; font-family:var(--f-mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--acc); scroll-margin-top:80px}
 .ch .partbreak:first-of-type{margin-top:28px !important}
+/* numeri dei paragrafi (cap. 09): parte.paragrafo e parte.paragrafo.sottoparagrafo, scritti in data-n.
+   Sono solo disegnati (::after messo prima del testo con order), così non entrano nella ricerca */
+.ch h3[data-n]::before{order:-2}
+.ch h3[data-n]::after, .ch > h4[data-n]::after{content:attr(data-n); order:-1; font-family:var(--f-mono); font-weight:600; color:var(--acc)}
+.ch h3[data-n]::after{font-size:15px; min-width:2.4em}
+.ch > h4[data-n]::before{order:-2}
+.ch > h4[data-n]::after{font-size:13px; min-width:3.2em}
 /* design goal (cap. 09): cinque schede, una per gruppo, e le definizioni delle slide da aprire */
 .vs.dg{grid-template-columns:repeat(auto-fit, minmax(230px,1fr))}
 .dg .dq{margin:0 0 6px; color:var(--ink-soft); font-style:italic}
@@ -1548,7 +1555,7 @@ static final ArchRule entityIndipendenti =
   <!-- ===== Parte 1 di 3 ===== -->
   <div class="partbreak" id="sd-1">Parte 1 di 3 · Obiettivi e sottosistemi</div>
 
-  <h3>Scopo, output e difficoltà</h3>
+  <h3 data-n="1.1">Scopo, output e difficoltà</h3>
   <p>Lo <b>scopo</b> del system design è: definire gli <b>obiettivi di design</b> del progetto; <b>decomporre</b> il sistema in sottosistemi più piccoli, realizzabili da <b>team individuali</b>; scegliere le <b>strategie</b> per costruire il sistema (hardware/software, dati persistenti, flusso di controllo globale, controllo degli accessi, condizioni limite).</p>
   <p>L'<b>output</b> è un modello del sistema con la <b>decomposizione in sottosistemi</b> e una descrizione chiara di <b>ognuna delle strategie</b>.</p>
   <div class="vs">
@@ -1556,7 +1563,7 @@ static final ArchRule entityIndipendenti =
     <div><h4>Design</h4><p>Si concentra sul <b>dominio di implementazione</b>. È difficile perché gli sviluppatori devono trovare <b>compromessi</b> tra obiettivi spesso in conflitto e non possono anticipare tutte le decisioni senza un'idea chiara del dominio della soluzione.</p></div>
   </div>
 
-  <h3>Le 8 attività</h3>
+  <h3 data-n="1.2">Le 8 attività</h3>
   <p>È la mappa di tutto il capitolo: le attività hanno sempre questi numeri. L'analisi consegna il <b>modello dei requisiti</b> (requisiti non funzionali e vincoli, use case model, object model, un sequence diagram per ogni caso d'uso) e ogni prodotto alimenta attività diverse.</p>
   <div class="tbl"><table>
     <tr><th>Attività</th><th>Cosa decide</th><th>Parte da (analisi)</th><th>Dove</th></tr>
@@ -1578,8 +1585,9 @@ static final ArchRule entityIndipendenti =
     <li>i <b>boundary use case</b>: configurazione del sistema, avvio, spegnimento e gestione delle eccezioni.</li>
   </ul>
 
-  <h3>Design goal</h3>
+  <h3 data-n="1.3">Design goal</h3>
   <p>Sono le qualità che il sistema deve privilegiare. Identificarli è il <b>primo passo</b> del system design. Molti vengono dai <b>requisiti non funzionali</b> o dal <b>dominio di applicazione</b>, altri li dà il <b>cliente</b>, altri vengono da aspetti di <b>management</b>. Vanno <b>formalizzati esplicitamente</b>, perché ogni decisione importante di design deve seguire lo stesso insieme di criteri. I criteri sono in <b>cinque gruppi</b>:</p>
+  <h4 data-n="1.3.1">I cinque gruppi</h4>
   <div class="vs dg">
     <div><h4>Performance</h4><p class="dq">Quanto è veloce e quanto spazio usa?</p><ul>
       <li><b>Tempo di risposta</b>: entro quanto risponde</li>
@@ -1638,6 +1646,7 @@ static final ArchRule entityIndipendenti =
     <tr><td>Usabilità</td><td>Quanto è <b>facile da usare</b> per l'utente?</td></tr>
   </table></div>
   </details>
+  <h4 data-n="1.3.2">Chi spinge su cosa</h4>
   <p>Ogni parte interessata spinge su goal diversi:</p>
   <div class="tbl"><table>
     <tr><th>Chi</th><th>Spinge su</th></tr>
@@ -1646,7 +1655,7 @@ static final ArchRule entityIndipendenti =
     <tr><td><b>Sviluppatore / manutentore</b></td><td>Minimo numero di errori, modificabilità, leggibilità, riusabilità, adattabilità, interfacce ben definite.</td></tr>
     <tr><td><b>In comune</b></td><td>Affidabilità, portabilità, buona documentazione.</td></tr>
   </table></div>
-  <h4>Design trade-off</h4>
+  <h4 data-n="1.3.3">Design trade-off</h4>
   <p>I design goal sono spesso in <b>conflitto</b> e di solito si può tenere conto solo di un <b>piccolo sottoinsieme</b> dei criteri: non è realistico un software insieme safe, sicuro ed economico. Gli sviluppatori danno <b>priorità</b> agli obiettivi, considerando anche schedule e budget.</p>
   <div class="tbl"><table>
     <tr><th>Trade-off</th><th>Esempio</th></tr>
@@ -1657,7 +1666,7 @@ static final ArchRule entityIndipendenti =
   </table></div>
   <div class="note">Il risultato di questa attività è una <mark>lista prioritizzata di design goal</mark>.</div>
 
-  <h3>Sottosistemi e servizi</h3>
+  <h3 data-n="1.4">Sottosistemi e servizi</h3>
   <p>Un <b>sottosistema</b> è un insieme di classi che lavorano insieme e offrono <b>servizi</b> agli altri sottosistemi. L'insieme dei servizi esposti è l'<b>interfaccia</b> del sottosistema (in object design diventa la sua API).</p>
   <ul>
     <li>Si decompone il sistema per <b>ridurre la complessità</b> della soluzione. Un sottosistema è fatto di classi del <b>dominio della soluzione</b> e corrisponde di solito al lavoro di <b>un singolo sviluppatore o di un sottoteam</b>.</li>
@@ -1671,30 +1680,31 @@ static final ArchRule entityIndipendenti =
   </div>
   <p>Definire i sottosistemi in termini di servizi aiuta a concentrarsi sull'<b>interfaccia</b> e non sull'implementazione: un'interfaccia non deve parlare di strutture dati interne (liste linkate, hash table…), così i cambiamenti di un sottosistema hanno meno impatto sugli altri.</p>
 
-  <h3>Coesione e accoppiamento</h3>
+  <h3 data-n="1.5">Coesione e accoppiamento</h3>
   <div class="vs">
     <div><h4>Coesione (cohesion)</h4><p>Quanto gli elementi <b>dentro</b> un sottosistema sono <b>correlati</b> e contribuiscono a una <b>responsabilità comune</b>. Va tenuta <mark>alta</mark>.</p></div>
     <div><h4>Accoppiamento (coupling)</h4><p>Il <b>numero di dipendenze</b> tra <b>due</b> sottosistemi (connessioni tra classi: aggregazione, specializzazione, chiamate di operazioni). Va tenuto <mark>basso</mark>.</p></div>
   </div>
-  <h4>Accoppiamento</h4>
+  <h4 data-n="1.5.1">Accoppiamento</h4>
   <p>Sottosistemi <b>loosely coupled</b> sono relativamente indipendenti; <b>strongly coupled</b> vuol dire che una modifica a uno avrà probabilmente impatto sull'altro. La decomposizione desiderabile è quella <b>loosely coupled</b>.</p>
   <div class="vs">
     <div><h4>Accesso diretto al database</h4><p>Tutti i sottosistemi (es. ResourceManagement, MapManagement, IncidentManagement) usano il sottosistema Database <b>direttamente</b>: se cambia la sua interfaccia, vanno cambiati tutti.</p></div>
     <div><h4>Con un sottosistema Storage</h4><p>Tutti passano da <b>Storage</b>: se cambia il Database, cambia <b>solo Storage</b>. L'assunzione è che Storage abbia un'interfaccia <b>più stabile</b> del Database.</p></div>
   </div>
   <div class="def"><b class="lbl">Nota</b>Così si riduce l'accoppiamento ma si <b>aumenta la complessità</b> (un sottosistema in più). Puntando a ridurre il coupling si rischia di aggiungere livelli di astrazione che costano tempo di sviluppo e di elaborazione: un coupling <b>estremamente basso</b> va cercato solo se è molto probabile che qualche sottosistema cambi.</div>
-  <h4>Coesione</h4>
+  <h4 data-n="1.5.2">Coesione</h4>
   <p><b>Alta coesione</b>: le classi collaborano a funzionalità correlate con uno scopo comune. <b>Bassa coesione</b>: il sottosistema contiene classi con funzionalità non correlate.</p>
   <div class="vs">
     <div><h4>Classe coesa</h4><p>Le operazioni formano un tutt'uno funzionale; attributi e strutture dati descrivono stati ben definiti modificati dalle operazioni; le operazioni si usano a vicenda.</p></div>
     <div><h4>Sottosistema coeso</h4><p>Le classi sono concettualmente correlate; le relazioni sono soprattutto <b>generalizzazioni e aggregazioni</b> (formano cluster); le operazioni chiave si eseguono dentro il sottosistema.</p></div>
   </div>
   <div class="note">Due classi possono avere <b>molte associazioni</b> ma responsabilità poco correlate: conta la <b>coerenza funzionale</b> delle responsabilità, non la sola presenza di collegamenti strutturali.</div>
-  <h4>Il trade-off tra coesione e accoppiamento</h4>
+  <h4 data-n="1.5.3">Il trade-off tra coesione e accoppiamento</h4>
   <div class="flow"><span>più coesione</span><i>→</i><span>più sottosistemi</span><i>→</i><span>più interfacce</span><i>→</i><span class="hot">più accoppiamento</span></div>
   <p><b>Euristica 7±2</b>: a ogni livello di astrazione uno sviluppatore gestisce 7±2 concetti. Qualcosa non va se ci sono <b>più di 9 sottosistemi</b> a un livello di astrazione (cioè in un layer) o se un sottosistema offre <b>più di 9 servizi</b>; i layer non dovrebbero essere più di <b>5±2</b>.</p>
 
-  <div class="def"><b class="lbl">Da sapere per l'esame · parte 1</b>
+  <h3 data-n="1.6">Da sapere per l'esame</h3>
+  <div class="def"><b class="lbl">In cinque punti</b>
     <ul>
       <li>Le <b>8 attività</b> in ordine; i design goal vengono dai <b>requisiti non funzionali</b> e il risultato è una <b>lista prioritizzata</b>.</li>
       <li>I cinque gruppi di criteri e le coppie da non confondere: <b>reliability</b> (specificato vs osservato) e <b>availability</b> (% di tempo utilizzabile), adattabilità (domini) e portabilità (piattaforme).</li>
@@ -1719,12 +1729,13 @@ static final ArchRule entityIndipendenti =
   <!-- ===== Parte 2 di 3 ===== -->
   <div class="partbreak" id="sd-2">Parte 2 di 3 · Decomporre e distribuire</div>
 
-  <h3>Layer e partizioni</h3>
+  <h3 data-n="2.1">Layer e partizioni</h3>
   <div class="vs">
     <div><h4>Layering</h4><p>Il sistema è diviso in <b>livelli</b>: ogni livello usa i servizi di quelli sotto. Una decomposizione gerarchica è un insieme <b>ordinato</b> di layer; un layer raggruppa sottosistemi con servizi correlati, <b>dipende solo dai layer più bassi</b> e <b>non conosce</b> quelli più alti.</p></div>
     <div><h4>Partitioning</h4><p>Il sistema è diviso in sottosistemi <b>alla pari</b> (peer), ognuno responsabile di una classe di servizi diversa, con poche dipendenze tra loro.</p></div>
   </div>
   <p>In generale una decomposizione è il risultato di <b>entrambi</b>, layering e partitioning. I sistemi a layer sono <b>gerarchici</b> e la gerarchia riduce la complessità; ma ogni sottosistema aggiunge overhead per la sua interfaccia, e una <b>frammentazione eccessiva</b> aumenta la complessità.</p>
+  <h4 data-n="2.1.1">Architettura chiusa e aperta</h4>
   <div class="def"><b class="lbl">Macchina virtuale (Dijkstra, 1965)</b>Un sistema si sviluppa come un insieme di <b>macchine virtuali</b>, ognuna costruita su quelle sottostanti. Una macchina virtuale è un'astrazione con attributi e operazioni, collegata alle altre con associazioni "provides services for". Un sottosistema che è un layer si chiama spesso macchina virtuale.</div>
   <div class="tbl"><table>
     <tr><th></th><th>Architettura chiusa (opaque layering)</th><th>Architettura aperta (transparent layering)</th></tr>
@@ -1735,7 +1746,7 @@ static final ArchRule entityIndipendenti =
     <tr><td><b>Svantaggi</b></td><td>Ogni livello aggiunge <b>overhead</b> di tempo e memoria; è difficile soddisfare alcuni goal (performance); aggiungere funzionalità può essere difficile</td><td>Più dipendenze tra i layer, quindi meno manutenibile</td></tr>
   </table></div>
 
-  <h3>Stili architetturali</h3>
+  <h3 data-n="2.2">Stili architetturali</h3>
   <div class="def"><b class="lbl">Architettura software</b>Comprende la <b>decomposizione</b> del sistema, il <b>flusso di controllo globale</b>, la gestione delle <b>condizioni limite</b> e il <b>protocollo di comunicazione</b> tra sottosistemi. La decomposizione è <b>critica</b>: una volta partito lo sviluppo è difficile cambiarla, perché andrebbero cambiate molte interfacce. Gli <b>stili architetturali</b> sono pattern da usare come base.</div>
   <div class="tbl"><table>
     <tr><th>Stile</th><th>Com'è fatto</th><th>Quando usarlo</th><th>Attenzione</th></tr>
@@ -1746,14 +1757,14 @@ static final ArchRule entityIndipendenti =
     <tr><td><b>Three-tier / N-tier</b></td><td>Interfaccia, logica applicativa e dati su tre livelli distinti</td><td>Applicazioni web e aziendali</td><td>—</td></tr>
     <tr><td><b>Pipe and filter</b></td><td>I filtri elaborano dati e li passano al successivo tramite pipe; un filtro non conosce gli altri</td><td>Trasformare dati in una catena (pipe Unix)</td><td><b>Non adatto</b> ai sistemi interattivi</td></tr>
   </table></div>
-  <h4>Repository</h4>
+  <h4 data-n="2.2.1">Repository</h4>
   <p>I sottosistemi accedono e modificano <b>una sola struttura dati</b>, il repository (operazioni tipo createData, setData, getData, searchData). Sono <b>loosely coupled</b> tra loro (interagiscono solo tramite il repository) e il repository <b>non conosce</b> gli altri sottosistemi. Esempi: compilatori (analizzatore lessicale, sintattico, semantico, ottimizzatore e generatore di codice condividono parse tree e symbol table), DBMS (sistemi bancari, paghe), ambienti di sviluppo.</p>
   <div class="vs">
     <div><h4>Control flow dai sottosistemi</h4><p>Lock e primitive di sincronizzazione. Nel compilatore ogni tool lo invoca l'utente; il repository garantisce solo che gli accessi concorrenti siano <b>serializzati</b>.</p></div>
     <div><h4>Control flow dal repository</h4><p>Dei <b>trigger</b> sui dati invocano i sottosistemi in base allo stato della struttura centrale: sistemi <b>blackboard</b> (es. Hearsay II, riconoscimento vocale).</p></div>
   </div>
   <p><b>Vantaggi</b>: adatto ad applicazioni con task di elaborazione dati che <b>cambiano spesso</b>; nuovi servizi si aggiungono facilmente come nuovi sottosistemi. <b>Svantaggi</b>: il repository può diventare un <b>collo di bottiglia</b> per prestazioni e modificabilità; l'accoppiamento tra ogni sottosistema e il repository è <b>alto</b>, quindi cambiare il repository tocca tutti.</p>
-  <h4>Model/View/Controller</h4>
+  <h4 data-n="2.2.2">Model/View/Controller</h4>
   <div class="levels">
     <div><b>Model</b><span>Mantiene la <b>conoscenza del dominio</b>: fornisce i metodi per accedere ai dati dell'applicazione.</span></div>
     <div><b>View</b><span><b>Visualizza</b> all'utente gli oggetti del dominio (i dati del Model) e si occupa dell'interazione con l'utente.</span></div>
@@ -1769,24 +1780,24 @@ static final ArchRule entityIndipendenti =
     <li>Entrambe le View si aggiornano: l'utente vede il cambiamento in modo consistente.</li>
   </ol>
   <p><b>Perché separare</b>: le interfacce utente cambiano <b>più spesso</b> della conoscenza del dominio. Nato con Smalltalk, MVC è usato da molti framework (Symfony, Ruby on Rails, Django, Swing, JSF, Struts, .NET).</p>
-  <h4>Client/server e peer-to-peer</h4>
+  <h4 data-n="2.2.3">Client/server e peer-to-peer</h4>
   <p>Il client/server nasce per distribuire il lavoro tra processori geograficamente separati (es. autorizzazione delle carte di credito): un <b>server</b> offre servizi specifici, un insieme di <b>client</b> li richiede, una <b>rete</b> li collega. Gli utenti interagiscono <b>solo con il client</b>; il client conosce l'interfaccia del server; i flussi di controllo sono indipendenti. Spesso si usa nei database:</p>
   <div class="vs">
     <div><h4>Client (front-end)</h4><p>Interfaccia utente personalizzata; elaborazione front-end dei dati per verificare i vincoli; avvio della transazione quando i dati sono raccolti.</p></div>
     <div><h4>Server di database (back-end)</h4><p>Gestione centralizzata dei dati; integrità e consistenza; sicurezza; concorrenza (accessi di più utenti); elaborazioni centralizzate (es. archiviazione).</p></div>
   </div>
   <p><b>Il problema</b>: spesso serve una comunicazione <b>peer-to-peer</b>, per esempio un database che riceve query dall'applicazione ma le <b>notifica</b> anche quando i dati cambiano. Nel <b>peer-to-peer</b> ogni sottosistema può <b>richiedere e fornire</b> servizi; il control flow di ognuno è indipendente, salvo la sincronizzazione sulle richieste. Introduce la possibilità di <b>deadlock</b> e complica il flusso di controllo.</p>
-  <h4>Three-tier</h4>
+  <h4 data-n="2.2.4">Three-tier</h4>
   <div class="levels">
     <div><b>Interface layer</b><span>Tutti i <b>boundary object</b> che interagiscono con l'utente (es. Form).</span></div>
     <div><b>Application logic layer</b><span>Gli oggetti <b>control</b> ed <b>entity</b>: elaborazione, regole di verifica, notifiche.</span></div>
     <div><b>Storage layer</b><span>Memorizzazione, recupero e interrogazione degli oggetti <b>persistenti</b> (es. Query).</span></div>
   </div>
   <p>Separare l'interfaccia dalla logica permette di sviluppare <b>interfacce utente diverse</b> per la stessa logica applicativa.</p>
-  <h4>Flusso di dati (pipeline)</h4>
+  <h4 data-n="2.2.5">Flusso di dati (pipeline)</h4>
   <p>Un insieme di dati in input va trasformato attraverso una <b>catena di filtri</b>. Ogni componente lavora in modo <b>indipendente</b>, trasforma il suo input e delega al successivo; non sa come funzionano i componenti vicini. Esempio: la shell Unix. Non va bene con molta interazione tra componenti.</p>
 
-  <h3>Come scegliere i sottosistemi</h3>
+  <h3 data-n="2.3">Come scegliere i sottosistemi</h3>
   <p>Trovare i sottosistemi è simile a trovare gli oggetti nell'analisi. L'obiettivo è un alto livello di <b>information hiding</b>: una volta definite le interfacce dei sottosistemi, il loro progetto e sviluppo può procedere in modo indipendente. Il processo è <b>basato su euristiche e iterativo</b>: i sottosistemi vengono fusi, divisi, aggiunti. Criterio: la maggior parte delle interazioni deve stare <b>dentro</b> i sottosistemi, non attraversarne i confini (basso accoppiamento).</p>
   <ul>
     <li><b>Domanda principale</b>: che tipo di servizio fornisce il sottosistema? <b>Domanda secondaria</b>: i sottosistemi si possono ordinare gerarchicamente (layer)? E quale sottosistema chiama quale per avere servizi?</li>
@@ -1797,7 +1808,7 @@ static final ArchRule entityIndipendenti =
   </ul>
   <div class="def"><b class="lbl">Esempio delle slide · MyTrip</b>Un autista pianifica un viaggio da casa con un servizio web di trip planning (caso d'uso <b>PlanTrip</b>: login, destinazioni in sequenza, calcolo del percorso più breve su un database di mappe, revisione, salvataggio per nome sul server, che serve più autisti). Poi in auto il computer di bordo scarica il viaggio dal servizio e, con la posizione GPS, dà le indicazioni (caso d'uso <b>ExecuteTrip</b>). La decomposizione iniziale parte dai <b>requisiti funzionali</b>: le classi Trip, Direction, Crossing, Segment e Destination, usate in PlanTrip ed ExecuteTrip, sono strettamente accoppiate e vanno nel <b>PlanningSubsystem</b> (con PlanningService), per minimizzare le associazioni che attraversano i confini.</div>
 
-  <h3>Dopo la decomposizione: le cinque scelte</h3>
+  <h3 data-n="2.4">Dopo la decomposizione: le cinque scelte</h3>
   <p>I <b>design goal</b> guidano le decisioni, soprattutto quando servono compromessi. Perché i team possano lavorare in modo indipendente sui sottosistemi, dopo la decomposizione restano cinque <b>scelte</b>, cioè le attività 3–7 dello schema (poi c'è la revisione):</p>
   <div class="tbl"><table>
     <tr><th>Scelta</th><th>Domande</th><th>Perché pesa</th></tr>
@@ -1808,13 +1819,13 @@ static final ArchRule entityIndipendenti =
     <tr><td><b>7. Condizioni limite</b></td><td>Come si avvia il sistema? Come si interrompe? Come si individuano e gestiscono i casi eccezionali?</td><td>Avvio e interruzione sono spesso gran parte della complessità, soprattutto nei sistemi <b>distribuiti</b>, e incidono sulle interfacce di tutti i sottosistemi.</td></tr>
   </table></div>
 
-  <h3>Mapping hardware/software</h3>
+  <h3 data-n="2.5">Mapping hardware/software</h3>
   <p>Si sceglie la configurazione hardware e la piattaforma, si assegnano i componenti ai nodi e si decide la comunicazione tra i nodi. Si modellano con due diagrammi:</p>
   <div class="vs">
     <div><h4>Component diagram</h4><p>Struttura <b>statica</b> (al <i>design time</i> o <i>compile time</i>): i <b>componenti</b> e le <b>dipendenze</b> tra loro attraverso le interfacce (fornite e richieste). Non dice dove girano.</p></div>
     <div><h4>Deployment diagram</h4><p>Struttura <b>dinamica</b>, <b>a run-time</b>: i <b>nodi</b> (box 3-D: computer, dispositivi, ambienti di esecuzione), i componenti che girano su ciascuno e le connessioni.</p></div>
   </div>
-  <h4>Componenti, dipendenze e interfacce</h4>
+  <h4 data-n="2.5.1">Componenti, dipendenze e interfacce</h4>
   <ul>
     <li>In UML si dice che i <b>componenti</b> vengono distribuiti sui <b>nodi</b>. Un componente può essere un file sorgente, ma anche un eseguibile, un database, una libreria, una pagina web. Un <b>nodo</b> è un processore che può eseguire processi del sistema. Nel caso più semplice ogni sottosistema è un componente.</li>
     <li>Il <b>component diagram</b> è un grafo di componenti collegate da <b>dipendenze</b>: l'arco va dal componente <b>cliente</b> al componente <b>fornitore</b> (dipendenza <code>&lt;&lt;use&gt;&gt;</code>); i tipi di dipendenza dipendono dal linguaggio. Un componente con un sorgente porta il nome del file (es. <code>Client_name.java {version = 1.2}</code>).</li>
@@ -1822,8 +1833,9 @@ static final ArchRule entityIndipendenti =
     <li>Un'<b>interfaccia</b> è un insieme <b>con nome</b> di operazioni che caratterizza il comportamento di un componente (generalizza l'interfaccia di Java). Un componente è <b>conforme</b> a un'interfaccia se ne supporta tutte le operazioni; le interfacce dicono quale parte di una classe usano davvero i clienti. Si disegna come un cerchietto (lollipop) collegato al componente.</li>
   </ul>
   <div class="note"><b>Da non confondere</b>: per Bruegge le dipendenze tra <b>componenti</b> sono transitive; il trabocchetto del cap. 07 riguarda le dipendenze tra <b>package</b> UML, che non sono transitive.</div>
+  <h4 data-n="2.5.2">Deployment diagram</h4>
   <p>Il <b>deployment diagram</b> si usa dopo aver deciso decomposizione, concorrenza e mapping hardware/software. È un grafo di <b>nodi</b> (box 3-D) collegati da <b>associazioni di comunicazione</b>; i nodi contengono istanze di componenti e i componenti possono contenere oggetti. I componenti sono entità <b>autonome</b> che forniscono servizi ad altri componenti o ad attori: un Web server fornisce servizi ai browser, un browser fornisce un servizio all'utente. Esempio delle slide: i browser su <code>myMac:Mac</code> e <code>aPC:PC</code> accedono a un <code>:WebServer</code> su un <code>:UnixHost</code>, che prende le informazioni da un <code>:Database</code>.</p>
-  <h4>Scegliere hardware, piattaforma e connettività</h4>
+  <h4 data-n="2.5.3">Scegliere hardware, piattaforma e connettività</h4>
   <ul>
     <li><b>Processori</b>: la computazione richiede più processori? Si può velocizzare distribuendo le mansioni? I sottosistemi si realizzano in hardware o in software?</li>
     <li>Scegliere la piattaforma vuol dire scegliere una <b>macchina virtuale</b>: sistema operativo e software necessario (DBMS, package di comunicazione). Riduce il gap tra hardware e software da realizzare; può essere vincolata dal <b>cliente</b> (ciò che possiede già) o dai <b>costi</b> (trade-off tra <b>costruire o comprare</b>).</li>
@@ -1834,7 +1846,8 @@ static final ArchRule entityIndipendenti =
   </ul>
   <div class="def"><b class="lbl">MyTrip · hardware</b>Il <b>PlanningSubsystem</b> è un servizio web e gira su un <code>:WebServer</code> (macchina virtuale Unix); il <b>RoutingSubsystem</b> gira sul computer di bordo <code>:OnBoardComputer</code> (macchina virtuale: il browser). I due condividono Trip, Destination, Crossing, Segment e Direction, che viaggiano su una connessione wireless: nasce il <b>CommunicationSubsystem</b>, su entrambi i nodi, con gli oggetti <b>Connection</b> (il collegamento attivo, gestisce la perdita della rete) e <b>Message</b> (un Trip con le sue parti, codificato per il trasporto). Il RoutingSubsystem tiene solo i segmenti vicini: per il resto usa i surrogati <b>SegmentProxy</b> e <b>TripProxy</b>, che in caso di replanning chiedono i dati al PlanningSubsystem in modo trasparente.</div>
 
-  <div class="def"><b class="lbl">Da sapere per l'esame · parte 2</b>
+  <h3 data-n="2.6">Da sapere per l'esame</h3>
+  <div class="def"><b class="lbl">In cinque punti</b>
     <ul>
       <li>Layering (livelli ordinati) e partitioning (sottosistemi alla pari); architettura <b>chiusa</b> = manutenibile (ISO/OSI), <b>aperta</b> = efficiente.</li>
       <li>I sei stili con quando usarli e il loro difetto: repository e MVC hanno il <b>collo di bottiglia</b>, il peer-to-peer il <b>deadlock</b>, la pipeline non va bene per i sistemi interattivi.</li>
@@ -1858,13 +1871,14 @@ static final ArchRule entityIndipendenti =
   <!-- ===== Parte 3 di 3 ===== -->
   <div class="partbreak" id="sd-3">Parte 3 di 3 · Le altre scelte e la revisione</div>
 
-  <h3>Dati persistenti</h3>
+  <h3 data-n="3.1">Dati persistenti</h3>
   <p>Sono persistenti le informazioni che <b>sopravvivono a una singola esecuzione</b> del sistema (il file salvato da un romanziere esiste anche a word processor chiuso; i dati dei dipendenti in un DB sono usati in modo consistente da più programmi e interrogabili con query). Gli <b>oggetti entity</b> dell'analisi sono i candidati, ma:</p>
   <ul>
     <li><b>non tutti</b>: Location e Direction di MyTrip si ricalcolano continuamente mentre l'auto si muove;</li>
     <li><b>non solo</b>: anche le informazioni sugli utenti in un sistema multi-utente o sugli oggetti boundary (preferenze dell'interfaccia, posizione delle finestre);</li>
     <li>vanno esaminate tutte le classi che devono sopravvivere allo <b>shutdown</b>, sia controllato sia per crash inattesi.</li>
   </ul>
+  <h4 data-n="3.1.1">File o database</h4>
   <div class="vs">
     <div><h4>File, quando</h4><p>Dati <b>voluminosi</b> (immagini); informazioni da tenere solo per <b>poco tempo</b>; <b>bassa densità</b> di informazione. Economici, semplici, permanenti, ma di <b>basso livello</b> (read, write): serve codice in più per astrarre i dati e gestire la concorrenza.</p></div>
     <div><h4>Database, quando</h4><p>Accesso a un livello di <b>dettaglio fine</b> da <b>più utenti</b>; dati da portare su <b>piattaforme diverse</b>; <b>più programmi</b> accedono alle informazioni. Potenti, portabili, gestiscono concorrenza, query e transazioni; costano di più.</p></div>
@@ -1875,8 +1889,9 @@ static final ArchRule entityIndipendenti =
   </div>
   <div class="def"><b class="lbl">MyTrip · dati persistenti</b>Il Trip corrente si salva su un <b>file</b> del disco rimovibile (<b>TripFileStoreSubsystem</b>), per riprenderlo se l'autista spegne l'auto prima della destinazione: è la soluzione più semplice ed efficiente, perché si salvano solo Trip completi allo shutdown e si caricano allo start-up. Nel PlanningSubsystem i Trip e le mappe vanno in un <b>database</b> (<b>MapDBStoreSubsystem</b>): più autisti, più Trip, query complesse.</div>
 
-  <h3>Controllo di accesso</h3>
+  <h3 data-n="3.2">Controllo di accesso</h3>
   <p>Nei sistemi multi-utente attori diversi accedono a funzionalità e dati diversi (un utente solo ai dati che crea, l'amministratore a tutti). Nell'<b>analisi</b> la distinzione si modella associando casi d'uso diversi ad attori diversi; nel <b>system design</b> si decide quali <b>oggetti sono condivisi</b> tra attori: diritti di accesso per ogni classe di attori, come gli oggetti si proteggono dagli accessi non autorizzati, meccanismi di <b>autenticazione</b> (nome utente e password? liste di controllo?) e di <b>crittografia</b>, interfaccia utente per l'autenticazione.</p>
+  <h4 data-n="3.2.1">Matrice di accesso</h4>
   <p>La <b>matrice di accesso</b> ha gli <b>attori sulle righe</b> e le <b>classi sulle colonne</b>; ogni cella contiene le operazioni che quell'attore può eseguire sulle istanze di quella classe. Si rappresenta in tre modi:</p>
   <div class="tbl"><table>
     <tr><th>Rappresentazione</th><th>Come</th><th>Pregi e difetti</th></tr>
@@ -1886,19 +1901,20 @@ static final ArchRule entityIndipendenti =
   </table></div>
   <div class="def"><b class="lbl">MyTrip · accessi</b>Tenere mappe e Trip di più utenti nello stesso database crea problemi di sicurezza: i Trip vanno inviati solo agli autisti che li hanno creati. Si aggiunge la classe <b>Driver</b> (utente autenticato) associata ai Trip; il <b>PlanningSubsystem</b> autentica il Driver prima di inviare un Trip; il <b>CommunicationSubsystem</b> cifra il traffico con una chiave scelta in base al Driver.</div>
 
-  <h3>Flusso di controllo globale</h3>
+  <h3 data-n="3.3">Flusso di controllo globale</h3>
   <p>È la <b>sequenza di azioni</b> del sistema: quali operazioni eseguire e in che ordine, in base a eventi esterni generati dagli attori o dal trascorrere del tempo. È un problema di system design: nell'<b>analisi</b> si assume che tutti gli oggetti girino in contemporanea; nel design bisogna tenere conto che non ogni oggetto ha un processore a disposizione.</p>
   <div class="levels">
     <div><b>Procedure-driven</b><span>Il controllo sta <b>nel codice del programma</b>: le operazioni aspettano l'input quando ne hanno bisogno. Semplice, adatto ai linguaggi procedurali; si usa nei <b>sistemi legacy</b> (il main chiama le procedure dei sottosistemi).</span></div>
     <div><b>Event-driven</b><span>Un <b>main loop</b> aspetta un evento esterno e lo passa (dispatcher) all'oggetto giusto. Più flessibile, tipico delle interfacce grafiche.</span></div>
     <div><b>Thread</b><span>La <b>versione concorrente del procedure-driven</b>: ogni thread risponde a un evento diverso e, se gli servono informazioni, aspetta l'input di un attore. Intuitivo ma difficile da testare e da sincronizzare.</span></div>
   </div>
+  <h4 data-n="3.3.1">Concorrenza e oggetti control</h4>
   <ul>
     <li><b>Concorrenza</b> (design goal: tempo di risposta, performance). Due oggetti sono <b>concorrenti</b> se possono ricevere eventi nello stesso istante <b>senza interagire</b>: vanno assegnati a <b>thread di controllo diversi</b>. Domande: quali oggetti sono indipendenti? Quali thread si identificano? Ci sono più utenti? Una richiesta si può scomporre in richieste parallele?</li>
     <li>Il meccanismo scelto si realizza con uno o più <b>oggetti control</b>: memorizzano gli eventi esterni e il loro stato temporaneo e gestiscono la giusta sequenza di chiamate sugli oggetti boundary ed entity. Concentrare le decisioni di flusso di un caso d'uso in <b>un solo oggetto</b> rende il codice più comprensibile e il sistema più flessibile ai cambiamenti.</li>
   </ul>
 
-  <h3>Condizioni limite ed eccezioni</h3>
+  <h3 data-n="3.4">Condizioni limite ed eccezioni</h3>
   <p>Non si trattano nell'analisi perché molte dipendono da <b>decisioni di design</b>. Diventano nuovi <b>casi d'uso limite</b>, gestiti di solito dall'<b>amministratore</b> del sistema.</p>
   <div class="tbl"><table>
     <tr><th>Condizione</th><th>Cosa descrive</th><th>Domande</th></tr>
@@ -1906,16 +1922,18 @@ static final ArchRule entityIndipendenti =
     <tr><td><b>Terminazione</b></td><td>Quali risorse si rilasciano e quali sistemi vengono avvisati (<b>termination use case</b>).</td><td>I singoli sottosistemi possono terminare? Gli altri vengono notificati? Gli aggiornamenti locali arrivano al database?</td></tr>
     <tr><td><b>Fallimento</b></td><td>Errori o problemi esterni (es. alimentazione); i buoni sistemi progettano i fallimenti fatali (<b>failure use case</b>).</td><td>Cosa succede se cade un nodo o un link? Ci sono link di backup? Come avviene il <b>recovery</b>, ed è diverso dall'inizializzazione?</td></tr>
   </table></div>
+  <h4 data-n="3.4.1">Trovare i casi d'uso limite</h4>
   <p>I casi d'uso limite si trovano esaminando <b>ogni sottosistema e ogni oggetto persistente</b>:</p>
   <ul>
     <li><b>Configurazione</b>: per ogni oggetto persistente si guarda in quale caso d'uso è creato o distrutto; se in nessuno, si aggiunge un caso d'uso invocato dall'<b>amministratore</b>.</li>
     <li><b>Avvio e terminazione</b>: per ogni componente tre casi d'uso: <b>start</b>, <b>shutdown</b>, <b>configure</b>.</li>
     <li><b>Gestione delle eccezioni</b>: per ogni tipo di fallimento si decide la reazione e la si documenta con un caso d'uso eccezionale che <b>estende</b> quello di base.</li>
   </ul>
+  <h4 data-n="3.4.2">Eccezioni</h4>
   <p>Un'<b>eccezione</b> è un evento o errore durante l'esecuzione. Tre cause: un <b>fallimento hardware</b> (l'hardware invecchia: crash del disco, link di rete che cade), un <b>cambiamento nell'ambiente operativo</b> (un calo di corrente finché non entra la batteria di backup), un <b>fallimento del software</b> (un errore commesso in progettazione). Con un errore dell'utente il sistema mostra un messaggio; se cade un link salva lo stato temporaneo per recuperarlo quando la rete torna. Nel <b>system design</b> le eccezioni si gestiscono a livello di <b>componente</b>, nell'<b>object design</b> a livello di <b>oggetti</b>.</p>
   <div class="def"><b class="lbl">MyTrip · amministrazione</b>L'Administrator usa ManageDrivers (dati degli autisti, log, chiavi), ManageMaps (mappe) e ManageServer, che include StartServer, ShutdownServer e ConfigureServer. In <b>StartServer</b>, se il PlanningService si era fermato normalmente il server legge autisti, Trip attivi e mappe; se era andato in crash avvisa l'amministratore e fa un controllo di consistenza sul MapDBStore, che ripara i dati corrotti.</div>
 
-  <h3>Rivedere il system design</h3>
+  <h3 data-n="3.5">Rivedere il system design</h3>
   <p>Come l'analisi, il system design è <b>iterativo</b>. A differenza dell'analisi <b>non ci sono agenti esterni</b> (il cliente) a rivederlo: project manager e sviluppatori devono organizzare una revisione che lo sostituisca. Il modello deve essere:</p>
   <div class="tbl"><table>
     <tr><th>Proprietà</th><th>Domande</th></tr>
@@ -1925,7 +1943,7 @@ static final ArchRule entityIndipendenti =
     <tr><td><b>Realistico</b></td><td>Ci sono tecnologie nuove? Performance e affidabilità sono state esaminate nella decomposizione? La concorrenza è stata analizzata?</td></tr>
     <tr><td><b>Leggibile</b></td><td>I nomi dei sottosistemi sono comprensibili? Nomi simili indicano concetti simili? Tutto è descritto allo stesso livello di dettaglio?</td></tr>
   </table></div>
-  <h4>Ruoli e iterazioni</h4>
+  <h4 data-n="3.5.1">Ruoli e iterazioni</h4>
   <ul>
     <li>Il system design ruota intorno all'<b>architecture team</b>: decompone il sistema, assegna le responsabilità ai team e sceglie gli sviluppatori.</li>
     <li>L'<b>architetto</b> ha il ruolo principale: assicura la consistenza delle decisioni di design e dello stile delle interfacce, e del design tra i team per configurazioni e testing.</li>
@@ -1933,7 +1951,8 @@ static final ArchRule entityIndipendenti =
     <li>Il system design è <b>iterativo e incrementale</b>, ma i cambiamenti vanno controllati per evitare il caos. Tre tipi di iterazioni: cambiamenti alla <b>decomposizione</b>; alle <b>interfacce</b> (anche con prototipi); per gestire <b>condizioni di errore</b> scoperte in fasi avanzate.</li>
   </ul>
 
-  <div class="def"><b class="lbl">Da sapere per l'esame · parte 3</b>
+  <h3 data-n="3.6">Da sapere per l'esame</h3>
+  <div class="def"><b class="lbl">In cinque punti</b>
     <ul>
       <li><b>File</b> (voluminosi, temporanei, a bassa densità, di basso livello) o <b>database</b> (più utenti, più programmi, dettaglio fine); gli entity sono candidati alla persistenza, ma non tutti e non solo.</li>
       <li>Matrice di accesso (attori × classi): <b>access control list</b> = chi accede a questo oggetto; <b>capability</b> = a cosa accede questo attore.</li>

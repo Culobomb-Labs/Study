@@ -253,6 +253,23 @@ section.ch::before {
   background: linear-gradient(var(--q-acc), var(--q-acc2));
   flex: none;
 }
+/* sottoparagrafi (h4 dentro il testo, non nelle schede): un trattino colorato e più spazio sopra,
+   così si capisce che stanno sotto il paragrafo h3 */
+.ch > h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 26px !important;
+  color: var(--q-acc) !important;
+}
+.ch > h4::before {
+  content: "";
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--q-acc);
+  flex: none;
+}
 @media (max-width: 640px) {
   section.ch {
     padding: 22px 18px 6px !important;
