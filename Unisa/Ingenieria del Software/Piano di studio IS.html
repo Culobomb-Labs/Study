@@ -146,7 +146,10 @@ th{background:var(--soft);font-weight:600}
 /* Programma d'esame di Ingegneria del Software. TOPICS e SCOPES li legge anche la Sessione per fare il piano:
    non cambiarne il formato. Il disegno della pagina è in assets/programma.js. */
 /* Gli argomenti, nell'ordine in cui conviene studiarli. min = minuti di studio partendo da zero.
-   pri = priorità quando il tempo non basta (più alto = più importante). */
+   pri = priorità quando il tempo non basta (più alto = più importante).
+   In quali prove: senza "full" = prima prova; con "full" = seconda prova; tutti nella prova completa.
+   "prove" (facoltativo) vale più di "full" e dice le prove esatte: es. ["seconda"] = solo nella seconda prova
+   (i ripassi), [] = fuori programma (non entra in nessuna prova e non compare tra gli argomenti). Lo legge anche la Sessione (vedi inProva in assets/sessione.js). */
 const TOPICS = [
   { id: "java", intro: true, ch: "00", cid: "java", pkg: "Prima di iniziare", t: "Il Java minimo", min: 30, pri: 1,
     read: "Cap. 00: il Java che serve per gli esempi del corso" },
@@ -214,10 +217,20 @@ const TOPICS = [
     read: "Cap. 09, terza parte: dati persistenti (file o database, relazionali o a oggetti), controllo di accesso e matrice di accesso, flusso di controllo globale e concorrenza, condizioni limite ed eccezioni, revisione del system design, ruoli e iterazioni",
     draw: "Matrice di accesso (attori × classi) per un caso del vostro progetto, e i casi d'uso limite di avvio e spegnimento",
     open: "Quando conviene usare dei file e quando un database per i dati persistenti" },
-  { id: "agenti", full: true, ch: "10", cid: "agenti", pkg: "Agenti e modelli", t: "Agenti e modelli", min: 70, pri: 3,
+  // fuori programma (11 dicembre 2026): non entra in nessuna prova e non compare tra gli argomenti; il capitolo resta nel quaderno
+  { id: "agenti", full: true, prove: [], ch: "10", cid: "agenti", pkg: "Agenti e modelli", t: "Agenti e modelli", min: 70, pri: 3,
     read: "Cap. 10: agenti e workflow, i cinque schemi, i modelli come specifica, l'esperimento su PrenotaAula, quali task e quali modelli, ordine di generazione, agent file, task per l'agente, pipeline su GitHub, Definition of Done",
     draw: "Scrivi il task per l'agente (specifica, ambito, verifica, procedura) e le regole Sempre / Chiedi prima / Mai per un caso d'uso del vostro progetto",
     open: "Cosa ricava un agente da ciascun modello, e cosa sbaglia quando manca?" },
+  // ripasso dell'UML della prima prova, solo per la seconda prova (11 dicembre 2026): serve per pattern e mapping
+  { id: "umlrip", prove: ["seconda"], ch: "06", cid: "uml", pkg: "Ripasso UML", t: "Ripasso UML: class e use case diagram", min: 45, pri: 2,
+    read: "Cap. 06: ripasso delle sei relazioni del class diagram, molteplicità e navigabilità, aggregazione e composizione, interfacce; use case diagram con include, extend e generalizzazione",
+    draw: "Class diagram di una biblioteca con molteplicità, una composizione e un'interfaccia, e il suo use case diagram con un include e un extend",
+    open: "Aggregazione e composizione: differenza ed esempio" },
+  { id: "umlrip2", prove: ["seconda"], ch: "07 · 08", cid: "dyn", pkg: "Ripasso UML", t: "Ripasso UML: statechart, activity e sequence", min: 40, pri: 2,
+    read: "Cap. 07 · 08: ripasso di statechart (evento [guardia] / azione, stati composti), activity diagram (fork/join, branch/merge, swimlane) e sequence diagram (messaggi, frame alt/opt/loop, BCE)",
+    draw: "Statechart di un ordine online e sequence BCE di \"Richiedi prestito\" con un alt",
+    open: "Fork e branch nell'activity diagram: differenza" },
   { id: "riuso", full: true, ch: "11", cid: "riuso", pkg: "Object design", t: "Riuso: ereditarietà e delega", min: 45, pri: 3,
     read: "Cap. 11: ereditarietà di specifica e di implementazione, principio di Liskov, delega (Stack e List)",
     draw: "Riscrivi Stack con la delega e disegna i due class diagram (ereditarietà e delega)",
@@ -257,18 +270,20 @@ const TOPICS = [
 ];
 /* Capitoli introduttivi (intro: true): non entrano nel piano della Sessione, sono solo un consiglio ("Facoltativo, se ti serve"). */
 const STUDY = TOPICS.filter(t => !t.intro);
+/* un argomento è nella prova k? (le stesse regole della Sessione) */
+const inProva = (t, k) => (t.prove ? t.prove.includes(k) : k === "completa" || (k === "seconda") === !!t.full);
 /* Per quale prova: quali argomenti, che data proporre, che simulazione fare nel quiz */
 const SCOPES = {
-  prima: { topics: () => STUDY.filter(t => !t.full), exam: "2026-11-06", examLbl: "La prova è il",
+  prima: { topics: () => STUDY.filter(t => inProva(t, "prima")), exam: "2026-11-06", examLbl: "La prova è il",
     sim: { t: "Simulazione prima prova", s: "Nel quiz: \"Prima prova\" (15 domande, 30 minuti, punteggio d'esame). Poi rivedi gli errori." },
     focus: "class diagram, casi d'uso e sequence",
     recap: "Sei relazioni del class diagram, molteplicità, include/extend, frame del sequence, regole BCE, FURPS+, SMART, MoSCoW" },
-  // seconda prova: gli argomenti "full", cioè quelli che non erano nella prima (come nella Sessione)
-  seconda: { topics: () => STUDY.filter(t => t.full), exam: "2026-12-18", examLbl: "La prova è il",
-    sim: { t: "Simulazione seconda prova", s: "Nel quiz: \"Seconda prova\" (15 domande sui capitoli restanti, 30 minuti, punteggio d'esame). Poi rivedi gli errori." },
-    focus: "system design, design pattern e testing",
-    recap: "Modelli di ciclo di vita, stili architetturali, pattern e indizi, mapping, formule BVA/WECT/SECT, V(G), integrazione, ruoli e cerimonie Scrum" },
-  completa: { topics: () => STUDY, exam: "", examLbl: "L'esame è il",
+  // seconda prova: gli argomenti "full" (quelli che non erano nella prima) senza Agenti, più il ripasso UML
+  seconda: { topics: () => STUDY.filter(t => inProva(t, "seconda")), exam: "2026-12-18", examLbl: "La prova è il",
+    sim: { t: "Simulazione seconda prova", s: "Nel quiz: \"Seconda prova\" (15 domande sui capitoli della seconda prova, più qualche ripasso UML, 30 minuti, punteggio d'esame). Poi rivedi gli errori." },
+    focus: "system design, design pattern e testing, con un ripasso dell'UML",
+    recap: "Relazioni del class diagram e frame del sequence, modelli di ciclo di vita, stili architetturali, pattern e indizi, mapping, formule BVA/WECT/SECT, V(G), integrazione, ruoli e cerimonie Scrum" },
+  completa: { topics: () => STUDY.filter(t => inProva(t, "completa")), exam: "", examLbl: "L'esame è il",
     sim: { t: "Simulazione prova completa", s: "Nel quiz: \"Prova completa\" (25 domande). Poi rivedi gli errori." },
     focus: "class diagram, casi d'uso, sequence e black-box testing",
     recap: "Relazioni del class diagram, include/extend, frame del sequence, regole BCE, modelli di ciclo di vita, pattern e indizi, formule BVA/WECT/SECT, V(G), ruoli e cerimonie Scrum" }
@@ -279,8 +294,8 @@ const PROVA = {
   intro: "Due prove intercorso, oppure la prova completa. La prima prova (6 novembre) era di 15 domande a risposta chiusa con 5 opzioni: +1 per la risposta giusta, −0,25 per la sbagliata, 0 se non rispondi.",
   rows: [
     { n: "Prima", t: "Prima prova intercorso · ven 6 novembre", r: "già fatta", s: "cap. 02, 03, 04, 06, 07, 08 e 20" },
-    { n: "Seconda", t: "Seconda prova intercorso · ven 18 dicembre", r: "", s: "cap. 05 e 09–19: gli argomenti ufficiali non sono ancora stati comunicati" },
-    { n: "Completa", t: "Prova completa", r: "", s: "tutto il corso, cap. 02–20" }
+    { n: "Seconda", t: "Seconda prova intercorso · ven 18 dicembre", r: "", s: "cap. 05, 09 e 11–19 (Agenti e modelli no), più un ripasso dell'UML (cap. 06–08)" },
+    { n: "Completa", t: "Prova completa", r: "", s: "tutto il corso, cap. 02–20 (Agenti e modelli no)" }
   ]
 };
 
@@ -294,11 +309,18 @@ PROGRAMMA({
   scopes: SCOPES,
   prova: PROVA,
   names: { prima: "Prima prova", seconda: "Seconda prova", completa: "Prova completa" },
-  tag: t => (t.full ? "seconda prova" : "prima prova"),
+  tag: t =>
+    t.prove
+      ? t.prove.includes("seconda")
+        ? "ripasso seconda prova"
+        : ""
+      : t.full
+        ? "seconda prova"
+        : "prima prova",
   next: {
     date: "2026-12-18",
     t: "Seconda prova intercorso",
-    s: "Per ora valgono i capitoli che non erano nella prima prova: ciclo di vita, system design, agenti, object design, testing e Scrum (cap. 05, 09–19)."
+    s: "Per ora valgono i capitoli che non erano nella prima prova: ciclo di vita, system design, object design, testing e Scrum (cap. 05, 09, 11–19), più un ripasso dell'UML. Agenti e modelli (cap. 10) non c'è."
   }
 });
 </script>

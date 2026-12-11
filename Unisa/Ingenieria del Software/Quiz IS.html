@@ -42,11 +42,11 @@ const CHAPTERS = [
   { id: "uc", n: "03", t: "Scenari e casi d'uso", p: 1 },
   { id: "reqq", n: "04", t: "Scrivere buoni requisiti", p: 1 },
   { id: "cvs", n: "05", t: "Ciclo di vita del software" },
-  { id: "uml", n: "06", t: "UML: use case e classi", p: 1 },
-  { id: "state", n: "07", t: "Statechart, activity e package", p: 1 },
-  { id: "dyn", n: "08", t: "Modello dinamico e sequence", p: 1 },
+  { id: "uml", n: "06", t: "UML: use case e classi", p: 1, r2: 1 },
+  { id: "state", n: "07", t: "Statechart, activity e package", p: 1, r2: 1 },
+  { id: "dyn", n: "08", t: "Modello dinamico e sequence", p: 1, r2: 1 },
   { id: "sd", n: "09", t: "System design" },
-  { id: "agenti", n: "10", t: "Agenti e modelli" },
+  { id: "agenti", n: "10", t: "Agenti e modelli", fuori: 1 },
   { id: "riuso", n: "11", t: "Riuso: ereditarietà e delega" },
   { id: "dp", n: "12", t: "Design pattern" },
   { id: "map", n: "13", t: "Mapping models to code" },
@@ -59,6 +59,9 @@ const CHAPTERS = [
   { id: "review", n: "20", t: "Pull-based e code review", p: 1 }
 ];
 // p: 1 = capitolo della prova intercorso (ven 6 novembre): 02, 03, 04, 06, 07, 08, 20
+// dall'11 dicembre 2026, come il piano di studio: fuori: 1 = capitolo fuori programma, in nessuna simulazione
+// (10 Agenti e modelli: le sue domande restano nel quiz del capitolo);
+// r2: 1 = capitolo della prima prova che entra come ripasso UML (06, 07, 08)
 // Numerazione come il libro: il System design (cap. 6 del Bruegge) sta dopo l'analisi, quindi è il 09 (prima era il 19). Dal 13 novembre il 10 è Agenti e modelli (Palomba) e i capitoli da Riuso a Pull-based sono 11–20.
 const Q = [
   // 05 · Ciclo di vita
@@ -1256,15 +1259,15 @@ const Q = [
 ];
 
 /* Tre simulazioni con il punteggio d'esame: "sim" = prima prova (15 domande: 5 uscite alla prova del 5 novembre,
-   almeno 1 per capitolo della prova), "sim2" = seconda prova (15 domande sui capitoli restanti, cioè quelli che
-   non erano nella prima: 05 e 09–19, almeno 1 per capitolo), "simtutto" = tutto il corso (25 domande).
+   almeno 1 per capitolo della prova), "sim2" = seconda prova (15 domande sui capitoli che
+   non erano nella prima, senza il 10: 05, 09 e 11–19, più il ripasso UML 06–08; almeno 1 per capitolo), "simtutto" = tutto il corso tranne il 10 (25 domande).
    Le domande con d: n vengono dal "Deposito domande" del corso (le più probabili all'esame): ogni simulazione
    ne contiene almeno metà; "dep" usa solo quelle. Le domande aperte non entrano nelle simulazioni. */
 const SIMS = {
   sim: { title: "Simulazione prima prova", tot: 15, min: 1, x: 5, dep: 0.5, chaps: () => CHAPTERS.filter(c => c.p) },
-  sim2: { title: "Simulazione seconda prova", tot: 15, min: 1, dep: 0.5, chaps: () => CHAPTERS.filter(c => !c.p) },
-  simtutto: { title: "Simulazione prova completa", tot: 25, min: 1, dep: 0.5, chaps: () => CHAPTERS },
-  dep: { title: "Domande del deposito", tot: 30, min: 0, dep: 1, chaps: () => CHAPTERS }
+  sim2: { title: "Simulazione seconda prova", tot: 15, min: 1, dep: 0.5, chaps: () => CHAPTERS.filter(c => (!c.p && !c.fuori) || c.r2) },
+  simtutto: { title: "Simulazione prova completa", tot: 25, min: 1, dep: 0.5, chaps: () => CHAPTERS.filter(c => !c.fuori) },
+  dep: { title: "Domande del deposito", tot: 30, min: 0, dep: 1, chaps: () => CHAPTERS.filter(c => !c.fuori) }
 };
 function simRun(a, key) {
   const S = SIMS[key],
@@ -1312,7 +1315,7 @@ UaQuiz.avvia({
     top: `
       <section class="sim">
         <h2>Simulazione</h2>
-        <p><b>Prima prova</b> · 15 domande sui capitoli della prova intercorso (02, 03, 04, 06, 07, 08 e 20), 30 minuti.<br><b>Seconda prova</b> · 15 domande sui capitoli restanti, cioè quelli che non erano nella prima (05 e 09–19), 30 minuti.<br><b>Prova completa</b> · 25 domande su tutto il corso, senza limite di tempo.<br>Punteggio d'esame: +1 per risposta giusta, −0,25 per sbagliata, 0 se non rispondi. Puoi muoverti tra le domande e le correzioni le vedi alla fine.</p>
+        <p><b>Prima prova</b> · 15 domande sui capitoli della prova intercorso (02, 03, 04, 06, 07, 08 e 20), 30 minuti.<br><b>Seconda prova</b> · 15 domande sui capitoli 05, 09 e 11–19 (Agenti e modelli no), più qualche domanda di ripasso UML (06–08), 30 minuti.<br><b>Prova completa</b> · 25 domande su tutto il corso (Agenti e modelli no), senza limite di tempo.<br>Punteggio d'esame: +1 per risposta giusta, −0,25 per sbagliata, 0 se non rispondi. Puoi muoverti tra le domande e le correzioni le vedi alla fine.</p>
         <p class="tot">Domande che sai già: <b>${q.totKnown}</b> su ${q.total}</p>
         <div class="actions"><button class="btn" type="button" data-run="sim">Prima prova →</button>
         <button class="btn" type="button" data-run="sim2">Seconda prova →</button>

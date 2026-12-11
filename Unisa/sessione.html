@@ -1045,7 +1045,7 @@
                   .filter(t => !t.intro)
                   .map(
                     t =>
-                      `<div class="ss-lv-row" data-id="${esc(t.id)}" data-full="${t.full ? 1 : ""}" ${t.id in saved ? "data-set" : ""}>
+                      `<div class="ss-lv-row" data-id="${esc(t.id)}" data-full="${t.full ? 1 : ""}" data-prove="${esc((t.prove || []).join(" "))}" ${t.id in saved ? "data-set" : ""}>
                         <span>Cap. ${esc(t.ch)} · ${esc(t.t)}</span>${seg(
                           `lvc${k}-${t.id}`,
                           S.LEVELS.map(l => [l.v, l.t]),
@@ -1066,7 +1066,8 @@
         function showScope(row) {
           const sc = (row.querySelector(`input[name="scope${row.dataset.k}"]:checked`) || {}).value;
           row.querySelectorAll(".ss-lv-row").forEach(r => {
-            r.hidden = (sc === "prima" && !!r.dataset.full) || (sc === "seconda" && !r.dataset.full);
+            const t = { full: !!r.dataset.full, prove: r.dataset.prove ? r.dataset.prove.split(" ") : null };
+            r.hidden = !S.inProva(t, sc);
           });
           countLvs(row);
         }

@@ -63,7 +63,8 @@
   };
 
   function PROGRAMMA(P) {
-    const study = P.topics.filter(t => !t.intro);
+    // gli argomenti fuori programma (prove: [], es. IS 10 Agenti e modelli) non compaiono
+    const study = P.topics.filter(t => !t.intro && !(t.prove && !t.prove.length));
     const scopes = Object.keys(P.scopes);
 
     /* la prossima prova, con il conto alla rovescia (sparisce quando è passata) */

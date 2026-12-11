@@ -29,8 +29,10 @@
      ("intro": true). Le sessioni salvate con una versione più vecchia si rifanno da sole una volta, tenendo le spunte.
      1 = IS, MP e PD 00–01; 2 = anche BD 02 (23 novembre 2026);
      3 = IS 09 System design diviso in tre parti (sd, sd2, sd3) nel piano di studio (2 dicembre 2026);
-     4 = una parte al giorno: le parti dello stesso capitolo non vanno nello stesso giorno (2 dicembre 2026). */
-  const INTRO_V = 4;
+     4 = una parte al giorno: le parti dello stesso capitolo non vanno nello stesso giorno (2 dicembre 2026);
+     5 = IS seconda prova senza Agenti e modelli (cap. 10) e con il ripasso UML (umlrip, umlrip2): campo "prove"
+         degli argomenti, vedi inProva (11 dicembre 2026). */
+  const INTRO_V = 5;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -226,6 +228,13 @@
      solo per i capitoli che hanno un esercizio. Se il quiz del corso ha esercizi e tracce (qz), "solo pratica" li usa:
      vedi pratica() qui sotto.
      Livello: quello dell'esame (exam.lv), oppure quello scelto per il singolo capitolo (exam.lvs[id]). */
+  /* Un argomento è nella prova scelta? (IS) Senza "full" = prima prova, con "full" = seconda prova, tutti nella
+     completa (anche gli esami senza scelta della prova). "prove" (facoltativo, nel piano di studio) vale più di "full"
+     e dà le prove esatte: es. ["seconda"] = ripasso solo per la seconda, [] = fuori programma (in nessuna prova). */
+  const inProva = (t, scope) => {
+    const k = scope === "prima" || scope === "seconda" ? scope : "completa";
+    return t.prove ? t.prove.includes(k) : k === "completa" || (k === "seconda") === !!t.full;
+  };
   const lvOf = (exam, id) =>
     exam.lvs && LEVELS[exam.lvs[id]] ? exam.lvs[id] : LEVELS[exam.lv] ? exam.lv : 0;
   function buildItems(exam, course, data, root, qz) {
@@ -239,15 +248,9 @@
       return pratica(exam, course, data, root, qz, add, items);
     if (data) {
       /* I capitoli introduttivi ("intro" nel piano di studio) non entrano mai: sono solo un consiglio (plan.intro).
-         IS: prima prova = argomenti senza "full"; seconda prova = quelli "full" (non c'erano nella prima) */
+         IS: gli argomenti della prova scelta (vedi inProva) */
       const study = data.topics.filter(t => !t.intro);
-      const topics = (
-        exam.scope === "prima"
-          ? study.filter(t => !t.full)
-          : exam.scope === "seconda"
-            ? study.filter(t => t.full)
-            : study
-      ).filter(t => mode !== "pratica" || t.draw);
+      const topics = study.filter(t => inProva(t, exam.scope)).filter(t => mode !== "pratica" || t.draw);
       topics.forEach(t => {
         const lv = lvOf(exam, t.id),
           f = LEVELS[lv].f,
@@ -337,12 +340,7 @@
      Tutto con pr: 1 (non si toglie quando il tempo è poco, si accorcia soltanto). */
   function pratica(exam, course, data, root, qz, add, items) {
     const study = data.topics.filter(t => !t.intro);
-    const topics =
-      exam.scope === "prima"
-        ? study.filter(t => !t.full)
-        : exam.scope === "seconda"
-          ? study.filter(t => t.full)
-          : study;
+    const topics = study.filter(t => inProva(t, exam.scope));
     const quiz = hash => href(root, course.quiz, hash);
     const ex = qz.esercizi.filter(x => !x.teoria);
     topics.forEach(t => {
@@ -1246,6 +1244,7 @@
   window.SESSIONE = {
     KEY,
     INTRO_V,
+    inProva,
     LEVELS,
     MODES,
     modeOf,
