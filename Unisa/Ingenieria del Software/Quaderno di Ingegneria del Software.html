@@ -199,6 +199,13 @@ td.num{font-family:var(--f-mono); font-variant-numeric:tabular-nums; white-space
 /* parti di un capitolo lungo (es. 09 System design, parte 1/2/3 come nel piano di studio) */
 .ch .partbreak{margin:40px 0 4px !important; font-family:var(--f-mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--acc); scroll-margin-top:80px}
 .ch .partbreak:first-of-type{margin-top:28px !important}
+/* design goal (cap. 09): cinque schede, una per gruppo, e le definizioni delle slide da aprire */
+.vs.dg{grid-template-columns:repeat(auto-fit, minmax(230px,1fr))}
+.dg .dq{margin:0 0 6px; color:var(--ink-soft); font-style:italic}
+.dg ul{padding-left:1em}
+.dg li{margin:2px 0}
+details.slide{margin:12px 0}
+details.slide > summary{cursor:pointer; width:max-content; font-family:var(--f-mono); font-size:13px; color:var(--acc)}
 .quiz{margin:28px 0 8px; max-width:68ch}
 .quiz h4{font-family:var(--f-mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 6px; font-weight:600}
 .quiz details{border-top:1px solid var(--rule); padding:8px 0}
@@ -1573,6 +1580,33 @@ static final ArchRule entityIndipendenti =
 
   <h3>Design goal</h3>
   <p>Sono le qualità che il sistema deve privilegiare. Identificarli è il <b>primo passo</b> del system design. Molti vengono dai <b>requisiti non funzionali</b> o dal <b>dominio di applicazione</b>, altri li dà il <b>cliente</b>, altri vengono da aspetti di <b>management</b>. Vanno <b>formalizzati esplicitamente</b>, perché ogni decisione importante di design deve seguire lo stesso insieme di criteri. I criteri sono in <b>cinque gruppi</b>:</p>
+  <div class="vs dg">
+    <div><h4>Performance</h4><p class="dq">Quanto è veloce e quanto spazio usa?</p><ul>
+      <li><b>Tempo di risposta</b>: entro quanto risponde</li>
+      <li><b>Throughput</b>: quanti task in un periodo</li>
+      <li><b>Memoria</b>: quanto spazio serve</li></ul></div>
+    <div><h4>Dependability</h4><p class="dq">Quanto resiste ai problemi?</p><ul>
+      <li><b>Robustness</b>: input non validi</li>
+      <li><b>Reliability</b>: specificato = osservato</li>
+      <li><b>Availability</b>: % di tempo utilizzabile</li>
+      <li><b>Fault tolerance</b>: funziona anche con errori</li>
+      <li><b>Security</b>: attacchi</li>
+      <li><b>Safety</b>: vite umane</li></ul></div>
+    <div><h4>Costo</h4><p class="dq">Quanto costa in tutta la sua vita?</p><ul>
+      <li><b>Development</b>, <b>deployment</b> (installazione e training), <b>upgrade</b> (backward compatibility), <b>maintenance</b> (bug), <b>administration</b></li></ul></div>
+    <div><h4>Manutenzione</h4><p class="dq">Quanto è facile cambiarlo dopo il rilascio?</p><ul>
+      <li><b>Estensibilità</b>: aggiungere</li>
+      <li><b>Modificabilità</b>: cambiare</li>
+      <li><b>Adattabilità</b>: altri domini</li>
+      <li><b>Portabilità</b>: altre piattaforme</li>
+      <li><b>Leggibilità</b>: capirlo dal codice</li>
+      <li><b>Tracciabilità</b>: codice ↔ requisiti</li></ul></div>
+    <div><h4>End user</h4><p class="dq">Serve ed è comodo?</p><ul>
+      <li><b>Utilità</b>: supporta il lavoro</li>
+      <li><b>Usabilità</b>: facile da usare</li></ul></div>
+  </div>
+  <div class="note"><b>Coppie da non confondere</b>: reliability (specificato vs osservato) e availability (% di tempo utilizzabile); robustezza (input non validi) e fault tolerance (condizioni di errore); security (attacchi) e safety (vite umane); adattabilità (altri <b>domini</b>) e portabilità (altre <b>piattaforme</b>).</div>
+  <details class="slide"><summary>Mostra le definizioni delle slide</summary>
   <div class="tbl"><table>
     <tr><th>Criterio</th><th>Domanda o definizione delle slide</th></tr>
     <tr><td colspan="2"><b>Performance</b>: requisiti di spazio e velocità</td></tr>
@@ -1603,7 +1637,7 @@ static final ArchRule entityIndipendenti =
     <tr><td>Utilità</td><td>Quanto bene il sistema supporta il <b>lavoro</b> dell'utente?</td></tr>
     <tr><td>Usabilità</td><td>Quanto è <b>facile da usare</b> per l'utente?</td></tr>
   </table></div>
-  <div class="note"><b>Coppie da non confondere</b>: adattabilità (altri <b>domini</b>) e portabilità (altre <b>piattaforme</b>); robustezza (input non validi) e fault tolerance (condizioni di errore); security (attacchi) e safety (vite umane).</div>
+  </details>
   <p>Ogni parte interessata spinge su goal diversi:</p>
   <div class="tbl"><table>
     <tr><th>Chi</th><th>Spinge su</th></tr>
