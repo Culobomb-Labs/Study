@@ -140,7 +140,7 @@
               return `<article class="top">
                 <div class="top-h"><span class="n">${esc(t.ch)}</span><h3><a href="${P.q}#${t.cid}">${esc(t.t)}</a></h3>
                   <span class="bdg"><span class="pri ${cls}">${lbl}</span>${tg ? `<span class="pri tg">${esc(tg)}</span>` : ""}</span></div>
-                <p class="s">${esc(String(t.read || "").replace(/^Cap\. [\d ·]+: /, ""))}</p>
+                <p class="s">${esc(String(t.read || "").replace(/^Cap\. [\d ·]+(?:, \S+ parte)?: /, ""))}</p>
                 <dl>${t.draw ? `<div><dt>Esercizio tipo</dt><dd>${esc(t.draw)}</dd></div>` : ""}${t.open ? `<div><dt>Domanda aperta</dt><dd>${esc(t.open)}</dd></div>` : ""}</dl>
               </article>`;
             })

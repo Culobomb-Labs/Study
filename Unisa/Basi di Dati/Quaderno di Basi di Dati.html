@@ -16,8 +16,8 @@ pre u{text-decoration-thickness:1.5px}
 <header class="cover"><div><div class="kicker">Basi di Dati · Quaderno d’esame · Lezioni 02–10</div><h1>Dallo <span>schema ER</span><br>al B+-tree</h1><p>Appunti guidati su DBMS, progettazione concettuale e logica, modello relazionale, algebra, SQL, JDBC e progettazione fisica. Definizioni, esempi svolti dalle slide, confronti e tranelli da riconoscere all’esame.</p></div><div><div class="stamp">Prima il “che cosa”, poi il “come”: entità, relazioni, query, indici.</div></div></header>
 <nav class="idx" aria-label="Indice degli appunti"><div class="search" role="search"><label for="q" class="slbl">Cerca negli appunti</label><div class="sbox"><input id="q" type="search" placeholder="es. chiave esterna, HAVING, B+-tree…" autocomplete="off" aria-controls="sres"><button class="sclr" type="button" id="qclr" aria-label="Cancella ricerca" hidden>×</button></div><div class="sres" id="sres" role="region" aria-label="Risultati della ricerca" aria-live="polite" hidden></div></div><h2 class="index-title">Indice</h2><ol id="toc"></ol><div class="progress"><span id="pc">0</span> capitoli ripassati su <span id="pt">9</span></div><div class="bar"><i id="pb"></i></div></nav>
 <main>
-<div class="partbreak">Parte I · Fondamenti</div>
-<section class="ch" id="dbms" data-t="Concetti di base e architetture dei DBMS" data-part="Parte I · Fondamenti"><div class="ch-head"><span class="ch-num">02</span><h2>Concetti di base e architetture dei DBMS</h2><span class="ch-sub">Che cos’è un DBMS, perché conviene rispetto ai file, i tre livelli e l’indipendenza dei dati.</span></div>
+<div class="partbreak">Fondamenti</div>
+<section class="ch" id="dbms" data-t="Concetti di base e architetture dei DBMS" data-part="Fondamenti"><div class="ch-head"><span class="ch-num">02</span><h2>Concetti di base e architetture dei DBMS</h2><span class="ch-sub">Che cos’è un DBMS, perché conviene rispetto ai file, i tre livelli e l’indipendenza dei dati.</span></div>
 <div class="def"><b class="lbl">Definizione</b>Un <b>DBMS</b> (Database Management System, sistema per la gestione di basi di dati) è una collezione di programmi che permette di <b>creare e manutenere</b> una base di dati. È un software <b>general-purpose</b>: lo stesso DBMS serve applicazioni diverse e memorizza le informazioni in strutture dati efficienti, scalabili e flessibili.</div>
 <h3>Cosa fa un DBMS</h3>
 <div class="tbl"><table><tr><th>Funzione</th><th>Che cosa significa</th></tr>
@@ -126,8 +126,9 @@ pre u{text-decoration-thickness:1.5px}
 <p><b>Utility:</b> <i>loading</i> (conversione da formati esterni), <i>performance monitor</i> (statistiche per il DBA), <i>backup</i> (copie su dispositivi di streaming), <i>file organization</i> (riorganizzare i file per migliorare le prestazioni).</p>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>MySQL è un database?</summary><p>No: è un DBMS. Il database è l’insieme di dati che gestisce.</p></details><details><summary>Dove stanno i metadati?</summary><p>Nel catalogo di sistema (dizionario dei dati).</p></details><details><summary>Cambio un indice su disco e le query restano uguali: che indipendenza è?</summary><p>Indipendenza fisica.</p></details><details><summary>Schema o istanza: cosa cambia spesso?</summary><p>L’istanza (aspetto estensionale); lo schema è sostanzialmente invariante.</p></details><details><summary>Perché un DML di alto livello si dice set-at-a-time?</summary><p>Perché una sola istruzione può ritrovare molti record insieme.</p></details></div></section>
 
-<div class="partbreak">Parte II · Progettazione</div>
-<section class="ch" id="er" data-t="Progettazione di basi di dati e modello ER" data-part="Parte II · Progettazione"><div class="ch-head"><span class="ch-num">03</span><h2>Progettazione di basi di dati: metodologie e modello ER</h2><span class="ch-sub">Il ciclo di vita, le tre fasi della progettazione e tutti i costrutti del modello Entity-Relationship.</span></div>
+<div class="partbreak">Progettazione</div>
+<section class="ch" id="er" data-t="Progettazione di basi di dati e modello ER" data-part="Progettazione"><div class="ch-head"><span class="ch-num">03</span><h2>Progettazione di basi di dati: metodologie e modello ER</h2><span class="ch-sub">Il ciclo di vita, le tre fasi della progettazione e tutti i costrutti del modello Entity-Relationship.</span></div>
+<div class="partbreak" id="er-1">Parte 1 di 2 · Progettazione e costrutti</div>
 <h3>Il ciclo di vita dei sistemi informativi</h3>
 <p>La progettazione di una base di dati è una delle attività dello sviluppo di un sistema informativo. Il <b>ciclo di vita</b> è l’insieme e la sequenza delle attività svolte da analisti, progettisti e utenti; è <b>iterativo</b>, per questo si disegna come un ciclo.</p>
 <div class="flow"><span>Studio di fattibilità</span><i>→</i><span>Raccolta e analisi dei requisiti</span><i>→</i><span>Progettazione</span><i>→</i><span>Realizzazione</span><i>→</i><span>Validazione e collaudo</span><i>→</i><span>Funzionamento</span></div>
@@ -249,6 +250,7 @@ pre u{text-decoration-thickness:1.5px}
 <figcaption>Quattro tipi di associazione; nelle ricorsive i ruoli dicono chi è chi.</figcaption></figure>
 <h3>Attributi composti</h3>
 <p>Raggruppano attributi della stessa entità o associazione affini per significato o uso. Es. Via, Numero civico e CAP formano <b>Indirizzo</b>.</p>
+<div class="partbreak" id="er-2">Parte 2 di 2 · Cardinalità, identificatori e generalizzazioni</div>
 <h3>Cardinalità delle associazioni</h3>
 <p>Coppia (min, max) associata a ogni entità che partecipa a un’associazione: il numero minimo e massimo di occorrenze dell’associazione a cui <b>ciascuna occorrenza dell’entità</b> può partecipare. Es. Impiegato (1,5) Assegnamento (0,50) Incarico: ogni impiegato ha da 1 a 5 incarichi, ogni incarico è assegnato da 0 a 50 impiegati.</p>
 <div class="vs"><div><h4>Minima</h4><p><b>0</b> = partecipazione <b>opzionale</b><br><b>1</b> = partecipazione <b>obbligatoria</b></p></div><div><h4>Massima</h4><p><b>1</b> = al più una<br><b>N</b> = nessun limite</p></div></div>
@@ -518,11 +520,12 @@ pre u{text-decoration-thickness:1.5px}
 <p>Vincoli non esprimibili nello schema (esempi delle slide): il direttore di un dipartimento deve afferire a quel dipartimento; un impiegato non deve guadagnare più del direttore del suo dipartimento; un dipartimento con sede a Roma deve essere diretto da un impiegato con più di dieci anni di anzianità; un impiegato che non afferisce a nessun dipartimento non deve partecipare a nessun progetto.</p>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>(0,1) su Impiegato in Afferenza cosa dice?</summary><p>Che ogni impiegato afferisce al più a un dipartimento, e può anche non afferire a nessuno.</p></details><details><summary>Quando serve un identificatore esterno?</summary><p>Quando gli attributi dell’entità non bastano; si usa un’associazione a cui l’entità partecipa con (1,1).</p></details><details><summary>Generalizzazione con una sola figlia?</summary><p>Si chiama sottoinsieme.</p></details><details><summary>Che differenza c’è tra totale ed esclusiva?</summary><p>Totale: ogni occorrenza del genitore è in almeno una figlia. Esclusiva: in al più una figlia.</p></details><details><summary>Telefono (0,N) su Impiegato è…</summary><p>Un attributo multivalore e opzionale.</p></details></div></section>
 
-<section class="ch" id="logica" data-t="Progettazione logica" data-part="Parte II · Progettazione"><div class="ch-head"><span class="ch-num">04</span><h2>Progettazione logica</h2><span class="ch-sub">Carico applicativo, tavole di volumi e accessi, e le quattro ristrutturazioni dello schema ER.</span></div>
+<section class="ch" id="logica" data-t="Progettazione logica" data-part="Progettazione"><div class="ch-head"><span class="ch-num">04</span><h2>Progettazione logica</h2><span class="ch-sub">Carico applicativo, tavole di volumi e accessi, e le quattro ristrutturazioni dello schema ER.</span></div>
 <div class="def"><b class="lbl">Obiettivo</b>“Tradurre” lo schema concettuale in uno <b>schema logico</b> che rappresenti gli stessi dati nel formato di un modello logico, ad esempio il <b>modello relazionale</b>.</div>
 <p>Non è una semplice trascrizione: alcuni aspetti dello schema ER <b>non sono rappresentabili direttamente</b> nel modello logico (es. le generalizzazioni), e in questa fase si valutano anche le <b>prestazioni</b>.</p>
 <div class="flow"><span>Schema ER + carico applicativo</span><i>→</i><span>Ristrutturazione dello schema ER</span><i>→</i><span>Schema ER ristrutturato</span><i>→</i><span>Traduzione nel modello logico</span><i>→</i><span>Schema logico</span></div>
 <p>La ristrutturazione serve a <b>semplificare la traduzione</b> e a <b>“ottimizzare” le prestazioni</b>. Ma le prestazioni non si possono valutare con precisione su uno schema concettuale: si usano degli indicatori.</p>
+<div class="partbreak" id="logica-1">Parte 1 di 2 · Carico applicativo e ridondanze</div>
 <h3>Valutare le prestazioni: il carico applicativo</h3>
 <ul><li><b>Numero di occorrenze</b> previste di entità e associazioni (spazio).</li><li><b>Numero di accessi</b> a occorrenze di entità e associazioni durante un’operazione (tempo).</li></ul>
 <div class="def"><b class="lbl">Principio di Pareto (80:20)</b>Un sistema dedica l’<b>80%</b> delle risorse al <b>20%</b> delle operazioni più frequenti. Quindi si calcolano gli accessi solo per quel 20% (es. 10 operazioni previste → si studiano le 2 più frequenti).</div>
@@ -569,6 +572,7 @@ pre u{text-decoration-thickness:1.5px}
 <div class="vs"><div><h4>Con la ridondanza</h4><p>Op. 1: Persona 1 S, Residenza 1 S, Città 1 L, Città 1 S → 3 S + 1 L.<br>Op. 2: Città 1 L.<br><b>Totale:</b> 500 × (3×2 + 1) + 2 = <b>3502 accessi/giorno</b> + 4 byte × 200 città = 800 byte.</p></div><div><h4>Senza la ridondanza</h4><p>Op. 1: Persona 1 S, Residenza 1 S → 2 S.<br>Op. 2: Città 1 L + Residenza 5000 L (1.000.000/200).<br><b>Totale:</b> 500 × 2×2 + 2 × 5001 = <b>12002 accessi/giorno</b>.</p></div></div>
 <div class="exam"><b class="lbl">Regola del conto</b>Gli accessi in <b>scrittura contano doppio</b>. Qui conviene <b>mantenere</b> la ridondanza: 3502 contro 12002, al prezzo di soli 800 byte.</div>
 <p>Esercizio delle slide (stesso schema, con Persona → Lavoratore 80% / Studente 20%, 10 città, 500.000 persone): op. 1 365 volte/anno, op. 2 (report di tutte le città) 1 volta/anno. Con ridondanza: (4 S + 1 L) = 9 accessi × 365 = 3285, più 10 L → <b>3295 accessi/anno</b> e 4 × 10 = 40 byte. Senza: 3 S = 6 × 365 = 2190, più 10 + 500.000 L → <b>502.200 accessi/anno</b>. Conviene mantenere la ridondanza.</p>
+<div class="partbreak" id="logica-2">Parte 2 di 2 · Generalizzazioni, partizionamenti e identificatori</div>
 <h3>2 · Eliminazione delle generalizzazioni</h3>
 <p>Il modello relazionale <b>non rappresenta direttamente le generalizzazioni</b>, mentre entità e associazioni sì: si sostituiscono le gerarchie con entità e associazioni. Prendiamo E0 (A01, A02, associazione R1 con E3) con figlie E1 (A11) ed E2 (A21, associazione R2 con E4).</p>
 <div class="tbl"><table><tr><th>Possibilità</th><th>Cosa succede</th><th>Conviene se</th></tr>
@@ -815,8 +819,8 @@ pre u{text-decoration-thickness:1.5px}
 <p>Se nessun identificatore soddisfa i requisiti si introducono <b>nuovi attributi (codici)</b> generati apposta. Es. Progetto (Nome, Budget) → si aggiunge <b>ID</b>.</p>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>Perché si analizza solo il 20% delle operazioni?</summary><p>Per il principio di Pareto: assorbono l’80% delle risorse.</p></details><details><summary>Come si contano le scritture nelle tavole degli accessi?</summary><p>Doppie.</p></details><details><summary>Quale eliminazione delle gerarchie richiede che la generalizzazione sia totale?</summary><p>L’accorpamento del genitore nelle figlie: un’occorrenza del padre che non sta in nessuna figlia andrebbe persa.</p></details><details><summary>Un attributo multivalore come si elimina?</summary><p>Diventa un’entità a parte collegata con un’associazione.</p></details><details><summary>Primo criterio per scegliere l’identificatore principale?</summary><p>Assenza di opzionalità.</p></details></div></section>
 
-<div class="partbreak">Parte III · Modello relazionale</div>
-<section class="ch" id="relazionale" data-t="Il modello relazionale" data-part="Parte III · Modello relazionale"><div class="ch-head"><span class="ch-num">05</span><h2>Il modello relazionale</h2><span class="ch-sub">Relazioni, ennuple, valori nulli, vincoli di integrità, chiavi e chiavi esterne.</span></div>
+<div class="partbreak">Modello relazionale</div>
+<section class="ch" id="relazionale" data-t="Il modello relazionale" data-part="Modello relazionale"><div class="ch-head"><span class="ch-num">05</span><h2>Il modello relazionale</h2><span class="ch-sub">Relazioni, ennuple, valori nulli, vincoli di integrità, chiavi e chiavi esterne.</span></div>
 <h3>Modelli logici</h3>
 <div class="vs"><div><h4>Gerarchico e reticolare</h4><p>Usano <b>riferimenti espliciti (puntatori)</b> fra record. Il modello <b>a oggetti</b> è più recente e poco diffuso.</p></div><div><h4>Relazionale</h4><p>È <b>basato su valori</b>: anche i riferimenti fra dati in relazioni diverse sono rappresentati con valori.</p></div></div>
 <p>Proposto da <b>E. F. Codd nel 1970</b> per favorire l’indipendenza dei dati; disponibile in DBMS reali dal <b>1981</b> (non era facile implementare l’indipendenza con efficienza e affidabilità). Si basa sul concetto matematico di relazione, con una variante, e le relazioni si rappresentano con <b>tabelle</b>.</p>
@@ -950,7 +954,7 @@ pre u{text-decoration-thickness:1.5px}
 <div class="exam"><b class="lbl">Da non confondere</b>Superchiave ≠ chiave: la chiave è una superchiave <b>minimale</b>. Chiave candidata ≠ chiave primaria: la primaria è quella scelta che <b>non ammette nulli</b>. E un vincolo che “vale” su un’istanza non è per forza un vincolo dello schema.</div>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>NULL è un valore del dominio?</summary><p>No: indica l’assenza di un valore del dominio.</p></details><details><summary>{Matricola, Cognome} è chiave se Matricola è chiave?</summary><p>No: è una superchiave ma non è minimale.</p></details><details><summary>In una relazione conta l’ordine delle righe?</summary><p>No, né quello delle righe né quello delle colonne.</p></details><details><summary>Cosa fa di default un DBMS se una cancellazione viola un vincolo referenziale?</summary><p>Rifiuta l’operazione.</p></details><details><summary>Vincolo di ennupla o interrelazionale: Lordo = Ritenute + Netto?</summary><p>Di ennupla: guarda una sola ennupla alla volta.</p></details></div></section>
 
-<section class="ch" id="mapping" data-t="Mapping: dall’ER al relazionale" data-part="Parte III · Modello relazionale"><div class="ch-head"><span class="ch-num">06</span><h2>Mapping: dall’ER al relazionale</h2><span class="ch-sub">Come si traduce ogni costrutto dello schema ristrutturato in relazioni con chiavi e vincoli.</span></div>
+<section class="ch" id="mapping" data-t="Mapping: dall’ER al relazionale" data-part="Modello relazionale"><div class="ch-head"><span class="ch-num">06</span><h2>Mapping: dall’ER al relazionale</h2><span class="ch-sub">Come si traduce ogni costrutto dello schema ristrutturato in relazioni con chiavi e vincoli.</span></div>
 <div class="def"><b class="lbl">Idea di base</b>Le <b>entità</b> diventano relazioni sugli stessi attributi. Le <b>associazioni</b> diventano relazioni sugli <b>identificatori delle entità coinvolte</b> più i loro attributi propri. Per le associazioni bisogna guardare bene le <b>cardinalità</b>.</div>
 <p>Notazione: la chiave primaria è <u>sottolineata</u>; un asterisco (*) indica un attributo che ammette valori nulli.</p>
 <h3>Associazioni molti a molti</h3>
@@ -1075,8 +1079,9 @@ Partecipazione(<u>Impiegato</u>, <u>Progetto</u>)</pre>
 <p><b>Strumenti CASE</b>: esistono prodotti che supportano tutte le fasi della progettazione di basi di dati, spesso con notazioni UML-like; esempio citato: <b>ER-Win</b>.</p>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>Qual è la chiave di Partecipazione (molti a molti)?</summary><p>La coppia delle chiavi di Impiegato e Progetto.</p></details><details><summary>Uno a molti con (1,1) sul giocatore: serve la relazione Contratto?</summary><p>No, conviene la soluzione compatta: Squadra e Ingaggio diventano attributi di Giocatore.</p></details><details><summary>Quando la chiave esterna deve ammettere nulli?</summary><p>Quando la cardinalità minima di partecipazione è 0.</p></details><details><summary>Come si traduce un’entità identificata esternamente?</summary><p>La chiave dell’entità esterna entra nella sua chiave primaria.</p></details></div></section>
 
-<div class="partbreak">Parte IV · Linguaggi</div>
-<section class="ch" id="algebra" data-t="Algebra relazionale" data-part="Parte IV · Linguaggi"><div class="ch-head"><span class="ch-num">07</span><h2>Algebra relazionale</h2><span class="ch-sub">Gli operatori, il join in tutte le sue forme, i valori nulli, le viste e le interrogazioni d’esame.</span></div>
+<div class="partbreak">Linguaggi</div>
+<section class="ch" id="algebra" data-t="Algebra relazionale" data-part="Linguaggi"><div class="ch-head"><span class="ch-num">07</span><h2>Algebra relazionale</h2><span class="ch-sub">Gli operatori, il join in tutte le sue forme, i valori nulli, le viste e le interrogazioni d’esame.</span></div>
+<div class="partbreak" id="algebra-1">Parte 1 di 2 · Gli operatori e il join</div>
 <h3>Linguaggi per basi di dati</h3>
 <p>Operazioni sullo <b>schema</b>: DDL. Operazioni sui <b>dati</b>: DML, cioè interrogazione (query) e aggiornamento (inserimento, modifica, cancellazione).</p>
 <div class="tbl"><table><tr><th>Linguaggio di interrogazione</th><th>Tipo</th></tr>
@@ -1339,6 +1344,7 @@ Partecipazione(<u>Impiegato</u>, <u>Progetto</u>)</pre>
 <ul><li>Si chiama theta-join perché la condizione è spesso una congiunzione di atomi <b>A1 ϑ A2</b>, con ϑ operatore di confronto (=, &gt;, &lt;…).</li><li>Se ϑ è sempre l’uguaglianza si parla di <b>equi-join</b>.</li></ul>
 <p>Il join naturale si può esprimere con gli altri operatori:</p>
 <pre>Impiegati ⋈ Reparti  =  π Impiegato, Reparto, Capo (σ Reparto = Codice (Impiegati × REN Codice ← Reparto (Reparti)))</pre>
+<div class="partbreak" id="algebra-2">Parte 2 di 2 · Interrogazioni, valori nulli e viste</div>
 <h3>Interrogazioni d’esame, passo per passo</h3>
 <p>Schema: <b>Impiegati</b>(Matricola, Nome, Età, Stipendio) e <b>Supervisione</b>(Impiegato, Capo).</p>
 <div class="tbl"><table><tr><th>Richiesta</th><th>Espressione</th></tr>
@@ -1364,9 +1370,10 @@ Partecipazione(<u>Impiegato</u>, <u>Progetto</u>)</pre>
 <p>Bastano <b>5 operatori</b> per ottenere tutti gli altri: <b>SEL, PROJ, ×, ∪, −</b> (più la ridenominazione per gestire i nomi). Per esempio l’intersezione: <b>A ∩ B = A − (A − B) = B − (B − A)</b>; il join è un prodotto cartesiano seguito da selezione (e proiezione).</p>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>La selezione cambia lo schema?</summary><p>No: stesso schema, meno righe. La proiezione cambia lo schema.</p></details><details><summary>Quando la proiezione ha esattamente le ennuple dell’operando?</summary><p>Quando gli attributi proiettati sono una superchiave.</p></details><details><summary>|R1 ⋈ R2| se B è chiave di R2 con vincolo referenziale da R1?</summary><p>Esattamente |R1|.</p></details><details><summary>Theta-join con solo uguaglianze?</summary><p>Equi-join.</p></details><details><summary>Come si esprime “tutti” in algebra?</summary><p>Con la differenza: tutti i candidati meno quelli con almeno un controesempio.</p></details><details><summary>σ Età&gt;40 restituisce le ennuple con Età NULL?</summary><p>No: serve aggiungere OR Età IS NULL.</p></details></div></section>
 
-<section class="ch" id="sql" data-t="SQL" data-part="Parte IV · Linguaggi"><div class="ch-head"><span class="ch-num">08</span><h2>SQL</h2><span class="ch-sub">Definizione dei dati, interrogazioni, aggregati, nidificate, aggiornamenti, viste, privilegi e transazioni.</span></div>
+<section class="ch" id="sql" data-t="SQL" data-part="Linguaggi"><div class="ch-head"><span class="ch-num">08</span><h2>SQL</h2><span class="ch-sub">Definizione dei dati, interrogazioni, aggregati, nidificate, aggiornamenti, viste, privilegi e transazioni.</span></div>
 <div class="def"><b class="lbl">SQL</b>Linguaggio che contiene sia il <b>DDL</b> sia il <b>DML</b>. È <b>semi-dichiarativo</b>: basato in parte sull’algebra e in parte sul calcolo relazionale. Si usa in modo interattivo o incorporato in programmi (C, Java…).</div>
 <p><b>Storia:</b> prima proposta <b>SEQUEL</b> (1974, Structured English QUEry Language, IBM Research); prime implementazioni in Oracle (1979), SQL/DS (IBM 1981), DB2 (IBM 1983); “standard di fatto” dal 1983 circa. Standard ANSI/ISO: <b>SQL-86</b>, <b>SQL2 (1992)</b>, <b>SQL3 (1999)</b>. Ogni DBMS implementa un <b>dialetto</b>, estensione o sottoinsieme dello standard.</p>
+<div class="partbreak" id="sql-1">Parte 1 di 2 · Definire i dati e interrogare</div>
 <h3>Definire schemi e tabelle</h3>
 <pre>CREATE SCHEMA nome_schema AUTHORIZATION nome_utente
 DROP SCHEMA COMPANY CASCADE    -- rimuove anche tabelle, domini, ...
@@ -1503,6 +1510,7 @@ HAVING AVG(f.Reddito) &gt; 25         -- condizione sui gruppi</pre>
               [WHERE CondizioniSemplici]
               [GROUP BY ListaAttributiDiRaggruppamento [HAVING CondizioniAggregate]]
               [ORDER BY ListaAttributiDiOrdinamento]</pre>
+<div class="partbreak" id="sql-2">Parte 2 di 2 · Nidificate, aggiornamenti, viste e transazioni</div>
 <h3>Unione, intersezione, differenza</h3>
 <pre>SELECT ... UNION [ALL] SELECT ...
 SELECT Nome FROM Impiegato INTERSECT SELECT Cognome AS Nome FROM Impiegato
@@ -1612,7 +1620,7 @@ UPDATE ContoCorrente SET Saldo = Saldo + 10 WHERE NumeroConto = 55555;
 COMMIT WORK;      -- oppure ROLLBACK WORK per rinunciare</pre>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>SELECT elimina i duplicati?</summary><p>No, serve DISTINCT. UNION invece li elimina (a meno di UNION ALL).</p></details><details><summary>COUNT(*) e COUNT(Reddito) danno sempre lo stesso numero?</summary><p>No: COUNT(Reddito) non conta le ennuple con Reddito nullo.</p></details><details><summary>Dove metto una condizione su AVG?</summary><p>Nella HAVING, mai nella WHERE.</p></details><details><summary>Come si esprime “tutti i figli guadagnano più di 20” in SQL?</summary><p>Con NOT EXISTS di un figlio che guadagna ≤ 20.</p></details><details><summary>PRIMARY KEY implica NOT NULL?</summary><p>Sì, e ce n’è una sola per tabella.</p></details><details><summary>Cosa fa WITH CHECK OPTION?</summary><p>Permette modifiche tramite la vista solo se le ennuple restano nella vista.</p></details><details><summary>DELETE FROM Paternita senza WHERE?</summary><p>Cancella tutte le ennuple: si intende WHERE TRUE.</p></details></div></section>
 
-<section class="ch" id="jdbc" data-t="SQL nei linguaggi di programmazione e JDBC" data-part="Parte IV · Linguaggi"><div class="ch-head"><span class="ch-num">09</span><h2>SQL nei linguaggi di programmazione: JDBC</h2><span class="ch-sub">Conflitto di impedenza, SQL immerso, cursori, SQL dinamico, CLI e JDBC con Statement, ResultSet e transazioni.</span></div>
+<section class="ch" id="jdbc" data-t="SQL nei linguaggi di programmazione e JDBC" data-part="Linguaggi"><div class="ch-head"><span class="ch-num">09</span><h2>SQL nei linguaggi di programmazione: JDBC</h2><span class="ch-sub">Conflitto di impedenza, SQL immerso, cursori, SQL dinamico, CLI e JDBC con Statement, ResultSet e transazioni.</span></div>
 <p>Nelle applicazioni complesse l’utente non esegue comandi SQL ma <b>programmi</b> con poche scelte. SQL da solo non basta: servono funzioni per gestire <b>input</b> (scelte e parametri), <b>output</b> (dati che non sono relazioni o presentazioni complesse) e il <b>controllo</b>. Le applicazioni si scrivono in linguaggi tradizionali (Cobol, C, Java, Fortran) o in linguaggi “ad hoc” (PL/SQL, Informix4GL, Delphi), e più applicazioni accedono allo stesso DBMS.</p>
 <h3>Conflitto di impedenza</h3>
 <div class="def"><b class="lbl">Impedance mismatch</b>“Disaccoppiamento di impedenza” fra base di dati e linguaggio: i <b>linguaggi</b> operano su <b>singole variabili o oggetti</b>, <b>SQL</b> opera su <b>relazioni</b> (insiemi di ennuple).</div>
@@ -1740,8 +1748,9 @@ con.rollback();</pre>
 <p>Esempio PL/SQL delle slide, <code>Debit</code>: legge saldo e soglia del conto (<code>for update of Amount</code>), calcola il nuovo saldo e, se supera la soglia, aggiorna il conto; altrimenti inserisce una riga in OverDraftExceeded con la data (<code>sysdate</code>).</p>
 <div class="quiz"><h4>Domande lampo</h4><details><summary>Cos’è il conflitto di impedenza?</summary><p>I linguaggi lavorano su una variabile o un oggetto alla volta, SQL su insiemi di ennuple.</p></details><details><summary>A cosa serve il cursore?</summary><p>A passare al programma il risultato di una query un’ennupla alla volta.</p></details><details><summary>sqlcode = 0 significa?</summary><p>Che l’ultimo comando SQL è andato a buon fine.</p></details><details><summary>Quale metodo uso per una INSERT in JDBC?</summary><p>executeUpdate.</p></details><details><summary>Perché preferire PreparedStatement?</summary><p>È precompilato, più efficiente e gestisce i parametri separandoli dal testo SQL.</p></details><details><summary>CLI o SQL immerso: quale è indipendente dal DBMS?</summary><p>La CLI.</p></details></div></section>
 
-<div class="partbreak">Parte V · Livello fisico</div>
-<section class="ch" id="fisica" data-t="Progettazione fisica" data-part="Parte V · Livello fisico"><div class="ch-head"><span class="ch-num">10</span><h2>Progettazione fisica</h2><span class="ch-sub">Memoria secondaria, strutture sequenziali e hash, indici, B-tree e B+-tree, scelta degli indici.</span></div>
+<div class="partbreak">Livello fisico</div>
+<section class="ch" id="fisica" data-t="Progettazione fisica" data-part="Livello fisico"><div class="ch-head"><span class="ch-num">10</span><h2>Progettazione fisica</h2><span class="ch-sub">Memoria secondaria, strutture sequenziali e hash, indici, B-tree e B+-tree, scelta degli indici.</span></div>
+<div class="partbreak" id="fisica-1">Parte 1 di 2 · Memoria, file e indici</div>
 <h3>Memoria principale e secondaria</h3>
 <p>I programmi usano solo dati in memoria <b>principale</b>, ma le basi di dati stanno in memoria <b>secondaria</b> per <b>dimensioni</b> e <b>persistenza</b>: i dati vanno prima trasferiti in memoria principale. La memoria secondaria è organizzata in <b>blocchi</b> di lunghezza (di solito) fissa, di qualche KB; le uniche operazioni sono <b>lettura e scrittura di una pagina</b> (consideriamo blocco e pagina sinonimi).</p>
 <div class="tbl"><table><tr><th>Componente del tempo di accesso</th><th>Valore tipico</th></tr>
@@ -1951,6 +1960,7 @@ con.rollback();</pre>
 <p><b>Indici su campi non chiave</b> (più record per valore): primario sparso con puntatori solo ai blocchi con valori “nuovi”; primario denso con una coppia per record, o valore + lista di riferimenti, o valore + primo record; secondario denso con una coppia per record oppure un <b>livello di indirezione</b> in più (blocchi intermedi con i riferimenti ai record).</p>
 <h4>Indici multilivello</h4>
 <p>Gli indici sono file, quindi si possono indicizzare: l’indice è ordinato, quindi l’indice sull’indice è <b>primario e sparso</b>; si sale fino a un livello con un solo blocco. I livelli sono pochi: <b>Nj = Nj−1 / (B/(K+P))</b>. Nell’esempio (500 voci per blocco): denso 2.000 → 4 → 1; sparso 50 → 1.</p>
+<div class="partbreak" id="fisica-2">Parte 2 di 2 · B-tree, B+-tree e scelta degli indici</div>
 <h3>B-tree e B+-tree</h3>
 <p>Gli indici visti sono basati su strutture ordinate, poco flessibili con molta dinamicità. I DBMS usano <b>indici dinamici multilivello</b>: i <b>B-tree</b>, alberi di ricerca bilanciati. Ci si arriva per gradi:</p>
 <ul><li><b>Albero binario di ricerca:</b> a sinistra etichette minori, a destra maggiori; ricerca pari alla profondità, logaritmica nel caso medio.</li>
