@@ -1494,7 +1494,7 @@
             .join(" · ");
           return `<li class="ss-task${it.done ? " done" : ""}" style="--c:${c.color || "var(--ua-muted)"}"><label>
             <input type="checkbox" data-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
-            <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (parte ${it.part})` : ""}</b><small>${esc(c.code || "")} · ${sub}</small></span>
+            <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")} · ${sub}</small></span>
             <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" aria-label="Togli dal piano: ${esc(it.t)}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>Togli</button>`}</span></label></li>`;
         }
         // etichette "Consegna progetto" (segni a parte nel piano: vedi sessione.js) e "Arriva la traccia" per un giorno
@@ -1799,7 +1799,7 @@
               const desc = its
                 .map(
                   x =>
-                    `• ${x.c ? x.c + " · " : ""}${x.t}${x.part ? ` (parte ${x.part})` : ""}${x.m ? ` (${S.fmtMin(x.m)})` : ""}`
+                    `• ${x.c ? x.c + " · " : ""}${x.t}${x.part ? ` (giorno ${x.part})` : ""}${x.m ? ` (${S.fmtMin(x.m)})` : ""}`
                 )
                 .join("\n");
               lines.push(

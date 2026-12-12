@@ -525,7 +525,7 @@ pre u{text-decoration-thickness:1.5px}
 <p>Non è una semplice trascrizione: alcuni aspetti dello schema ER <b>non sono rappresentabili direttamente</b> nel modello logico (es. le generalizzazioni), e in questa fase si valutano anche le <b>prestazioni</b>.</p>
 <div class="flow"><span>Schema ER + carico applicativo</span><i>→</i><span>Ristrutturazione dello schema ER</span><i>→</i><span>Schema ER ristrutturato</span><i>→</i><span>Traduzione nel modello logico</span><i>→</i><span>Schema logico</span></div>
 <p>La ristrutturazione serve a <b>semplificare la traduzione</b> e a <b>“ottimizzare” le prestazioni</b>. Ma le prestazioni non si possono valutare con precisione su uno schema concettuale: si usano degli indicatori.</p>
-<div class="partbreak" id="logica-1">Parte 1 di 2 · Carico applicativo e ridondanze</div>
+<div class="partbreak" id="logica-1">Parte 1 di 3 · Carico applicativo e ridondanze</div>
 <h3>Valutare le prestazioni: il carico applicativo</h3>
 <ul><li><b>Numero di occorrenze</b> previste di entità e associazioni (spazio).</li><li><b>Numero di accessi</b> a occorrenze di entità e associazioni durante un’operazione (tempo).</li></ul>
 <div class="def"><b class="lbl">Principio di Pareto (80:20)</b>Un sistema dedica l’<b>80%</b> delle risorse al <b>20%</b> delle operazioni più frequenti. Quindi si calcolano gli accessi solo per quel 20% (es. 10 operazioni previste → si studiano le 2 più frequenti).</div>
@@ -572,7 +572,7 @@ pre u{text-decoration-thickness:1.5px}
 <div class="vs"><div><h4>Con la ridondanza</h4><p>Op. 1: Persona 1 S, Residenza 1 S, Città 1 L, Città 1 S → 3 S + 1 L.<br>Op. 2: Città 1 L.<br><b>Totale:</b> 500 × (3×2 + 1) + 2 = <b>3502 accessi/giorno</b> + 4 byte × 200 città = 800 byte.</p></div><div><h4>Senza la ridondanza</h4><p>Op. 1: Persona 1 S, Residenza 1 S → 2 S.<br>Op. 2: Città 1 L + Residenza 5000 L (1.000.000/200).<br><b>Totale:</b> 500 × 2×2 + 2 × 5001 = <b>12002 accessi/giorno</b>.</p></div></div>
 <div class="exam"><b class="lbl">Regola del conto</b>Gli accessi in <b>scrittura contano doppio</b>. Qui conviene <b>mantenere</b> la ridondanza: 3502 contro 12002, al prezzo di soli 800 byte.</div>
 <p>Esercizio delle slide (stesso schema, con Persona → Lavoratore 80% / Studente 20%, 10 città, 500.000 persone): op. 1 365 volte/anno, op. 2 (report di tutte le città) 1 volta/anno. Con ridondanza: (4 S + 1 L) = 9 accessi × 365 = 3285, più 10 L → <b>3295 accessi/anno</b> e 4 × 10 = 40 byte. Senza: 3 S = 6 × 365 = 2190, più 10 + 500.000 L → <b>502.200 accessi/anno</b>. Conviene mantenere la ridondanza.</p>
-<div class="partbreak" id="logica-2">Parte 2 di 2 · Generalizzazioni, partizionamenti e identificatori</div>
+<div class="partbreak" id="logica-2">Parte 2 di 3 · Eliminazione delle generalizzazioni</div>
 <h3>2 · Eliminazione delle generalizzazioni</h3>
 <p>Il modello relazionale <b>non rappresenta direttamente le generalizzazioni</b>, mentre entità e associazioni sì: si sostituiscono le gerarchie con entità e associazioni. Prendiamo E0 (A01, A02, associazione R1 con E3) con figlie E1 (A11) ed E2 (A21, associazione R2 con E4).</p>
 <div class="tbl"><table><tr><th>Possibilità</th><th>Cosa succede</th><th>Conviene se</th></tr>
@@ -742,6 +742,7 @@ pre u{text-decoration-thickness:1.5px}
 </g></svg>
 <figcaption>Tre modi per eliminare una generalizzazione; il riquadro rosso è la parte che cambia.</figcaption></figure>
 <p>Sono possibili soluzioni <b>ibride</b>, soprattutto in gerarchie a più livelli (es. E1 accorpata in E0 con TIPO, E2 legata con RG2). La scelta si fa come per le ridondanze, ma non solo contando gli accessi.</p>
+<div class="partbreak" id="logica-3">Parte 3 di 3 · Partizionamenti e identificatori</div>
 <h3>3 · Partizionamento e accorpamento</h3>
 <div class="def"><b class="lbl">Principio</b>Gli accessi si riducono <b>separando</b> attributi di un concetto che vengono acceduti separatamente e <b>raggruppando</b> attributi di concetti diversi acceduti insieme.</div>
 <div class="tbl"><table><tr><th>Caso</th><th>Esempio delle slide</th></tr>

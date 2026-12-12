@@ -700,7 +700,7 @@
                   .slice(0, MAX)
                   .map(
                     x =>
-                      `<li><label><input type="checkbox" data-id="${esc(x.id)}" ${x.done ? "checked" : ""}><span>${esc(x.t)}${x.part ? ` (${x.part})` : ""}</span><em>${esc(x.c)} · ${S.fmtMin(x.m)}</em></label></li>`
+                      `<li><label><input type="checkbox" data-id="${esc(x.id)}" ${x.done ? "checked" : ""}><span>${esc(x.t)}${x.part ? ` (giorno ${x.part})` : ""}</span><em>${esc(x.c)} · ${S.fmtMin(x.m)}</em></label></li>`
                   )
                   .join(
                     ""

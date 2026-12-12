@@ -188,7 +188,7 @@
               <ul>${d.tasks
                 .map(
                   t => `<li><label><input type="checkbox" data-id="${t.id}" ${done[t.id] ? "checked" : ""}>
-                <span class="tx">${esc(t.t)}${t.part ? ` (parte ${t.part})` : ""}${t.topic && !/^Ripasso/.test(t.t) ? ` · <span class="muted">${esc(t.topic.t)}</span>` : ""}
+                <span class="tx">${esc(t.t)}${t.part ? ` (giorno ${t.part})` : ""}${t.topic && !/^Ripasso/.test(t.t) ? ` · <span class="muted">${esc(t.topic.t)}</span>` : ""}
                 <small>${esc(t.s)}${t.href ? ` · <a href="${t.href}">apri</a>` : ""}</small></span>
                 ${t.m ? `<span class="tm">${fmtMin(t.m)}</span>` : ""}</label></li>`
                 )

@@ -31,8 +31,10 @@
      3 = IS 09 System design diviso in tre parti (sd, sd2, sd3) nel piano di studio (2 dicembre 2026);
      4 = una parte al giorno: le parti dello stesso capitolo non vanno nello stesso giorno (2 dicembre 2026);
      5 = IS seconda prova senza Agenti e modelli (cap. 10) e con il ripasso UML (umlrip, umlrip2): campo "prove"
-         degli argomenti, vedi inProva (11 dicembre 2026). */
-  const INTRO_V = 5;
+         degli argomenti, vedi inProva (11 dicembre 2026);
+     6 = BD 03, 04, 07, 08 e 10 divisi in parti (04 in tre parti) e una parte non si spezza mai: si fa intera
+         in un giorno (12 dicembre 2026). */
+  const INTRO_V = 6;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -633,6 +635,16 @@
         const it = q[0],
           room = budget - got;
         if (otherPart(day, it.iid)) break; // la parte dopo, da domani
+        /* una parte di un capitolo non si spezza: tutta oggi se c'è posto, altrimenti domani; se per questo
+           esame oggi non c'è ancora niente (e restano almeno 20 minuti) va comunque, anche se supera un po' le
+           ore del giorno: una parte più lunga di una giornata se no non entrerebbe mai */
+        if (partOf[it.iid] && !it.whole) {
+          if (it.left > day.cap - day.used - got + 10 && (got > 0 || day.cap - day.used < 20)) break;
+          day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m: it.left });
+          got += it.left;
+          q.shift();
+          continue;
+        }
         if (it.whole) {
           // tutta oggi, se nella giornata c'è posto; altrimenti un altro giorno
           if (it.left > day.cap - day.used - got + 10) break;
@@ -1034,7 +1046,9 @@
     const doneMin = doneMinutes(st);
     // com'era prima: minuti che restano di ogni attività, giorni di solo ripasso e ore negli ultimi giorni
     const before = {};
-    Object.values(leftByExam(st.plan.items, doneMin, st.skip)).forEach(list => list.forEach(i => (before[i.iid] = i)));
+    Object.values(leftByExam(st.plan.items, doneMin, st.skip)).forEach(list =>
+      list.forEach(i => (before[i.iid] = i))
+    );
     const dedBefore = pureDed(st.plan, from);
     const overBefore = st.plan.over || {};
     const g = generate(st.cfg, leftByExam(st.plan.items, doneMin, st.skip), {
@@ -1163,14 +1177,17 @@
   }
 
   /* ---------------- riepilogo ---------------- */
-  // un pezzo del calendario con i testi della sua attività; "part" = parte k di n se l'attività è divisa
+  /* un pezzo del calendario con i testi della sua attività; "part" = "k di n" se l'attività è divisa su più giorni
+     (si mostra come "giorno k di n": "parte" si usa solo per le parti di un capitolo del quaderno) */
   function info(st, task) {
     const it = st.plan.items[task.iid] || { t: "Attività", c: "" };
     const pieces = st.plan.days.flatMap(d => d.tasks.filter(x => x.iid === task.iid));
     // un argomento che è già "(parte k/n)" del programma non riceve un secondo "(parte …)": confonde
     const already = /\(parte \d+\/\d+\)$/.test(it.t || "");
     const part =
-      pieces.length > 1 && !already ? `${pieces.findIndex(x => x.id === task.id) + 1}/${pieces.length}` : "";
+      pieces.length > 1 && !already
+        ? `${pieces.findIndex(x => x.id === task.id) + 1} di ${pieces.length}`
+        : "";
     return Object.assign({}, it, { id: task.id, m: task.m, part, done: !!(st.done || {})[task.id] });
   }
   function summary(st) {
