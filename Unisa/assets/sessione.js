@@ -33,8 +33,9 @@
      5 = IS seconda prova senza Agenti e modelli (cap. 10) e con il ripasso UML (umlrip, umlrip2): campo "prove"
          degli argomenti, vedi inProva (11 dicembre 2026);
      6 = BD 03, 04, 07, 08 e 10 divisi in parti (04 in tre parti) e una parte non si spezza mai: si fa intera
-         in un giorno (12 dicembre 2026). */
-  const INTRO_V = 6;
+         in un giorno (12 dicembre 2026);
+     7 = BD 04: paragrafi 3.1 e 3.2 nella terza parte, testi delle tre parti aggiornati (12 dicembre 2026). */
+  const INTRO_V = 7;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta

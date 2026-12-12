@@ -545,7 +545,7 @@ pre u{text-decoration-thickness:1.5px}
 <tr><td>Partecipazione</td><td>R</td><td>6000</td><td>in media 3 progetti per impiegato: 2000 × 3</td></tr></table></div>
 <p>Operazione frequente “trova tutti i dati di un impiegato, del suo dipartimento e dei progetti a cui partecipa”: Impiegato 1 L, Afferenza 1 L, Dipartimento 1 L, Partecipazione 3 L, Progetto 3 L.</p>
 <h3>Le attività della ristrutturazione</h3>
-<div class="flow"><span>1. Analisi delle ridondanze</span><i>→</i><span>2. Eliminazione delle generalizzazioni</span><i>→</i><span>3. Partizionamento / accorpamento</span><i>→</i><span>4. Scelta degli identificatori primari</span></div>
+<div class="flow"><span>1. Analisi delle ridondanze</span><i>→</i><span>2. Eliminazione delle generalizzazioni</span><i>→</i><span>3.1 Partizionamento / accorpamento</span><i>→</i><span>3.2 Scelta degli identificatori primari</span></div>
 <h3>1 · Analisi delle ridondanze</h3>
 <div class="def"><b class="lbl">Ridondanza</b>Informazione <b>significativa ma derivabile</b> da altre. Si decide se eliminarla o mantenerla in base al suo impatto sugli accessi del 20% di operazioni più frequenti.</div>
 <div class="vs"><div><h4>Vantaggi</h4><p>Semplifica le interrogazioni (si legge il dato già pronto).</p></div><div><h4>Svantaggi</h4><p>Appesantisce gli aggiornamenti; occupa più spazio.</p></div></div>
@@ -743,7 +743,7 @@ pre u{text-decoration-thickness:1.5px}
 <figcaption>Tre modi per eliminare una generalizzazione; il riquadro rosso è la parte che cambia.</figcaption></figure>
 <p>Sono possibili soluzioni <b>ibride</b>, soprattutto in gerarchie a più livelli (es. E1 accorpata in E0 con TIPO, E2 legata con RG2). La scelta si fa come per le ridondanze, ma non solo contando gli accessi.</p>
 <div class="partbreak" id="logica-3">Parte 3 di 3 · Partizionamenti e identificatori</div>
-<h3>3 · Partizionamento e accorpamento</h3>
+<h3>3.1 · Partizionamento e accorpamento</h3>
 <div class="def"><b class="lbl">Principio</b>Gli accessi si riducono <b>separando</b> attributi di un concetto che vengono acceduti separatamente e <b>raggruppando</b> attributi di concetti diversi acceduti insieme.</div>
 <div class="tbl"><table><tr><th>Caso</th><th>Esempio delle slide</th></tr>
 <tr><td><b>Partizionamento verticale</b> di entità</td><td>Impiegato (Codice, Cognome, Indirizzo, Data nascita, Livello, Stipendio, Ritenute) → <b>Dati anagrafici</b> (Codice, Cognome, Indirizzo, Data nascita) (1,1)–(1,1) <b>Dati lavorativi</b> (Livello, Stipendio, Ritenute).</td></tr>
@@ -814,7 +814,7 @@ pre u{text-decoration-thickness:1.5px}
 <circle cx="388" cy="266" r="4.5" fill="var(--acc)" stroke="var(--acc)"/>
 </g></svg>
 <figcaption>Impiegato diviso in due entità, perché i due gruppi di dati si usano separatamente.</figcaption></figure>
-<h3>4 · Scelta degli identificatori principali</h3>
+<h3>3.2 · Scelta degli identificatori principali</h3>
 <p>Operazione <b>indispensabile</b> per la traduzione nel relazionale (diventerà la chiave primaria). Criteri:</p>
 <ul><li><b>assenza di opzionalità</b> (niente attributi che possono essere nulli);</li><li><b>semplicità</b> (pochi attributi);</li><li><b>utilizzo nelle operazioni più frequenti o importanti</b>.</li></ul>
 <p>Se nessun identificatore soddisfa i requisiti si introducono <b>nuovi attributi (codici)</b> generati apposta. Es. Progetto (Nome, Budget) → si aggiunge <b>ID</b>.</p>
