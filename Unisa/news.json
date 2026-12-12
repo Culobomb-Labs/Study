@@ -2,6 +2,13 @@
   "_come_si_usa": "Le notizie per documenti nuovi o aggiornati si creano da sole (per evitarlo scrivi [no news] nel messaggio del commit). Il modo comodo per scriverne una: Actions → Pubblica una news (un modulo da compilare). A mano: aggiungi la notizia IN CIMA alla lista news. Campi: id (unico, es. 2026-10-28-quiz), data (AAAA-MM-GG), titolo, testo (facoltativo), corso (facoltativo: IS, MP, PD), link (facoltativo: percorso di una pagina del sito o indirizzo web), immagine (facoltativa: news/img/nome.jpg, dopo averla caricata in Unisa/news/img). Chi ha le notifiche attive la riceve subito dopo la pubblicazione.",
   "news": [
     {
+      "id": "auto-2026-12-12-6c6c37a3",
+      "data": "2026-12-12",
+      "titolo": "Appunti aggiornati",
+      "testo": "Quaderno IS: Parti coerenti tra quaderni, programma e Sessione. Quaderno PD: Rivisti i capitoli 00 Il Java minimo, 04 Middleware a oggetti, 14 Singleton e double-checked locking, 16 Esempi: Hello e Registro e altri 3. Quaderno SO: Rivisti i capitoli 05…",
+      "auto": true
+    },
+    {
       "id": "auto-2026-12-11-9f03090c",
       "data": "2026-12-11",
       "titolo": "Aggiornato: Quaderno di Ingegneria del Software",
