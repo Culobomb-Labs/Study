@@ -500,8 +500,8 @@ const Q = [
   // 14 · Testing: i concetti
   { c: "test", q: "Cosa significa testare?", o: ["Cercare sistematicamente di far fallire il sistema", "Dimostrare che il sistema non ha errori", "Scrivere il codice due volte", "Controllare che il cliente sia contento"], e: "Un test che trova un errore è un test riuscito." },
   { c: "test", q: "“Il testing può mostrare la presenza di bug, non la loro assenza.” Chi lo ha detto?", o: ["Dijkstra", "Fagan", "Parnas", "McCabe"], e: "Per questo il testing esaustivo non è l'obiettivo." },
-  { c: "test", q: "Il comportamento osservato si discosta da quello specificato. È…", o: ["Un failure", "Un fault", "Uno stato di errore", "Un oracolo"], e: "Failure = ciò che vedi; fault = la causa nel codice." },
-  { d: 67, c: "test", q: "La causa meccanica o algoritmica di un failure, nel codice, è…", o: ["Il fault (bug)", "L'incident", "L'oracolo", "Lo stub"], e: "Coppia da non confondere: fault (causa) e failure (effetto)." },
+  { s2: "fault", c: "test", q: "Il comportamento osservato si discosta da quello specificato. È…", o: ["Un failure", "Un fault", "Uno stato di errore", "Un oracolo"], e: "Failure = ciò che vedi; fault = la causa nel codice." },
+  { d: 67, s2: "fault", c: "test", q: "La causa meccanica o algoritmica di un failure, nel codice, è…", o: ["Il fault (bug)", "L'incident", "L'oracolo", "Lo stub"], e: "Coppia da non confondere: fault (causa) e failure (effetto)." },
   { c: "test", q: "raddoppia(3) restituisce 9 invece di 6. Il 9 è…", o: ["Un failure", "Un fault", "Uno stub", "Un oracolo"], e: "Il fault è l'operatore * al posto di +." },
   { c: "test", q: "raddoppia(2) restituisce 4 anche con il fault x*x. Cosa ci insegna?", o: ["Non tutti i fault generano failure: dipende dall'input", "Che il fault in realtà non esiste nel codice", "Che il test è stato scritto in modo sbagliato", "Che ogni fault genera sempre un failure visibile"], e: "Giusto per caso: 2*2 = 2+2." },
   { c: "test", q: "Il sistema è in uno stato in cui continuare porta a un failure. È…", o: ["Uno stato di errore", "Un incident", "Un fault", "Un oracolo"], e: "Sta a metà tra il fault e il failure osservato." },
@@ -656,7 +656,7 @@ const Q = [
   { c: "its", q: "Qual è l'ultimo passo dell'integration testing?", o: ["Ripetere i passi finché il sistema è completo", "Scrivere il Test Plan per la fase successiva", "Fare il test di accettazione con il cliente", "Eliminare tutti gli stub e i driver usati"], e: "Componente → unit → unione con driver/stub → funzionali → strutturali → performance → traccia." },
   { c: "its", q: "Nell'integration testing, i test funzionali esercitano…", o: ["Tutti i casi d'uso della componente", "Solo il codice della componente", "Solo le prestazioni", "Solo l'interfaccia grafica"], e: "I test strutturali invece esercitano la componente selezionata." },
   { c: "its", q: "Test con caldo e umidità sono test…", o: ["Environmental", "Security", "Volume", "Recovery"], e: "Fanno parte dei performance test." },
-  { c: "its", q: "Cos'è lo “scaffolding” attorno a una componente?", o: ["Driver, stub e oracolo che servono a testarla", "Il codice di produzione che la circonda", "L'interfaccia grafica che la usa", "Il database in cui salva i dati"], e: "Quanti ne servono dipende dalla posizione nell'architettura." },
+  { s2: "scaffolding", c: "its", q: "Cos'è lo “scaffolding” attorno a una componente?", o: ["Driver, stub e oracolo che servono a testarla", "Il codice di produzione che la circonda", "L'interfaccia grafica che la usa", "Il database in cui salva i dati"], e: "Quanti ne servono dipende dalla posizione nell'architettura." },
 
   // 14 · Testing: i concetti: slide Cap. 11, Testing 2 e 3, aggiunte del 26 novembre 2026
   { c: "test", q: "Quale tecnica dà solo un riscontro parziale, perché prova il programma solo per i dati scelti?", o: ["Il testing", "La prova di correttezza", "La verifica formale", "La review"], e: "La prova di correttezza argomenta che il programma funziona per tutti gli input; il testing lo esegue solo su alcuni." },
@@ -1040,10 +1040,10 @@ const Q = [
   { d: 62, c: "riuso", q: "Quale strumento NON abilita il riuso durante l'object design?", o: ["Modellazione logica", "Ereditarietà", "Composizione", "Design pattern"], e: "Si riusa con ereditarietà, composizione (delega) e design pattern." },
   { d: 64, c: "riuso", q: "Quali strumenti si usano per il riuso durante l'object design?", o: ["Ereditarietà, composizione, design pattern", "JavaDoc e documentazione", "Reverse engineering ed euristiche", "Modello logico e mapping hardware/software"], e: "Domanda gemella della precedente." },
   { d: 66, c: "test", q: "Quale affermazione sul testing è FALSA?", o: ["Fornisce la prova che il programma si comporta correttamente per tutti i possibili input", "Dovrebbe essere affiancato da altre tecniche di verifica, come le ispezioni", "Può mostrare la presenza di difetti, non la loro assenza", "È una tecnica dinamica che esegue il programma con input scelti e confronta atteso e osservato"], e: "Dijkstra: il testing mostra la presenza dei bug, non la loro assenza." },
-  { d: 68, c: "test", q: "Si completi la frase: \"Una failure […]\"", o: ["È l'errore visualizzato da un utente in caso di fallimento del sistema", "È il risultato di un errore nella documentazione o nel codice", "È un'implementazione parziale dei componenti da cui dipende quello testato", "È un insieme di input e risultati attesi"], e: "L'insieme di input e risultati attesi è un test case; l'implementazione parziale è uno stub." },
+  { d: 68, s2: "fault", c: "test", q: "Si completi la frase: \"Una failure […]\"", o: ["È l'errore visualizzato da un utente in caso di fallimento del sistema", "È il risultato di un errore nella documentazione o nel codice", "È un'implementazione parziale dei componenti da cui dipende quello testato", "È un insieme di input e risultati attesi"], e: "L'insieme di input e risultati attesi è un test case; l'implementazione parziale è uno stub." },
   { d: 70, c: "its", q: "Quale affermazione sul testing di unità è vera?", o: ["Nessuna delle altre opzioni", "È fatto dagli sviluppatori per verificare l'integrazione dei sottosistemi", "È fatto dagli utenti per verificare la comprensibilità", "È fatto dagli sviluppatori usando esclusivamente il white-box"], e: "Verifica le singole unità (classi, componenti), con tecniche sia black-box sia white-box." },
   { d: 69, c: "its", q: "Quale meglio riflette la tecnica di integrazione top-down?", o: ["Si integrano prima i sottosistemi in alto nella gerarchia, poi quelli più in basso", "Si integrano prima i sottosistemi in basso, poi quelli più in alto", "Il sistema è visto come tre layer con il centrale come target", "Tutti i sottosistemi vengono integrati insieme"], e: "Top-down usa gli stub al posto dei livelli bassi." },
-  { d: 75, c: "its", q: "Si completi la frase: \"Un test driver […]\"", o: ["È un'implementazione parziale di una componente che dipende dalla componente testata", "È un'implementazione parziale di componenti da cui la componente testata dipende", "È un'implementazione parziale dei requisiti da rilasciare", "È un'implementazione parziale di un intero sottosistema"], e: "Driver = chi chiama (sopra); stub = chi è chiamato (sotto)." },
+  { d: 75, s2: "driver", c: "its", q: "Si completi la frase: \"Un test driver […]\"", o: ["È un'implementazione parziale di una componente che dipende dalla componente testata", "È un'implementazione parziale di componenti da cui la componente testata dipende", "È un'implementazione parziale dei requisiti da rilasciare", "È un'implementazione parziale di un intero sottosistema"], e: "Driver = chi chiama (sopra); stub = chi è chiamato (sotto)." },
   { d: 76, c: "its", q: "Si completi la frase: \"Un test stub […]\"", o: ["È un'implementazione parziale di componenti da cui la componente testata dipende", "È un'implementazione parziale di una componente che dipende da quella testata", "È un'implementazione parziale dei requisiti da rilasciare", "È un'implementazione parziale di un intero sottosistema"], e: "Lo stub sostituisce ciò che la componente usa." },
   { d: 176, c: "its", q: "Quale affermazione sull'impatto dei requisiti sulle attività di testing è FALSA?", o: ["Il mapping hardware/software influenza lo unit testing", "La specifica degli use case influenza il functional testing", "La decomposizione in sottosistemi influenza lo structural testing", "I requisiti non funzionali e i vincoli influenzano il performance testing"], e: "Il mapping hardware/software riguarda i test di sistema (installazione, configurazione), non le singole unità." },
   { d: 71, c: "cp", q: "Qual è il principale vantaggio del category partition?", o: ["Esplicita le relazioni semantiche tra le variabili, evitando casi di test concettualmente irrilevanti", "Permette di testare il codice in modo esaustivo", "Ottimizza il numero di stub e driver", "Nessuna delle altre opzioni"], e: "Vincoli come [error], [single], [property]/[if] tolgono le combinazioni senza senso." },
@@ -1262,11 +1262,12 @@ const Q = [
 /* Tre simulazioni con il punteggio d'esame: "sim" = prima prova (15 domande: 5 uscite alla prova del 5 novembre,
    almeno 1 per capitolo della prova), "sim2" = seconda prova (15 domande sui capitoli che
    non erano nella prima, senza il 10: 05, 09 e 11–19, più il ripasso UML 06–08; almeno 1 per capitolo), "simtutto" = tutto il corso tranne il 10 (25 domande).
+   Nella seconda prova ci sono sempre le "possibili domande" segnalate (s2: driver, fault/failure, scaffolding), 1 per argomento.
    Le domande con d: n vengono dal "Deposito domande" del corso (le più probabili all'esame): ogni simulazione
    ne contiene almeno metà; "dep" usa solo quelle. Le domande aperte non entrano nelle simulazioni. */
 const SIMS = {
   sim: { title: "Simulazione prima prova", tot: 15, min: 1, x: 5, dep: 0.5, chaps: () => CHAPTERS.filter(c => c.p) },
-  sim2: { title: "Simulazione seconda prova", tot: 15, min: 1, dep: 0.5, chaps: () => CHAPTERS.filter(c => (!c.p && !c.fuori) || c.r2) },
+  sim2: { title: "Simulazione seconda prova", tot: 15, min: 1, s2: ["driver", "fault", "scaffolding"], dep: 0.5, chaps: () => CHAPTERS.filter(c => (!c.p && !c.fuori) || c.r2) },
   simtutto: { title: "Simulazione prova completa", tot: 25, min: 1, dep: 0.5, chaps: () => CHAPTERS.filter(c => !c.fuori) },
   dep: { title: "Domande del deposito", tot: 30, min: 0, dep: 1, chaps: () => CHAPTERS.filter(c => !c.fuori) }
 };
@@ -1278,6 +1279,8 @@ function simRun(a, key) {
   let out = [];
   // domande uscite davvero alla prova del 5 novembre (x: 1), di qualunque capitolo
   if (S.x) out = a.pick(pool.filter(q => q.x), S.x, last);
+  // possibili domande della seconda prova (s2): sempre 1 per argomento (per fault/failure una delle due, a caso)
+  if (S.s2) S.s2.forEach(g => (out = out.concat(a.pick(pool.filter(q => q.s2 === g), 1, last))));
   if (S.min)
     S.chaps().forEach(c => {
       const have = out.filter(q => q.c === c.id).length,
@@ -1310,6 +1313,7 @@ UaQuiz.avvia({
   },
   chipExtra: c => (c.p ? `<span class="s pp">prova intercorso</span>` : ""),
   tags: q =>
+    (q.s2 ? `<span class="tag dep">possibile domanda</span>` : "") +
     (q.x ? `<span class="tag dep">prova 5 novembre</span>` : "") +
     (q.d ? `<span class="tag dep">deposito · n. ${q.d > 100 ? q.d - 100 : q.d}</span>` : ""),
   home: q => ({
