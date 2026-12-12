@@ -120,16 +120,35 @@
       hits.forEach(h => h.classList.add("ua-spot"));
     }
     let userMoved = false;
-    // scorre solo questa pagina (scrollIntoView, dentro il pannello del quiz, sposterebbe anche il quiz sotto)
+    // scorre solo questa pagina (scrollIntoView, dentro il pannello del quiz, sposterebbe anche il quiz sotto);
+    // dà quanto si è spostata la pagina
     const place = () => {
-      if (userMoved) return;
+      if (userMoved) return 0;
       const r = (hits[0] || target).getBoundingClientRect(),
         last = hits.length ? hits[hits.length - 1].getBoundingClientRect() : r;
       const h = last.bottom - r.top,
         gap = hit && h < innerHeight - 140 ? (innerHeight - h) / 2 : 80;
-      window.scrollTo(0, Math.max(0, r.top + scrollY - gap));
+      const y = Math.max(0, Math.round(r.top + scrollY - gap)),
+        d = Math.abs(y - scrollY);
+      // "instant": con lo scorrimento animato del sito la meta si calcolerebbe una volta sola, all'inizio
+      window.scrollTo({ top: y, behavior: "instant" });
+      return d;
     };
-    place();
+    /* I capitoli fuori schermo hanno un'altezza stimata (content-visibility in quaderno.css): dopo il salto
+       quelli vicini alla meta si disegnano, cambiano altezza e il punto scivola via, anche di migliaia di pixel.
+       Come jumpTo (06-riprendi.js): si corregge a ogni fotogramma finché la posizione resta ferma
+       per qualche fotogramma di fila (al massimo 2 secondi circa). */
+    const settle = () => {
+      let calm = 0,
+        left = 120;
+      const step = () => {
+        if (userMoved) return;
+        calm = place() < 2 ? calm + 1 : 0;
+        if (calm < 5 && --left > 0) requestAnimationFrame(step);
+      };
+      step();
+    };
+    settle();
     ["wheel", "touchstart", "keydown"].forEach(ev =>
       addEventListener(
         ev,
@@ -140,9 +159,9 @@
       )
     );
     // le immagini caricano dopo e spostano la pagina: si riposiziona finché l'utente non scorre da solo
-    addEventListener("load", place, { once: true });
-    setTimeout(place, 400);
-    setTimeout(place, 1200);
+    addEventListener("load", settle, { once: true });
+    setTimeout(settle, 400);
+    setTimeout(settle, 1200);
     setTimeout(() => hits.forEach(h => h.classList.add("ua-spot-fade")), 6000);
     const fromQuiz = qs.get("da") === "quiz";
     if (EMBED) return; // nel pannello del quiz basta l'evidenziazione: per tornare c'è la × del pannello
