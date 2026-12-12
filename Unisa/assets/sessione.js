@@ -34,8 +34,10 @@
          degli argomenti, vedi inProva (11 dicembre 2026);
      6 = BD 03, 04, 07, 08 e 10 divisi in parti (04 in tre parti) e una parte non si spezza mai: si fa intera
          in un giorno (12 dicembre 2026);
-     7 = BD 04: paragrafi 3.1 e 3.2 nella terza parte, testi delle tre parti aggiornati (12 dicembre 2026). */
-  const INTRO_V = 7;
+     7 = BD 04: paragrafi 3.1 e 3.2 nella terza parte, testi delle tre parti aggiornati (12 dicembre 2026);
+     8 = "Quiz del capitolo" apre direttamente il giro di quel capitolo o di quella parte (#cap-<cid>),
+         perché anche i quiz di IS e BD sono divisi in parti come quaderno e Sessione (12 dicembre 2026). */
+  const INTRO_V = 8;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -279,9 +281,10 @@
           m: Object.values(parts).reduce((a, b) => a + b, 0)
         });
         if (course.quaderno) o.href = href(root, course.quaderno, t.cid);
-        // il link al quiz solo se il quiz è tra le attività; sq = quiz per la simulazione dell'ultimo giorno
+        // il link al quiz solo se il quiz è tra le attività: apre il giro di quel capitolo o di quella parte
+        // (#cap-<cid>, es. "sd-2"); sq = quiz per la simulazione dell'ultimo giorno
         if (course.quiz) {
-          if (parts.quiz) o.quiz = href(root, course.quiz);
+          if (parts.quiz) o.quiz = href(root, course.quiz, "cap-" + t.cid);
           o.sq = href(root, course.quiz);
         }
         add(t.id, o);

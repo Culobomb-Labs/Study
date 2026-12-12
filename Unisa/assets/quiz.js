@@ -73,6 +73,26 @@
     const SC = cfg.scritto || {};
     const app = document.getElementById("app");
     const chap = id => CHAPTERS.find(c => c.id === id);
+    /* Capitoli divisi in parti, come nel quaderno e nella Sessione (IS 09, BD 03, 04, 07, 08, 10).
+       In CHAPTERS: parts = ["titolo della parte 1", …]; ogni domanda del capitolo ha pt = numero della parte.
+       Le domande restano del loro capitolo (c), quindi id e progressi non cambiano.
+       Nell'elenco il capitolo ha una sola scheda; toccandola si sceglie la parte (partsView) o tutto il capitolo.
+       Ogni parte ha id "<capitolo>-<k>" (es. "sd-2"): con quell'id si salvano il migliore risultato e l'ultimo
+       giro. L'id del capitolo vale per tutto il capitolo. */
+    const UNITS = CHAPTERS.flatMap(c =>
+      c.parts
+        ? c.parts.map((t, i) => ({ id: `${c.id}-${i + 1}`, c, k: i + 1, of: c.parts.length, pt: t }))
+        : [{ id: c.id, c }]
+    );
+    const unit = id => UNITS.find(u => u.id === id) || (chap(id) && { id, c: chap(id) });
+    const unitQs = u => Q.filter(q => q.c === u.c.id && (!u.k || (q.pt || 1) === u.k));
+    const partTxt = u => (u.k ? `parte ${u.k} di ${u.of}` : "");
+    const unitTitle = u => `${u.c.n} · ${u.c.t}${u.k ? ` · ${partTxt(u)}` : ""}`;
+    // la parte di una domanda (per le etichette), oppure il capitolo intero
+    const unitOfQ = q => {
+      const c = chap(q.c);
+      return c.parts ? unit(`${c.id}-${q.pt || 1}`) : unit(c.id);
+    };
     const load = () => readJson(localStorage, STORE);
     const store = d => writeJson(localStorage, STORE, d);
     const loadStats = () => readJson(localStorage, STATS);
@@ -124,14 +144,9 @@
         .map(x => x.q);
     }
     const lastOf = key => (loadStats()._ultimo || {})[key] || [];
-    function chapterRun(cid) {
-      return shuffle(
-        pick(
-          Q.filter(q => q.c === cid),
-          PER_GIRO,
-          lastOf(cid)
-        )
-      );
+    // un giro di un capitolo o di una sua parte (uid = id della riga nell'elenco)
+    function chapterRun(uid) {
+      return shuffle(pick(unitQs(unit(uid)), PER_GIRO, lastOf(uid)));
     }
     function rememberRun(key, items) {
       const st = loadStats();
@@ -159,17 +174,52 @@
     let run = null; // giro in corso: { title, chapterId, key, from, i, answers, items: [{ q, opts }] }
 
     /* ---------------- pagina iniziale ---------------- */
-    function chipHtml(c, saved, st) {
-      const all = Q.filter(q => q.c === c.id),
-        n = all.length,
-        s = saved[c.id];
-      const k = all.filter(q => known(st, q.id)).length,
-        rip = all.filter(q => toRecover(st, q)).length;
+    /* Scheda di un capitolo o di una parte. Nell'elenco un capitolo diviso in parti ha una sola scheda
+       ("3 parti", ne sai su tutto il capitolo): toccandola si sceglie la parte (partsView).
+       all = true: la scheda "Tutto il capitolo" nella scelta della parte. */
+    function chipHtml(u, saved, st, all) {
+      const c = u.c,
+        list = unitQs(u),
+        n = list.length,
+        s = saved[u.id];
+      const k = list.filter(q => known(st, q.id)).length,
+        rip = list.filter(q => toRecover(st, q)).length;
       const pct = s ? Math.round((100 * s.best) / s.total) : null;
       const best = s
         ? `migliore <b class="${pct >= 80 ? "" : "mid"}">${s.best}/${s.total}</b>`
         : "non ancora fatto";
-      return `<button class="chap" type="button" data-c="${c.id}"><span class="n">${c.n}</span><span class="t">${esc(c.t)}</span>${cfg.chipExtra ? cfg.chipExtra(c) : ""}<span class="s">${PER_GIRO} a giro su ${n} · ${best}</span><span class="s">ne sai <b class="${k === n ? "" : "mid"}">${k}/${n}</b>${rip ? ` · ${rip} da recuperare` : ""}</span><span class="m"><i style="width:${(100 * k) / n}%"></i></span></button>`;
+      const pick = c.parts && !u.k && !all; // scheda del capitolo nell'elenco: apre la scelta della parte
+      // nella scelta della parte il titolo è il nome della parte (il capitolo è già scritto sopra)
+      const title = u.k ? u.pt : all ? "Tutto il capitolo" : c.t;
+      const part = u.k
+        ? `<span class="s parte">Parte ${u.k} di ${u.of}</span>`
+        : all
+          ? `<span class="s parte">Tutte le ${c.parts.length} parti insieme</span>`
+          : pick
+            ? `<span class="s parte">${c.parts.length} parti · scegli su quale esercitarti</span>`
+            : "";
+      const line = pick ? `${n} domande` : `${Math.min(PER_GIRO, n)} a giro su ${n} · ${best}`;
+      return `<button class="chap" type="button" data-c="${u.id}"${pick ? ` aria-haspopup="true"` : ""}><span class="n">${c.n}</span><span class="t">${esc(title)}</span>${part}${cfg.chipExtra ? cfg.chipExtra(c) : ""}<span class="s">${line}</span><span class="s">ne sai <b class="${k === n ? "" : "mid"}">${k}/${n}</b>${rip ? ` · ${rip} da recuperare` : ""}</span><span class="m"><i style="width:${(100 * k) / n}%"></i></span></button>`;
+    }
+    /* Scelta della parte di un capitolo diviso in parti: una scheda per parte più "Tutto il capitolo".
+       "← Tutti i quiz" e il tasto indietro riportano all'elenco. */
+    let picking = false;
+    function partsView(cid) {
+      const c = chap(cid),
+        saved = load(),
+        st = loadStats();
+      picking = true;
+      pushQuizState();
+      app.innerHTML = `
+        ${backLink}
+        <p class="label">${c.n} · ${esc(c.t)}</p>
+        <h2 class="q">Su quale parte vuoi esercitarti?</h2>
+        <div class="chaps">${UNITS.filter(u => u.c === c)
+          .map(u => chipHtml(u, saved, st))
+          .join("")}${chipHtml(unit(c.id), saved, st, true)}</div>`;
+      bindQuit();
+      app.querySelectorAll(".chap").forEach(b => (b.onclick = () => chapterStart(b.dataset.c)));
+      window.scrollTo({ top: 0 });
     }
     // tracce dello scritto, con il migliore punteggio (e quello della sola parte pratica, se c'è)
     function tracesHtml(saved) {
@@ -185,6 +235,7 @@
       stopTimer();
       run = null;
       document.body.classList.remove("running");
+      picking = false;
       const saved = load(),
         st = loadStats();
       const ctx = {
@@ -199,7 +250,7 @@
       app.innerHTML = `
         ${parts.top}
         <p class="label">Un capitolo alla volta</p>
-        <div class="chaps">${CHAPTERS.map(c => chipHtml(c, saved, st)).join("")}</div>
+        <div class="chaps">${CHAPTERS.map(c => chipHtml(unit(c.id), saved, st)).join("")}</div>
         ${parts.bottom}`;
       app.querySelectorAll("[data-run]").forEach(b => {
         const key = b.dataset.run;
@@ -208,11 +259,7 @@
       app.querySelectorAll(".tr").forEach(b => (b.onclick = () => scrittoStart(b.dataset.t)));
       app.querySelectorAll(".ex").forEach(b => (b.onclick = () => esStart(b.dataset.e)));
       app.querySelectorAll(".chap").forEach(
-        b =>
-          (b.onclick = () => {
-            const c = chap(b.dataset.c);
-            start(`${c.n} · ${c.t}`, chapterRun(c.id), c.id, c.id);
-          })
+        b => (b.onclick = () => (chap(b.dataset.c).parts ? partsView(b.dataset.c) : chapterStart(b.dataset.c)))
       );
       addErrori(st);
       window.scrollTo({ top: 0 });
@@ -253,6 +300,11 @@
         opts: isOpen(q) ? undefined : shuffle(q.o.map((t, k) => ({ t, ok: k === 0 })))
       }));
     }
+    // avvia il giro di una riga dell'elenco (capitolo o parte)
+    function chapterStart(uid) {
+      const u = unit(uid);
+      start(unitTitle(u), chapterRun(u.id), u.id, u.id);
+    }
     function start(title, questions, chapterId, key, from) {
       stopTimer();
       run = { title, chapterId, key, from, i: 0, answers: [], items: makeItems(questions), t0: Date.now() };
@@ -279,7 +331,8 @@
       let kind = "";
       if (cfg.kindTag === "multipla" && !isOpen(q)) kind = `<span class="tag kind">risposta multipla</span>`;
       if (cfg.kindTag === "aperta" && isOpen(q)) kind = `<span class="tag dep">risposta aperta</span>`;
-      return `<span class="tag">${c.n} · ${esc(c.t)}</span>${cfg.tags ? cfg.tags(q) : ""}${kind}`;
+      const u = unitOfQ(q);
+      return `<span class="tag">${c.n} · ${esc(c.t)}${u.k ? ` · ${partTxt(u)}` : ""}</span>${cfg.tags ? cfg.tags(q) : ""}${kind}`;
     }
     function ask() {
       if (examOf(run)) return askExam();
@@ -532,9 +585,10 @@
       const minutes = m => (m === 1 ? "1 minuto" : `${m} minuti`);
       const chapBar = () => {
         const st = loadStats(),
-          all = Q.filter(q => q.c === from.cid),
+          u = unit(from.cid),
+          all = unitQs(u),
           k = all.filter(q => known(st, q.id)).length;
-        return `<p class="label">Capitolo ${chap(from.cid).n}: ne sai ${k} su ${all.length}</p><div class="bar"><i style="width:${(100 * k) / all.length}%"></i></div>`;
+        return `<p class="label">Capitolo ${u.c.n}${u.k ? `, ${partTxt(u)}` : ""}: ne sai ${k} su ${all.length}</p><div class="bar"><i style="width:${(100 * k) / all.length}%"></i></div>`;
       };
       app.innerHTML = `
         ${backLink}
@@ -547,7 +601,7 @@
         ${wrong.length ? `<p class="label">Da rivedere (${wrong.length})</p><div class="errs">${errs}</div>` : ""}
         <div class="actions">
           ${wrong.length ? `<button class="btn solid" type="button" id="redo">Rifai solo gli errori</button>` : ""}
-          ${from && (from.cid || sim) ? `<button class="btn" type="button" id="again">${from.cid ? `Altre ${PER_GIRO} domande` : sim.again || "Nuova simulazione"}</button>` : ""}
+          ${from && (from.cid || sim) ? `<button class="btn" type="button" id="again">${from.cid ? `Altre ${Math.min(PER_GIRO, unitQs(unit(from.cid)).length)} domande` : sim.again || "Nuova simulazione"}</button>` : ""}
           <button class="btn" type="button" id="back">Torna a tutti i quiz</button>
         </div>`;
       const redo = app.querySelector("#redo");
@@ -1110,17 +1164,27 @@
       else home();
     }
     window.addEventListener("popstate", () => {
-      if (run && !(history.state && history.state.quiz)) home();
+      if ((run || picking) && !(history.state && history.state.quiz)) home();
     });
     // #es-<id> (un esercizio), #tr-<id> (una traccia), #trp-<id> (una traccia, solo parte pratica),
+    // #cap-<id> (un giro del capitolo o della parte: l'id è il cid del programma d'esame, es. "sd", "sd-2"),
     // per esempio dalla Sessione; "indietro" porta all'elenco
+    // cid del programma → riga dell'elenco: "sd-2" è la parte 2; "sd" è la parte 1 se il capitolo ha le parti
+    const linkUnit = id => {
+      const c = chap(id);
+      return c && c.parts ? unit(`${id}-1`) : UNITS.find(u => u.id === id);
+    };
     function openLink() {
-      const m = location.hash.match(/^#(es|tr|trp)-([\w-]+)$/);
-      if (!m || !(m[1] === "es" ? esercizio(m[2]) : traccia(m[2]))) return false;
+      const m = location.hash.match(/^#(es|tr|trp|cap)-([\w-]+)$/);
+      if (!m) return false;
+      const ok =
+        m[1] === "cap" ? linkUnit(m[2]) : m[1] === "es" ? esercizio(m[2]) : traccia(m[2]);
+      if (!ok) return false;
       try {
         history.replaceState(null, "", location.pathname + location.search);
       } catch (e) {}
-      if (m[1] === "es") esStart(m[2]);
+      if (m[1] === "cap") chapterStart(linkUnit(m[2]).id);
+      else if (m[1] === "es") esStart(m[2]);
       else scrittoStart(m[2], m[1] === "trp" && !!SC.pratica);
       return true;
     }
@@ -1128,7 +1192,7 @@
 
     /* ---------------- avvio ---------------- */
     const st0 = history.state || {};
-    if (/^#(es|tr|trp)-/.test(location.hash)) {
+    if (/^#(es|tr|trp|cap)-/.test(location.hash)) {
       home();
       if (!openLink()) home();
     } else if (!(st0.res && restoreResult()) && !(st0.quiz && !st0.res && restoreRun())) {

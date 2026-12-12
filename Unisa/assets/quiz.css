@@ -195,7 +195,7 @@ button {
   transform: translateY(-1px);
 }
 .chap .n {
-  grid-row: 1 / span 4;
+  grid-row: 1 / span 6;
   font-family: var(--f-mono);
   font-weight: 500;
   color: var(--c);
@@ -1164,6 +1164,11 @@ body.running .lede {
 }
 .errbox b {
   color: var(--ko);
+}
+/* parte di un capitolo diviso in parti (es. "Parte 2 di 3 · Decomporre e distribuire") */
+.chap .s.parte {
+  color: var(--c);
+  font-weight: 500;
 }
 .chap .s.pp {
   color: var(--c);
