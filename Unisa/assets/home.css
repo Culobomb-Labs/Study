@@ -119,29 +119,29 @@ h1 .h1-l + .h1-l {
   /* tema chiaro: bordo più spesso e interno appena colorato, se no su fondo chiaro si legge poco */
   :root {
     --u-stroke: clamp(3px, 0.05em, 5px);
-    --u-fill: color-mix(in srgb, var(--ua-c-is) 20%, var(--bg));
+    --u-fill: color-mix(in srgb, var(--ua-b1) 20%, var(--bg));
     --u-ls: 0.045em;
-    --u-c1: var(--ua-c-is);
-    --u-c2: var(--ua-c-bd);
-    --u-c3: var(--ua-c-mp);
+    --u-c1: var(--ua-b1);
+    --u-c2: var(--ua-b2);
+    --u-c3: var(--ua-b3);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --u-stroke: clamp(2px, 0.035em, 3.5px);
       --u-fill: var(--bg);
       --u-ls: 0.02em;
-      --u-c1: var(--ua-c-is);
-      --u-c2: var(--ua-c-bd);
-      --u-c3: var(--ua-c-mp);
+      --u-c1: var(--ua-b1);
+      --u-c2: var(--ua-b2);
+      --u-c3: var(--ua-b3);
     }
   }
   :root[data-theme="dark"] {
     --u-stroke: clamp(2px, 0.035em, 3.5px);
     --u-fill: var(--bg);
     --u-ls: 0.02em;
-    --u-c1: var(--ua-c-is);
-    --u-c2: var(--ua-c-bd);
-    --u-c3: var(--ua-c-mp);
+    --u-c1: var(--ua-b1);
+    --u-c2: var(--ua-b2);
+    --u-c3: var(--ua-b3);
   }
   h1 .h1-dot {
     -webkit-text-stroke: 0;
@@ -643,8 +643,8 @@ Il contorno è doppio perché metà resta sotto il riempimento; in em, così res
   color: var(--ink);
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(120deg, var(--ua-c-is), var(--ua-c-bd) 55%, var(--ua-c-mp)) border-box;
-  box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--ua-c-bd) 70%, transparent);
+    linear-gradient(120deg, var(--ua-b1), var(--ua-b2) 55%, var(--ua-b3)) border-box;
+  box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--ua-b2) 70%, transparent);
 }
 .tool-head {
   display: flex;
@@ -658,7 +658,7 @@ Il contorno è doppio perché metà resta sotto il riempimento; in em, così res
   height: 26px;
   border-radius: 8px;
   color: #fff;
-  background: linear-gradient(135deg, var(--ua-c-is), var(--ua-c-bd));
+  background: linear-gradient(135deg, var(--ua-b1), var(--ua-b2));
 }
 .tool-k {
   font-family: var(--f-mono);
@@ -790,7 +790,7 @@ Il contorno è doppio perché metà resta sotto il riempimento; in em, così res
 .tool-tasks input {
   width: 18px;
   height: 18px;
-  accent-color: var(--ua-c-is);
+  accent-color: var(--ua-b1);
 }
 .tool-tasks span {
   min-width: 0;
@@ -1319,14 +1319,7 @@ footer a {
   right: 0;
   top: 0;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--ua-c-is),
-    var(--ua-c-bd),
-    var(--ua-c-mp),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, var(--ua-b1), var(--ua-b2), var(--ua-b3), transparent);
   opacity: 1;
   height: 2px;
 }
@@ -1360,7 +1353,7 @@ footer a {
   text-decoration: none;
 }
 .f-logo span {
-  background: linear-gradient(90deg, var(--ua-c-is), var(--ua-c-bd) 55%, var(--ua-c-mp));
+  background: linear-gradient(90deg, var(--ua-b1), var(--ua-b2) 55%, var(--ua-b3));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1395,7 +1388,7 @@ footer a {
   color: var(--ink);
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(90deg, var(--ua-c-is), var(--ua-c-bd) 55%, var(--ua-c-mp)) border-box;
+    linear-gradient(90deg, var(--ua-b1), var(--ua-b2) 55%, var(--ua-b3)) border-box;
   border: 1px solid transparent;
 }
 .site-foot .drives {
@@ -1413,7 +1406,7 @@ footer a {
   border-color: transparent;
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(90deg, var(--ua-c-is), var(--ua-c-bd) 55%, var(--ua-c-mp)) border-box;
+    linear-gradient(90deg, var(--ua-b1), var(--ua-b2) 55%, var(--ua-b3)) border-box;
 }
 .site-foot .drive-ic {
   background: color-mix(in srgb, var(--ua-c-bd) 16%, transparent);
@@ -1514,23 +1507,23 @@ body:has(.site-foot) .ua-copy {
       (chiaro col cappello nei colori dei corsi del tema chiaro, scuro coi colori pastello) */
 :root {
   --s-core: var(--surface);
-  --s-c1: var(--ua-c-is);
-  --s-c2: var(--ua-c-bd);
-  --s-c3: var(--ua-c-mp);
+  --s-c1: var(--ua-b1);
+  --s-c2: var(--ua-b2);
+  --s-c3: var(--ua-b3);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --s-core: #111418;
-    --s-c1: #a58bf0;
-    --s-c2: #7ea6ff;
-    --s-c3: #5fc48c;
+    --s-c1: var(--ua-b1);
+    --s-c2: var(--ua-b2);
+    --s-c3: var(--ua-b3);
   }
 }
 :root[data-theme="dark"] {
   --s-core: #111418;
-  --s-c1: #a58bf0;
-  --s-c2: #7ea6ff;
-  --s-c3: #5fc48c;
+  --s-c1: var(--ua-b1);
+  --s-c2: var(--ua-b2);
+  --s-c3: var(--ua-b3);
 }
 .seal .seal-core {
   fill: var(--s-core);
