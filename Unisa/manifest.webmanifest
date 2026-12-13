@@ -1,7 +1,7 @@
 {
   "name": "Studium · Appunti di Informatica Unisa",
   "short_name": "Studium",
-  "description": "Gli appunti dei corsi di Informatica all'Università di Salerno, da leggere ovunque.",
+  "description": "Quaderni, quiz e piani di studio per gli esami di Informatica all'Università di Salerno.",
   "lang": "it",
   "start_url": "./index.html",
   "scope": "./",
