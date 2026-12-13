@@ -21,7 +21,8 @@
     CLOUD_UID = "ua-cloud-uid",
     CLOUD_DIRTY = "ua-cloud-dirty",
     CLOUD_MSG = "ua-cloud-msg",
-    CLOUD_PROV = "ua-cloud-prov"; // con cosa si è entrati ("google.com" o "github.com"): resta su questo dispositivo
+    CLOUD_PROV = "ua-cloud-prov", // con cosa si è entrati ("google.com" o "github.com"): resta su questo dispositivo
+    CLOUD_GH = "ua-cloud-gh"; // username di GitHub ({ id, login }): Firebase non lo salva nell'account
   const PROGRESS_KEYS = new Set();
   CORSI.forEach(c =>
     c.docs.forEach(d => {
@@ -407,7 +408,7 @@
       );
     } else {
       cloudRef = null;
-      [CLOUD_ON, CLOUD_UID, CLOUD_DIRTY, CLOUD_PROV].forEach(rawDel);
+      [CLOUD_ON, CLOUD_UID, CLOUD_DIRTY, CLOUD_PROV, CLOUD_GH].forEach(rawDel);
     }
     paintAccount();
     if (ap && !ap.hidden) renderAccount();
@@ -420,6 +421,14 @@
   // usato) oppure GitHub. Il provider di GitHub va acceso nella console di Firebase (Authentication).
   const PROVIDERS = { google: "Google", github: "GitHub" };
   const PROV_ID = { google: "google.com", github: "github.com" };
+  // dopo un accesso con GitHub: lo username arriva insieme al risultato
+  function rememberGh(A, r) {
+    try {
+      const info = r && A.au.getAdditionalUserInfo(r);
+      const gh = r && r.user && (r.user.providerData || []).find(p => p && p.providerId === "github.com");
+      if (info && info.providerId === "github.com" && info.username && gh) saveGhLogin(gh.uid, info.username);
+    } catch (e) {}
+  }
   // segna con cosa si è entrati e ridisegna foto e Profilo, se è cambiato
   function setSignedWith(id) {
     if (!id || !/^(google|github)\.com$/.test(id) || rawGet(CLOUD_PROV) === id) return;
@@ -537,6 +546,7 @@
       carryUntil = carry ? Date.now() + 120000 : 0;
       const before = cloudUser && cloudUser.uid;
       const r = await A.au.signInWithPopup(A.auth, providerOf(A, prov));
+      rememberGh(A, r);
       setSignedWith(PROV_ID[prov || "google"]);
       // stesso account di prima (Google e GitHub collegati): niente da cambiare, ma lo si dice
       if (r && r.user && r.user.uid === before) {
@@ -580,7 +590,7 @@
     let A = fbNow;
     try {
       if (!A) A = await fbAuth();
-      await A.au.signInWithPopup(A.auth, providerOf(A, prov));
+      rememberGh(A, await A.au.signInWithPopup(A.auth, providerOf(A, prov)));
       setSignedWith(PROV_ID[prov]);
     } catch (e) {
       const code = (e && e.code) || "";
@@ -628,7 +638,37 @@
   // foto dell'accesso usato: con GitHub quella di GitHub, con Google quella di Google. Il nome resta quello
   // dell'account (uguale con tutti e due gli accessi)
   const provData = u => ((u && u.providerData) || []).find(p => p && p.providerId === signedWith(u)) || {};
-  const nameOf = u => (u && (u.displayName || provData(u).displayName)) || "";
+  // username di GitHub: si salva all'accesso (getAdditionalUserInfo); se manca, lo si chiede una volta a GitHub
+  // dal suo id numerico (api.github.com/user/<id>, pubblico) e si ridisegna
+  let ghAsked = "";
+  const ghLogin = u => {
+    const gh = ((u && u.providerData) || []).find(p => p && p.providerId === "github.com");
+    if (!gh || !gh.uid) return "";
+    let c = null;
+    try {
+      c = JSON.parse(rawGet(CLOUD_GH) || "null");
+    } catch (e) {}
+    if (c && c.id === gh.uid && c.login) return c.login;
+    if (ghAsked !== gh.uid) {
+      ghAsked = gh.uid;
+      fetch(`https://api.github.com/user/${encodeURIComponent(gh.uid)}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(j => {
+          if (j && j.login) saveGhLogin(gh.uid, j.login);
+        })
+        .catch(() => {});
+    }
+    return "";
+  };
+  function saveGhLogin(id, login) {
+    if (!id || !login) return;
+    rawSet(CLOUD_GH, JSON.stringify({ id: String(id), login: String(login) }));
+    paintAccount();
+    if (ap && !ap.hidden) renderAccount();
+  }
+  // nome mostrato: con GitHub lo username di GitHub, con Google il nome dell'account
+  const nameOf = u =>
+    (u && ((signedWith(u) === "github.com" && ghLogin(u)) || u.displayName || provData(u).displayName)) || "";
   const initialOf = u => esc(((u && (nameOf(u) || u.email)) || "?").trim().charAt(0).toUpperCase());
   const photoOf = u => {
     const candidates = [provData(u).photoURL, u && u.photoURL];
