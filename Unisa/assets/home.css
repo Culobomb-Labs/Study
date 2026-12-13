@@ -167,6 +167,21 @@ h1 .h1-l + .h1-l {
 h1 .h1-dot {
   -webkit-text-fill-color: var(--ink) !important;
 }
+/* titolo in serif sottile (13 dicembre 2026): "Appunti" leggero, "Unisa" in corsivo col gradiente oro, senza punto */
+h1 {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 300;
+  letter-spacing: 0.005em;
+  line-height: 1;
+}
+h1 .h1-l + .h1-l {
+  font-style: italic;
+  font-weight: 400;
+  padding-right: 0.06em;
+}
+h1 .h1-dot {
+  display: none;
+}
 
 .lede {
   grid-column: 1;
