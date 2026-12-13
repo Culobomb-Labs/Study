@@ -667,22 +667,18 @@
   }
   /* "Accedi" nel Profilo: una schermata per scegliere con quale account accedere. Google funziona; Apple è
      "in arrivo" (pulsante spento). La usa anche la pagina Sessione: per crearla o modificarla serve l'accesso
-     (window.uaApriProfilo("accedi")). Con switching = true è la stessa schermata per "Accedi con un altro
-     account": chi ha già fatto l'accesso sceglie il nuovo account (Google o Apple) senza uscire prima. */
+     (window.uaApriProfilo("accedi")). Le stesse scelte, con switching = true, stanno nella tendina "Accedi con
+     un altro account": chi ha già fatto l'accesso sceglie il nuovo account (Google o Apple) senza uscire prima,
+     e può portarci le sue spunte. */
   const G_ICON = `<svg class="ua-login-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8l4-3z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>`;
   const APPLE_ICON = `<svg class="ua-login-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.8 1.3 10.3.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.2zM13.9 5.1c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg>`;
-  function showLogin(switching) {
-    switching = switching === true;
-    if (!ap || (cloudUser && !switching) || (!cloudUser && switching)) return;
-    const body = ap.querySelector(".ua-ap-body");
-    body.innerHTML = `<div class="ua-login">
-        <button type="button" class="ua-login-back">${ICON.chev}<span>Indietro</span></button>
-        <h3>${switching ? "Con quale account vuoi entrare?" : "Con quale account vuoi accedere?"}</h3>
-        ${
-          switching
-            ? `<label class="ua-login-carry"><input type="checkbox" class="ua-carry"><span><b>Porta le mie spunte nel nuovo account</b><small>Spunte, quiz, note, Sessione e impostazioni. Se il nuovo account ha già una Sessione, viene sostituita da questa.</small></span></label>`
-            : ""
-        }
+  // scelte di accesso (Google, Apple); con switching anche "Porta le mie spunte nel nuovo account"
+  function loginOptions(switching) {
+    return `${
+      switching
+        ? `<label class="ua-login-carry"><input type="checkbox" class="ua-carry"><span><b>Porta le mie spunte nel nuovo account</b><small>Spunte, quiz, note, Sessione e impostazioni. Se il nuovo account ha già una Sessione, viene sostituita da questa.</small></span></label>`
+        : ""
+    }
         <button type="button" class="ua-login-opt ua-do-login">${G_ICON}<span>Continua con Google</span></button>
         <button type="button" class="ua-login-opt" disabled aria-disabled="true">${APPLE_ICON}<span>Continua con Apple</span><small class="ua-soon">in arrivo</small></button>
         <p class="ua-ap-p ua-acct-err" role="alert" hidden></p>
@@ -690,14 +686,26 @@
           switching
             ? "Le spunte di questo account restano salvate. Se non le porti, nel nuovo account vedi solo le sue."
             : "Le spunte già presenti qui vengono unite a quelle del tuo account."
-        }</p>
-      </div>`;
-    const g = body.querySelector(".ua-do-login");
-    const err = body.querySelector(".ua-acct-err");
-    const carryBox = body.querySelector(".ua-carry");
+        }</p>`;
+  }
+  function wireLogin(root, switching) {
+    const g = root.querySelector(".ua-do-login");
+    const err = root.querySelector(".ua-acct-err");
+    const carryBox = root.querySelector(".ua-carry");
     g.addEventListener("click", () =>
       switching ? switchAccount(g, err, !!(carryBox && carryBox.checked)) : signIn(g, err)
     );
+    return g;
+  }
+  function showLogin() {
+    if (!ap || cloudUser) return;
+    const body = ap.querySelector(".ua-ap-body");
+    body.innerHTML = `<div class="ua-login">
+        <button type="button" class="ua-login-back">${ICON.chev}<span>Indietro</span></button>
+        <h3>Con quale account vuoi accedere?</h3>
+        ${loginOptions(false)}
+      </div>`;
+    const g = wireLogin(body, false);
     body.querySelector(".ua-login-back").addEventListener("click", renderAccount);
     g.focus({ preventScroll: true });
   }
@@ -764,17 +772,27 @@
         <p class="ua-ap-note">Valgono nei quaderni. ${u ? "Salvate sul tuo account." : "Salvate su questo dispositivo."}</p>`
       )}
       ${apSection("notifiche", ICON.bell, "Notifiche", notifSummary(), `<div data-ua-nt-full>${notifSection()}</div>`)}
+      ${
+        u
+          ? apSection(
+              "cambio",
+              ICON.swap,
+              "Accedi con un altro account",
+              "Scegli tu: Google o Apple",
+              `<div class="ua-login">${loginOptions(true)}</div>`
+            )
+          : ""
+      }
       <ul class="ua-ap-menu">
-        ${u ? item("ua-ap-switch ua-do-switch", ICON.swap, "Accedi con un altro account", "Scegli tu: Google o Apple") : ""}
         ${item("ua-ap-report", ICON.bug, "Segnala un problema", "Qualcosa non va negli appunti o nel sito?", `${ROOT}segnalazioni.html`)}
       </ul>
       ${u ? `<button type="button" class="ua-np-all ua-do-logout">${ICON.logout}<span>Esci</span></button>` : ""}`;
     installAvatarFallbacks(ap);
     const choose = ap.querySelector(".ua-do-choose");
     if (choose) choose.addEventListener("click", () => showLogin());
-    // "Accedi con un altro account": prima si sceglie con cosa (Google o Apple), come per "Accedi"
-    const sw = ap.querySelector(".ua-do-switch");
-    if (sw) sw.addEventListener("click", () => showLogin(true));
+    // "Accedi con un altro account": la tendina con Google, Apple e "Porta le mie spunte"
+    const cambio = ap.querySelector('[data-sec="cambio"] .ua-ap-sec-in');
+    if (cambio) wireLogin(cambio, true);
     ap.querySelectorAll(".ua-theme-seg button").forEach(b =>
       b.addEventListener("click", () => setTheme(b.dataset.theme))
     );
