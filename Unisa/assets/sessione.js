@@ -45,8 +45,10 @@
          (13 dicembre 2026);
      11 = il tempo del giorno non si supera mai: niente margini di 5–10 minuti, tagli arrotondati per difetto, contano
          le attività già spuntate in quel giorno e quello che non ci sta va prima nei giorni con tempo libero
-         (13 dicembre 2026). */
-  const INTRO_V = 11;
+         (13 dicembre 2026);
+     12 = "Togli" toglie un'attività solo da quel giorno e la rimette nei prossimi (st.away); le attività tolte prima
+         con il vecchio "Togli" (st.skip) tornano nel piano (13 dicembre 2026). */
+  const INTRO_V = 12;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -654,8 +656,9 @@
      3. se il tempo non basta, si riprova con le attività accorciate (compress), finché ci stanno. */
   /* pre = minuti già fatti per giorno ({ data: minuti }, pezzi spuntati da `start` in poi): quel giorno ha solo il
      tempo che resta, così rifacendo il piano a metà giornata non si supera il tempo del giorno. */
-  function schedule(cfg, itemsByExam, start, pre) {
+  function schedule(cfg, itemsByExam, start, pre, away) {
     pre = pre || {};
+    away = away || {};
     const cap = Math.round(cfg.hours * 60);
     // minuti di un giorno: le ore al giorno o, con le fasce orarie, le fasce di quel giorno della settimana
     const capWd = s => dayMinDate(cfg, s);
@@ -737,12 +740,31 @@
       used: 0,
       cap: Math.max(0, capOf(s) - (pre[s] || 0))
     }));
+    /* "Togli" su un giorno (st.away = { data: [iid] }, dal 13 dicembre 2026): quell'attività non va più in quel giorno
+       ma nei prossimi. La prima della coda che può andare in questo giorno: si salta quella tolta e, se è una parte,
+       anche le parti dopo dello stesso capitolo (restano in ordine). -1 se nessuna. */
+    const firstFree = (q, date) => {
+      const no = away[date];
+      if (!no) return q.length ? 0 : -1;
+      const stop = new Set();
+      for (let j = 0; j < q.length; j++) {
+        const ch = partOf[q[j].iid];
+        if (no.includes(q[j].iid) || (ch && stop.has(ch))) {
+          if (ch) stop.add(ch);
+          continue;
+        }
+        return j;
+      }
+      return -1;
+    };
     const take = (day, code, budget) => {
       let got = 0;
       const q = queue[code];
       // la parte dopo di un capitolo appena messo segue subito, se nella giornata c'è posto (anche oltre il ritmo)
       while (q.length && (got < budget - 4 || afterPart(day, q[0].iid))) {
-        const it = q[0],
+        const j = firstFree(q, day.date);
+        if (j < 0) break;
+        const it = q[j],
           room = budget - got,
           free = day.cap - day.used - got; // il tempo che resta nel giorno: non si supera mai
         if (free < 5) break;
@@ -753,7 +775,7 @@
           if (it.left <= free) {
             day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m: it.left });
             got += it.left;
-            q.shift();
+            q.splice(j, 1);
             continue;
           }
           if (it.left > day.cap && day.used + got === 0 && free >= 20) {
@@ -769,7 +791,7 @@
         if (it.left <= Math.min(room + 10, free)) {
           day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m: it.left });
           got += it.left;
-          q.shift();
+          q.splice(j, 1);
         } else if (Math.min(room, free) >= 20) {
           const m = f5(Math.min(room, free));
           day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m });
@@ -814,7 +836,7 @@
     projects.forEach(e => (beforeDed[e.code] = remaining(e.code)));
     const left = {};
     tracks.forEach(e => (left[e.code] = remaining(e.code)));
-    return { cap, ded, shown, exams, tracks, dues, days, left, beforeDed, queue, fits, partOf };
+    return { cap, ded, shown, exams, tracks, dues, days, left, beforeDed, queue, fits, partOf, away };
   }
 
   // giorni dedicati: ripasso dei capitoli più importanti, poi l'ultimo giorno simulazione e ripasso a memoria
@@ -899,7 +921,7 @@
   function generate(cfg, itemsByExam, opts) {
     const warnings = [];
     let work = itemsByExam,
-      s = schedule(cfg, work, opts.start, opts.pre);
+      s = schedule(cfg, work, opts.start, opts.pre, opts.away);
     /* Se per qualche esame lo studio non finisce prima dei suoi giorni di ripasso, si accorciano le sue attività
        e si riprova (al massimo 4 volte, e mai sotto metà del tempo pieno): così il ripasso resta. */
     const cutFor = new Set(),
@@ -921,7 +943,7 @@
         }
       });
       if (!changed) break;
-      s = schedule(cfg, work, opts.start, opts.pre);
+      s = schedule(cfg, work, opts.start, opts.pre, opts.away);
     }
     /* se ancora non basta (pochissimi giorni): l'avanzo va nei giorni dedicati o, se non ci sono, negli ultimi giorni
        utili. In `over` restano, per traccia, i minuti messi lì e i giorni (servono al resoconto del ricalcolo). */
@@ -935,6 +957,7 @@
         .filter(d => s.fits(e, d) && (!d.ded || d.ded === e.exam))
         .forEach(d => {
           while (q.length && d.cap - d.used >= 15) {
+            if (s.away[d.date] && s.away[d.date].includes(q[0].iid)) break; // tolta da quel giorno
             const it = q[0],
               free = d.cap - d.used;
             const m = it.left <= free ? it.left : free >= 20 && !it.whole && !s.partOf[it.iid] ? f5(free) : 0;
@@ -1072,6 +1095,11 @@
         ])
     );
     st.done = Object.fromEntries(Object.entries(st.done || {}).filter(([id]) => ids.has(id)));
+    // i giorni passati non servono più in st.away ("Togli" da un giorno)
+    if (st.away) {
+      const t = today();
+      st.away = Object.fromEntries(Object.entries(st.away).filter(([d]) => d >= t));
+    }
   }
   /* Nuovo calendario = pezzi già fatti (anche quelli fatti in anticipo, nei giorni futuri) + piano nuovo.
      Quelli non fatti vengono ripianificati da oggi; se due giorni hanno la stessa data, si uniscono. */
@@ -1095,6 +1123,8 @@
      da oggi in poi si ripianifica tutto quello che manca. Serve la rete solo per leggere i piani di studio. */
   async function build(st, root) {
     const cfg = st.cfg;
+    // "Togli" non elimina più: le attività tolte col vecchio modo (st.skip) tornano nel piano, una volta sola
+    if (st.skip && st.plan && (st.plan.introV || 1) < 12) delete st.skip;
     const from = cfg.start && cfg.start > today() ? cfg.start : today();
     const doneMin = doneMinutes(st);
     const fresh = {},
@@ -1141,7 +1171,8 @@
       courseOf,
       recap,
       sim,
-      pre: doneOn(st, from)
+      pre: doneOn(st, from),
+      away: st.away
     });
     const old = (st.plan && st.plan.items) || {};
     const days = st.plan ? withDone(st, g.days) : g.days;
@@ -1221,7 +1252,8 @@
       courseOf,
       recap: st.plan.recap || {},
       sim: st.plan.sim || {},
-      pre: doneOn(st, from)
+      pre: doneOn(st, from),
+      away: st.away
     });
     st.plan.items = Object.assign({}, st.plan.items, g.items);
     st.plan.days = withDone(st, g.days);
@@ -1409,13 +1441,39 @@
   /* Toglie un'attività dal piano (pulsante "Togli"): sparisce da tutti i giorni, senza spostarla
      né mettere altro al suo posto. I pezzi già spuntati restano. st.skip ricorda le attività tolte,
      così non tornano nei ricalcoli e quando si rifà il piano. */
-  function skip(st, iid) {
-    st.skip = st.skip || {};
-    st.skip[iid] = true;
-    const done = st.done || {};
-    st.plan.days.forEach(d => {
-      d.tasks = d.tasks.filter(x => x.iid !== iid || done[x.id]);
+  /* "Togli" (dal 13 dicembre 2026): toglie l'attività solo da quel giorno e la rimette nei prossimi, come un
+     ricalcolo da oggi (le spunte restano). st.away = { data: [iid] } ricorda i giorni da cui è stata tolta, così
+     non ci torna nemmeno ai ricalcoli dopo. Senza data (vecchio modo) la toglieva dal piano: st.skip, che resta
+     valido per le sessioni salvate prima e si annulla con «Da zero». */
+  function skip(st, iid, date) {
+    if (!date) {
+      st.skip = st.skip || {};
+      st.skip[iid] = true;
+      const done = st.done || {};
+      st.plan.days.forEach(d => {
+        d.tasks = d.tasks.filter(x => x.iid !== iid || done[x.id]);
+      });
+      tidy(st);
+      return;
+    }
+    st.away = st.away || {};
+    st.away[date] = [...new Set((st.away[date] || []).concat(iid))];
+    const from = today();
+    const g = generate(st.cfg, leftByExam(st.plan.items, doneMinutes(st), st.skip), {
+      start: from,
+      courseOf,
+      recap: st.plan.recap || {},
+      sim: st.plan.sim || {},
+      pre: doneOn(st, from),
+      away: st.away
     });
+    st.plan.items = Object.assign({}, st.plan.items, g.items);
+    st.plan.days = withDone(st, g.days);
+    st.plan.start = from;
+    st.plan.warnings = g.warnings;
+    st.plan.notes = g.notes;
+    st.plan.over = g.over;
+    st.plan.fuori = g.fuori;
     tidy(st);
   }
   /* quello che non ci sta nei giorni della sessione, per traccia: [{ c, k, m }] (k = top / prj / pra), dal più grande.
