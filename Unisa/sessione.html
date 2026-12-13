@@ -830,18 +830,6 @@
         gap: 10px;
         margin-top: 16px;
       }
-      .ss-gate .ss-btn[disabled] {
-        opacity: 0.55;
-        cursor: not-allowed;
-      }
-      .ss-soon {
-        padding: 2px 8px;
-        border: 1px solid var(--ua-line);
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--ua-muted);
-      }
       .ss-msg[hidden] {
         display: none;
       }
@@ -1456,25 +1444,18 @@
             return false;
           }
         };
+        // senza accesso: si accede dal Profilo, che apre la scelta dell'account (Google; Apple "in arrivo")
         function loginGate(st) {
           app.innerHTML = `<section class="ss-gate" id="ss-gate">
             <h2>${st && st.plan ? "Accedi per modificare la sessione" : "Accedi per creare la tua sessione"}</h2>
-            <p class="ss-note">La sessione si salva nel tuo account: la ritrovi uguale su telefono e computer, con le spunte e i promemoria.</p>
+            <p class="ss-note">La sessione si salva nel tuo account: la ritrovi uguale su telefono e computer, con le spunte e i promemoria. Accedi dal Profilo e scegli con quale account.</p>
             <div class="ss-gate-b">
-              <button type="button" class="ss-btn solid" id="ss-g-google">Accedi con Google</button>
-              <button type="button" class="ss-btn" disabled aria-disabled="true">Accedi con Apple <span class="ss-soon">in arrivo</span></button>
+              <button type="button" class="ss-btn solid" id="ss-g-open">Accedi dal Profilo</button>
               ${st && st.plan ? `<button type="button" class="ss-btn" id="ss-cancel">Torna al piano</button>` : ""}
             </div>
-            <p class="ss-msg" id="ss-g-err" role="alert" hidden></p>
           </section>`;
-          const g = app.querySelector("#ss-g-google"),
-            err = app.querySelector("#ss-g-err");
-          g.addEventListener("click", () => {
-            if (window.UA && UA.signIn) UA.signIn(g, err);
-            else {
-              err.textContent = "Accesso non disponibile: ricarica la pagina e riprova.";
-              err.hidden = false;
-            }
+          app.querySelector("#ss-g-open").addEventListener("click", () => {
+            if (window.uaApriProfilo) window.uaApriProfilo("accedi");
           });
           const cancel = app.querySelector("#ss-cancel");
           if (cancel)
@@ -1488,7 +1469,7 @@
           if (app.querySelector("#ss-gate") && logged()) render();
         });
         function form(st, add) {
-          if (!logged()) return loginGate(st, add);
+          if (!logged()) return loginGate(st);
           const cfg = (st && st.cfg) || {
             exams: [{}],
             start: S.today(),
