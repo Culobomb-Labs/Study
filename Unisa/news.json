@@ -2,6 +2,13 @@
   "_come_si_usa": "Le notizie per documenti nuovi o aggiornati si creano da sole (per evitarlo scrivi [no news] nel messaggio del commit). Il modo comodo per scriverne una: Actions → Pubblica una news (un modulo da compilare). A mano: aggiungi la notizia IN CIMA alla lista news. Campi: id (unico, es. 2026-10-28-quiz), data (AAAA-MM-GG), titolo, testo (facoltativo), corso (facoltativo: IS, MP, PD), link (facoltativo: percorso di una pagina del sito o indirizzo web), immagine (facoltativa: news/img/nome.jpg, dopo averla caricata in Unisa/news/img). Chi ha le notifiche attive la riceve subito dopo la pubblicazione.",
   "news": [
     {
+      "id": "2026-12-13-sessione-ore-giorno",
+      "data": "2026-12-13",
+      "titolo": "Sessione: il piano non supera più le tue ore al giorno",
+      "testo": "Corretto: in alcuni giorni la Sessione metteva qualche minuto (a volte di più) oltre le ore che avevi scelto. Ora il tempo del giorno non si supera mai e contano anche le attività già spuntate. Se qualcosa non ci sta nei tuoi giorni, il riquadro azzurro dice quanto manca: aggiungendo ore o giorni torna nel piano. Apri la Sessione: il piano si aggiorna da solo e le spunte restano.",
+      "link": "sessione.html"
+    },
+    {
       "id": "2026-12-13-sessione-fasce-priorita",
       "data": "2026-12-13",
       "tipo": "avviso",
