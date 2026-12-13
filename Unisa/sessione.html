@@ -1201,7 +1201,7 @@
                 ],
                 n.mode
               )}</div>
-              <p class="ss-note ss-m-fasce" style="margin-top:10px" ${n.mode === "fasce" ? "" : "hidden"}>Un promemoria all'ora in cui comincia ogni fascia oraria (vedi "Quanto tempo hai"), giorno per giorno.</p>
+              <p class="ss-note ss-m-fasce" style="margin-top:10px" ${n.mode === "fasce" ? "" : "hidden"}>Un promemoria all'ora in cui comincia ogni fascia oraria (vedi "Quanto tempo hai"), giorno per giorno. Nei giorni senza fasce arriva alle 10.</p>
               <div class="ss-m-orari" ${n.mode === "orari" ? "" : "hidden"}>
                 <div class="ss-field" style="margin-top:12px"><span>Quante volte al giorno</span>${seg(
                   "nOre",
@@ -1227,7 +1227,7 @@
            comincia ogni fascia accesa, dalle 7 alle 23 (gli orari in cui parte il controllo su GitHub) */
         const oreFasce = (cfg, wd) => {
           const fx = S.fasceOf(cfg, wd);
-          if (!fx) return [];
+          if (!fx) return [10]; // giorno di studio senza fasce (con "Diverse per giorno"): un promemoria alle 10
           const ore = S.FASCE.filter(x => fx[x.k] && fx[x.k][1] > fx[x.k][0]).map(x =>
             Math.min(23, Math.max(7, Math.floor(fx[x.k][0] / 60)))
           );
@@ -1350,14 +1350,15 @@
           });
           return out;
         }
-        // con "Diverse per giorno": un riquadro apribile per ogni giorno di studio scelto, con il suo totale
+        /* con "Diverse per giorno": un riquadro apribile per ogni giorno di studio scelto, con il suo totale.
+           Le fasce si mettono solo nei giorni che vuoi: di base un giorno non ne ha e vale le ore al giorno. */
         function fxDays(cfg, days, keep) {
           return [1, 2, 3, 4, 5, 6, 0]
             .filter(d => days.includes(d))
             .map(
               d => `<details class="ss-lvs ss-fd" data-day="${d}">
                 <summary><b>${S.WD_LONG[d]}</b> <span class="ss-fd-sum"></span></summary>
-                ${fxRows((keep && keep[d]) || (cfg.fasce && cfg.fasce.giorni && cfg.fasce.giorni[d]) || (cfg.fasce && cfg.fasce.base) || {}, d)}
+                ${fxRows((keep && keep[d]) || (cfg.fasce && cfg.fasce.giorni && cfg.fasce.giorni[d]) || {}, d)}
               </details>`
             )
             .join("");
@@ -1367,7 +1368,7 @@
           const base = (cfg.fasce && cfg.fasce.base) || { m: S.FASCE[0].def, p: S.FASCE[1].def };
           return `<div class="ss-fasce">
             <p class="ss-note" style="margin:16px 0 4px">Fasce orarie · facoltativo</p>
-            <p class="ss-note" style="margin:0 0 8px">Mattina, pomeriggio e sera, con l'orario che vuoi. Ogni giorno vale le ore delle sue fasce, mai più delle ore al giorno.</p>
+            <p class="ss-note" style="margin:0 0 8px">Mattina, pomeriggio e sera, con l'orario che vuoi. Un giorno con le fasce vale le ore delle sue fasce, mai più delle ore al giorno. Con "Diverse per giorno" scegli tu in quali giorni metterle: negli altri valgono le ore al giorno.</p>
             ${seg(
               "fxMode",
               [
@@ -1415,17 +1416,24 @@
                 : `Ogni giorno: ${fmtH(m)} di studio su ${fmtH(cap)} al giorno.`;
             return;
           }
-          let over = 0;
+          let over = 0,
+            con = 0;
           box.querySelectorAll(".ss-fd").forEach(d => {
-            const m = S.fasceMin(readFx(d.querySelector(".ss-fx")));
+            const fx = readFx(d.querySelector(".ss-fx")),
+              m = S.fasceMin(fx);
             if (m > cap) over++;
-            d.querySelector(".ss-fd-sum").innerHTML =
-              `· <span class="${m > cap ? "over" : ""}">${S.fasceText({ fasce: { mode: "uguali", base: readFx(d.querySelector(".ss-fx")) } }, 0) || "nessuna fascia"} · ${fmtH(m)}</span>`;
+            if (m) con++;
+            // un giorno senza fasce vale le ore al giorno
+            d.querySelector(".ss-fd-sum").innerHTML = m
+              ? `· <span class="${m > cap ? "over" : ""}">${S.fasceText({ fasce: { mode: "uguali", base: fx } }, 0)} · ${fmtH(m)}</span>`
+              : `· <span>senza fasce · ${fmtH(cap)}</span>`;
           });
           tot.classList.toggle("over", over > 0);
           tot.textContent = over
             ? `${over === 1 ? "Un giorno supera" : over + " giorni superano"} le ${fmtH(cap)} al giorno: accorcia le fasce o aumenta le ore al giorno.`
-            : `Nessun giorno supera le ${fmtH(cap)} al giorno.`;
+            : con
+              ? `Fasce in ${con === 1 ? "1 giorno" : con + " giorni"}; negli altri valgono le ${fmtH(cap)} al giorno.`
+              : `Apri un giorno e accendi le fasce che vuoi; i giorni senza fasce valgono le ${fmtH(cap)} al giorno.`;
         }
 
         // gli esami del modulo, con in più il corso "add" (se non c'è già) al posto della riga vuota
@@ -1589,11 +1597,7 @@
                   d => (keep[d.dataset.day] = readFx(d.querySelector(".ss-fx")))
                 );
                 const days = [...f.querySelectorAll('input[name="wd"]:checked')].map(i => +i.value);
-                f.querySelector(".ss-fx-d").innerHTML = fxDays(
-                  { fasce: { base: readFx(f.querySelector('.ss-fx[data-wd="base"]')) } },
-                  days,
-                  keep
-                );
+                f.querySelector(".ss-fx-d").innerHTML = fxDays({}, days, keep);
               }
               showFasce(f);
               return;
@@ -1780,11 +1784,19 @@
                 m = S.fasceMin(fx),
                 d = b.closest(".ss-fd"),
                 who = d ? S.WD_LONG[+d.dataset.day] : "Ogni giorno";
-              if (!m) miss(b, `${who}: accendi almeno una fascia oraria (o scegli "Nessuna").`);
+              // con "Diverse per giorno" un giorno senza fasce va bene: vale le ore al giorno
+              if (!m && cfg.fasce.mode === "uguali")
+                miss(b, `${who}: accendi almeno una fascia oraria (o scegli "Nessuna").`);
               else if (m > cap)
                 miss(b, `${who}: le fasce fanno ${S.fmtMin(m)}, più delle ${S.fmtMin(cap)} al giorno.`);
             });
           }
+          if (
+            cfg.fasce &&
+            cfg.fasce.mode === "diverse" &&
+            !Object.values(cfg.fasce.giorni || {}).some(g => S.fasceMin(g) > 0)
+          )
+            miss(f.querySelector(".ss-fx-d"), 'Metti le fasce in almeno un giorno, oppure scegli "Nessuna".');
           if (cfg.notifMode === "fasce" && !cfg.fasce)
             miss(
               f.querySelector(".ss-notif .ss-seg"),

@@ -154,7 +154,8 @@
      ([dalle, alle], null = fascia spenta). cfg.fasce = { mode: "uguali" | "diverse", base: { m, p, s },
      giorni: { "<0-6>": { m, p, s } } } (giorni solo con "diverse"; 0 = domenica). Senza cfg.fasce (o con mode "no")
      ogni giorno di studio vale le ore al giorno (cfg.hours). Con le fasce un giorno vale la somma delle sue fasce,
-     mai più delle ore al giorno: il modulo non lascia salvare fasce che le superano. */
+     mai più delle ore al giorno: il modulo non lascia salvare fasce che le superano. Con "diverse" le fasce si
+     mettono solo nei giorni che si vogliono: un giorno senza fasce vale le ore al giorno, come senza fasce. */
   const FASCE = [
     { k: "m", t: "Mattina", min: 6 * 60, max: 13 * 60, def: [9 * 60, 12 * 60] },
     { k: "p", t: "Pomeriggio", min: 12 * 60, max: 19 * 60, def: [15 * 60, 18 * 60] },
@@ -166,7 +167,10 @@
   const fasceOf = (cfg, wd) => {
     if (!fasceOn(cfg)) return null;
     const f = cfg.fasce;
-    return (f.mode === "diverse" && f.giorni && f.giorni[wd]) || f.base || {};
+    if (f.mode !== "diverse") return f.base || {};
+    // "diverse": solo i giorni con almeno una fascia accesa; gli altri valgono le ore al giorno
+    const g = f.giorni && f.giorni[wd];
+    return g && fasceMin(g) > 0 ? g : null;
   };
   const fasceMin = fx =>
     FASCE.reduce((a, x) => {
