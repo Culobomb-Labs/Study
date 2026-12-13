@@ -36,8 +36,11 @@
          in un giorno (12 dicembre 2026);
      7 = BD 04: paragrafi 3.1 e 3.2 nella terza parte, testi delle tre parti aggiornati (12 dicembre 2026);
      8 = "Quiz del capitolo" apre direttamente il giro di quel capitolo o di quella parte (#cap-<cid>),
-         perché anche i quiz di IS e BD sono divisi in parti come quaderno e Sessione (12 dicembre 2026). */
-  const INTRO_V = 8;
+         perché anche i quiz di IS e BD sono divisi in parti come quaderno e Sessione (12 dicembre 2026);
+     9 = ordine di studio fisso (campo "ord" delle attività): il ricalcolo seguiva l'ordine in cui le attività erano
+         salvate, e le parti aggiunte dopo (es. BD 04 parte 2/3 e 3/3) finivano in fondo o prima della parte 1
+         (13 dicembre 2026). */
+  const INTRO_V = 9;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -888,6 +891,11 @@
         tr = i.tr || i.c;
       if (left >= 5) (out[tr] = out[tr] || []).push(Object.assign({}, i, { m: left }));
     });
+    /* in ordine di studio ("ord", dato da build), non nell'ordine in cui le attività sono salvate: quello cambia
+       quando si aggiungono parti a un capitolo o quando la sessione torna dal cloud. Così la parte 1 viene sempre
+       prima della 2 e della 3. Le attività senza "ord" (piani salvati prima) restano dopo, nel loro ordine. */
+    const ordOf = i => (typeof i.ord === "number" ? i.ord : Infinity);
+    Object.values(out).forEach(list => list.sort((a, b) => ordOf(a) - ordOf(b) || 0));
     return out;
   }
   // minuti già fatti di ogni attività (somma dei pezzi spuntati)
@@ -982,6 +990,8 @@
         .concat(projectItems(e, course, data, root, qz))
         .forEach(i => (fresh[i.iid] = i));
     }
+    // ordine di studio: quello del programma d'esame (capitoli e parti in fila), poi progetto ed esercizio pratico
+    Object.values(fresh).forEach((i, k) => (i.ord = k));
     const g = generate(cfg, leftByExam(fresh, doneMin, st.skip), { start: from, courseOf, recap, sim });
     const old = (st.plan && st.plan.items) || {};
     const days = st.plan ? withDone(st, g.days) : g.days;
