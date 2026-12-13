@@ -1494,39 +1494,17 @@ body:has(.site-foot) .ua-copy {
   overflow: visible;
 }
 .seal .ring {
-  transform-origin: 80px 80px;
+  transform-origin: 24px 24px;
   animation: sealSpin 48s linear infinite;
 }
 .seal text {
-  font-family: var(--f-mono);
-  font-size: 10px;
-  fill: var(--muted);
   text-transform: uppercase;
 }
-/* cappello al centro del sigillo: stesso gradiente della scritta "Unisa"; il cerchio segue il tema
-      (chiaro col cappello nei colori dei corsi del tema chiaro, scuro coi colori pastello) */
+/* sigillo della home: anello, scritta e petali col gradiente del marchio (--ua-b1/2/3) */
 :root {
-  --s-core: var(--surface);
   --s-c1: var(--ua-b1);
   --s-c2: var(--ua-b2);
   --s-c3: var(--ua-b3);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --s-core: #111418;
-    --s-c1: var(--ua-b1);
-    --s-c2: var(--ua-b2);
-    --s-c3: var(--ua-b3);
-  }
-}
-:root[data-theme="dark"] {
-  --s-core: #111418;
-  --s-c1: var(--ua-b1);
-  --s-c2: var(--ua-b2);
-  --s-c3: var(--ua-b3);
-}
-.seal .seal-core {
-  fill: var(--s-core);
 }
 @keyframes sealSpin {
   to {

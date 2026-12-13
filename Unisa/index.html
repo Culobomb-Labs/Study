@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Appunti Unisa</title>
-    <link rel="icon" href="icon.svg?v=10" type="image/svg+xml" />
-    <link rel="icon" href="favicon.ico?v=10" sizes="16x16 32x32 48x48" />
-    <link rel="icon" href="favicon-32.png?v=10" sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=10" />
+    <link rel="icon" href="icon.svg?v=11" type="image/svg+xml" />
+    <link rel="icon" href="favicon.ico?v=11" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="favicon-32.png?v=11" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=11" />
     <meta
       name="description"
       content="Gli appunti dei corsi di Informatica all'Università di Salerno, da leggere ovunque."
@@ -59,47 +59,115 @@
           legge dal browser, anche da telefono.
         </p>
         <div class="seal" aria-hidden="true">
-          <svg viewBox="0 0 160 160">
-            <defs><path id="sealPath" d="M80 80m-52 0a52 52 0 1 1 104 0a52 52 0 1 1-104 0" /></defs>
-            <linearGradient id="sealGrad" gradientUnits="userSpaceOnUse" x1="4" y1="0" x2="36" y2="0">
-              <stop offset="0" style="stop-color: var(--s-c1)" />
-              <stop offset=".55" style="stop-color: var(--s-c2)" />
-              <stop offset="1" style="stop-color: var(--s-c3)" />
-            </linearGradient>
-            <linearGradient id="ringGrad" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="150" y2="0">
-              <stop offset="0" style="stop-color: var(--u-c1, #6b4fd8)" />
-              <stop offset=".55" style="stop-color: var(--u-c2, #2f62e8)" />
-              <stop offset="1" style="stop-color: var(--u-c3, #1c8452)" />
-            </linearGradient>
-            <circle cx="80" cy="80" r="70" fill="none" stroke="url(#ringGrad)" stroke-width="1.5" />
+          <svg viewBox="0 0 48 48">
+            <!-- sigillo: anello con la scritta che gira e quattro petali; i motivi richiamano le sezioni del sito
+                 (righe = Quaderni, spunta = Quiz, puntini = Sessione, stellina = Bacheca) -->
+            <defs>
+              <path id="sealTxt" d="M24 24m-18.4 0a18.4 18.4 0 1 1 36.8 0a18.4 18.4 0 1 1-36.8 0" />
+              <linearGradient id="sealGrad" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="46" y2="46">
+                <stop offset="0" style="stop-color: var(--s-c1)" />
+                <stop offset=".55" style="stop-color: var(--s-c2)" />
+                <stop offset="1" style="stop-color: var(--s-c3)" />
+              </linearGradient>
+            </defs>
+            <circle cx="24" cy="24" r="22.6" fill="none" stroke="url(#sealGrad)" stroke-width=".9" />
+            <circle
+              cx="24"
+              cy="24"
+              r="16.4"
+              fill="none"
+              stroke="url(#sealGrad)"
+              stroke-width=".6"
+              opacity=".8"
+            />
             <g class="ring">
-              <text textLength="322.7" lengthAdjust="spacing">
-                <textPath href="#sealPath" textLength="322.7" lengthAdjust="spacing">
-                  Appunti · Unisa · Informatica · 2° &amp; 3° anno ·
+              <text font-family="Georgia,'Times New Roman',serif" font-size="3.3" fill="url(#sealGrad)">
+                <textPath href="#sealTxt" textLength="114" lengthAdjust="spacing">
+                  APPUNTI · UNISA · INFORMATICA ·
                 </textPath>
               </text>
             </g>
-            <circle
-              class="seal-core"
-              cx="80"
-              cy="80"
-              r="35"
-              fill="#111418"
-              stroke="var(--line,#2a2e33)"
-              stroke-width="1"
-            />
-            <g
-              transform="translate(62 62) scale(.9)"
+            <g transform="rotate(0 24 24)">
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="url(#sealGrad)"
+                fill-opacity="0.18"
+              />
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="none"
+                stroke="url(#sealGrad)"
+                stroke-width="1.05"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M22.9 14.6h2.2M22.6 16.6h2.8M22.9 18.6h2.2"
+                fill="none"
+                stroke="url(#sealGrad)"
+                stroke-width=".55"
+                stroke-linecap="round"
+              />
+            </g>
+            <g transform="rotate(90 24 24)">
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="url(#sealGrad)"
+                fill-opacity="0.18"
+              />
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="none"
+                stroke="url(#sealGrad)"
+                stroke-width="1.05"
+                stroke-linejoin="round"
+              />
+            </g>
+            <g transform="rotate(180 24 24)">
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="url(#sealGrad)"
+                fill-opacity="0.18"
+              />
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="none"
+                stroke="url(#sealGrad)"
+                stroke-width="1.05"
+                stroke-linejoin="round"
+              />
+              <circle cx="23.2" cy="15.4" r=".42" fill="url(#sealGrad)" />
+              <circle cx="24.8" cy="15.4" r=".42" fill="url(#sealGrad)" />
+              <circle cx="23.2" cy="17.2" r=".42" fill="url(#sealGrad)" />
+              <circle cx="24.8" cy="17.2" r=".42" fill="url(#sealGrad)" />
+              <circle cx="23.2" cy="19" r=".42" fill="url(#sealGrad)" />
+              <circle cx="24.8" cy="19" r=".42" fill="url(#sealGrad)" />
+            </g>
+            <g transform="rotate(270 24 24)">
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="url(#sealGrad)"
+                fill-opacity="0.18"
+              />
+              <path
+                d="M24 10.40c2.85 4.58 3.80 8.12 0 13.10-3.80-4.98-2.85-8.52 0-13.10z"
+                fill="none"
+                stroke="url(#sealGrad)"
+                stroke-width="1.05"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M24 14.9c.2 1 .6 1.4 1.6 1.6-1 .2-1.4.6-1.6 1.6-.2-1-.6-1.4-1.6-1.6 1-.2 1.4-.6 1.6-1.6z"
+                fill="url(#sealGrad)"
+              />
+            </g>
+            <path
+              d="M30.3 24.1l1 1 1.9-2.1"
               fill="none"
               stroke="url(#sealGrad)"
-              stroke-width="2.4"
-              stroke-linejoin="round"
+              stroke-width=".6"
               stroke-linecap="round"
-            >
-              <path d="M4 15 20 8l16 7-16 7z" />
-              <path d="M11 18.5v7c0 2.5 4 4.5 9 4.5s9-2 9-4.5v-7" />
-              <path d="M36 15v9" />
-            </g>
+              stroke-linejoin="round"
+            />
           </svg>
         </div>
       </div>
@@ -152,7 +220,9 @@
           </svg>
         </span>
         <span class="rep-t">Hai trovato un problema?</span>
-        <span class="rep-x">Negli appunti, nei quiz o nel sito: segnalalo e ricevi una notifica a ogni aggiornamento.</span>
+        <span class="rep-x"
+          >Negli appunti, nei quiz o nel sito: segnalalo e ricevi una notifica a ogni aggiornamento.</span
+        >
         <span class="rep-go"><b>Segnala </b><span aria-hidden="true">→</span></span>
       </a>
     </main>
@@ -450,7 +520,11 @@
       /* Accompagnamento al lavoro: firme dei seminari della propria parità e prossimo seminario
          (dati in assets/seminari.js). Compare solo a chi ha iniziato il corso: un capitolo spuntato,
          la parità scelta o una firma. Senza parità, la riga ricorda di sceglierla nel Profilo. */
-      const DAY_SHORT = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" });
+      const DAY_SHORT = new Intl.DateTimeFormat("it-IT", {
+        weekday: "short",
+        day: "numeric",
+        month: "short"
+      });
       function addFirme(card) {
         const F = window.SEMINARI_FIRME;
         if (!F) return;
@@ -468,7 +542,9 @@
           const next = document.createElement("p");
           next.className = "pg-next";
           const when =
-            st.prossimo.d === st.oggi ? "Oggi" : "Prossimo: " + DAY_SHORT.format(new Date(st.prossimo.d + "T12:00:00"));
+            st.prossimo.d === st.oggi
+              ? "Oggi"
+              : "Prossimo: " + DAY_SHORT.format(new Date(st.prossimo.d + "T12:00:00"));
           next.textContent = `${when} · ${st.prossimo.t}`;
           card.append(next);
         }

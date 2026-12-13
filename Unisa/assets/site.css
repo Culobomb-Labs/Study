@@ -194,7 +194,7 @@
   flex: none;
   display: block;
   transition: transform 0.2s var(--ua-ease);
-} /* il tocco del sigillo della home, a linee, col gradiente dei corsi */
+} /* il logo: anello e quattro petali velati (versione piccola del sigillo della home), col gradiente del marchio */
 .ua-brand:hover .ua-logo {
   transform: rotate(-6deg);
 }
