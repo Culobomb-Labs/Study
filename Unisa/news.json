@@ -2,6 +2,13 @@
   "_come_si_usa": "Le notizie per documenti nuovi o aggiornati si creano da sole (per evitarlo scrivi [no news] nel messaggio del commit). Il modo comodo per scriverne una: Actions → Pubblica una news (un modulo da compilare). A mano: aggiungi la notizia IN CIMA alla lista news. Campi: id (unico, es. 2026-10-28-quiz), data (AAAA-MM-GG), titolo, testo (facoltativo), corso (facoltativo: IS, MP, PD), link (facoltativo: percorso di una pagina del sito o indirizzo web), immagine (facoltativa: news/img/nome.jpg, dopo averla caricata in Unisa/news/img). Chi ha le notifiche attive la riceve subito dopo la pubblicazione.",
   "news": [
     {
+      "id": "2026-12-13-sessione-da-zero",
+      "data": "2026-12-13",
+      "titolo": "Sessione: rifai da capo un capitolo con «Da zero»",
+      "testo": "Se un capitolo risulta già spuntato o tolto con \"Togli\" ma vuoi rifarlo, apri Modifica → Livello per capitolo: accanto a quei capitoli c'è una nota. Scegli «Da zero» e salva: il capitolo (o la parte) torna nel piano da capo, in ordine. Gli altri capitoli restano come sono.",
+      "link": "sessione.html"
+    },
+    {
       "id": "2026-12-13-sessione-fasce-temporanee",
       "data": "2026-12-13",
       "titolo": "Sessione: fasce di sempre, temporanee o tutte e due",
