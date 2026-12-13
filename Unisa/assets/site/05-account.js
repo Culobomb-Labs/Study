@@ -22,7 +22,8 @@
     CLOUD_DIRTY = "ua-cloud-dirty",
     CLOUD_MSG = "ua-cloud-msg",
     CLOUD_PROV = "ua-cloud-prov", // con cosa si è entrati ("google.com" o "github.com"): resta su questo dispositivo
-    CLOUD_GH = "ua-cloud-gh"; // username di GitHub ({ id, login }): Firebase non lo salva nell'account
+    CLOUD_GH = "ua-cloud-gh", // username di GitHub ({ id, login }): Firebase non lo salva nell'account
+    CLOUD_AV = "ua-cloud-av"; // ultima foto e iniziale del Profilo: si mostrano subito, prima che Firebase carichi
   const PROGRESS_KEYS = new Set();
   CORSI.forEach(c =>
     c.docs.forEach(d => {
@@ -408,7 +409,7 @@
       );
     } else {
       cloudRef = null;
-      [CLOUD_ON, CLOUD_UID, CLOUD_DIRTY, CLOUD_PROV, CLOUD_GH].forEach(rawDel);
+      [CLOUD_ON, CLOUD_UID, CLOUD_DIRTY, CLOUD_PROV, CLOUD_GH, CLOUD_AV].forEach(rawDel);
     }
     paintAccount();
     if (ap && !ap.hidden) renderAccount();
@@ -691,12 +692,24 @@
       .forEach(img => img.addEventListener("error", () => img.remove(), { once: true }));
   }
   function paintAccount() {
+    // foto e iniziale dell'ultima volta: mentre Firebase carica (a ogni pagina) si mostra quella, non l'omino
+    let saved = null;
+    if (cloudUser) {
+      saved = { a: avatarOf(cloudUser, true), w: nameOf(cloudUser) || cloudUser.email || "il tuo account" };
+      if (rawGet(CLOUD_AV) !== JSON.stringify(saved)) rawSet(CLOUD_AV, JSON.stringify(saved));
+    } else if (rawGet(CLOUD_ON) === "1") {
+      try {
+        saved = JSON.parse(rawGet(CLOUD_AV) || "null");
+      } catch (e) {}
+    } else rawDel(CLOUD_AV);
     document.querySelectorAll(".ua-open-sync").forEach(b => {
-      if (cloudUser) {
-        const who = nameOf(cloudUser) || cloudUser.email || "il tuo account";
+      if (saved && saved.a) {
+        const who = saved.w || "il tuo account";
         const ic = b.querySelector(".ua-tab-ic") || b; // nella barra in basso la foto prende il posto dell'icona, la scritta resta
-        ic.innerHTML = avatarOf(cloudUser, true);
-        installAvatarFallbacks(ic);
+        if (ic.innerHTML !== saved.a) {
+          ic.innerHTML = saved.a;
+          installAvatarFallbacks(ic);
+        }
         b.setAttribute("aria-label", `Profilo: accesso fatto come ${who}, spunte sincronizzate`);
         b.title = `Accesso fatto come ${who}`;
       } else {
