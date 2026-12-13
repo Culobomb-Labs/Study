@@ -257,6 +257,13 @@
       .ss-lv-row[hidden] {
         display: none;
       }
+      /* capitolo già fatto in parte o tolto: si rifà da capo scegliendo "Da zero" */
+      .ss-lv-prog {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--ua-muted);
+      }
       .ss-lv-row .ss-seg span {
         padding: 4px 10px;
         font-size: 13px;
@@ -1126,6 +1133,29 @@
           n ? ` · ${n} ${n === 1 ? "capitolo diverso" : "capitoli diversi"}` : " · facoltativo";
         const examLv = row =>
           +(row.querySelector(`input[name="lv${row.dataset.k}"]:checked`) || { value: 0 }).value;
+        /* Capitoli già fatti in parte (spuntati) o tolti con "Togli", per il riquadro "Livello per capitolo":
+           { "<id>": { m: minuti spuntati, tolto } }. Scegliendo "Da zero" su uno di questi, al salvataggio il
+           capitolo (o la parte) riparte da capo: le spunte vecchie si tolgono e torna nel piano (13 dicembre 2026). */
+        let formSt = null;
+        function progressOf(code) {
+          const out = {},
+            st = formSt;
+          if (!st || !st.plan) return out;
+          const done = st.done || {},
+            pre = code + ".";
+          st.plan.days.forEach(d =>
+            d.tasks.forEach(t => {
+              if (!done[t.id] || !t.iid.startsWith(pre)) return;
+              const id = t.iid.slice(pre.length);
+              (out[id] = out[id] || { m: 0 }).m += t.m;
+            })
+          );
+          Object.keys(st.skip || {}).forEach(iid => {
+            if (iid.startsWith(pre))
+              (out[iid.slice(pre.length)] = out[iid.slice(pre.length)] || { m: 0 }).tolto = true;
+          });
+          return out;
+        }
         function fillLvs(row) {
           const box = row.querySelector(".ss-lvs");
           if (!box || box.dataset.ok || box.dataset.wait) return;
@@ -1133,6 +1163,7 @@
             k = row.dataset.k,
             saved = JSON.parse(box.dataset.lvs || "{}"),
             base = examLv(row),
+            prog = progressOf(c ? c.code : row.querySelector('[name="code"]').value),
             list = box.querySelector(".ss-lvs-l");
           box.dataset.wait = "1";
           list.innerHTML = `<p class="ss-note">Carico i capitoli…</p>`;
@@ -1141,15 +1172,20 @@
               list.innerHTML =
                 data.topics
                   .filter(t => !t.intro)
-                  .map(
-                    t =>
-                      `<div class="ss-lv-row" data-id="${esc(t.id)}" data-full="${t.full ? 1 : ""}" data-prove="${esc((t.prove || []).join(" "))}" ${t.id in saved ? "data-set" : ""}>
-                        <span>Cap. ${esc(t.ch)} · ${esc(t.t)}</span>${seg(
+                  .map(t => {
+                    const p = prog[t.id],
+                      v = t.id in saved ? saved[t.id] : base;
+                    /* già fatto in parte o tolto: "Da zero" non è già scelto, così sceglierlo lo rifà da capo */
+                    const note = p
+                      ? `<small class="ss-lv-prog">${p.tolto ? "Tolto dal piano" : `Già spuntato: ${S.fmtMin(p.m)}`} · scegli «Da zero» per rifarlo da capo</small>`
+                      : "";
+                    return `<div class="ss-lv-row" data-id="${esc(t.id)}" data-full="${t.full ? 1 : ""}" data-prove="${esc((t.prove || []).join(" "))}" ${t.id in saved ? "data-set" : ""} ${p ? "data-prog" : ""}>
+                        <span>Cap. ${esc(t.ch)} · ${esc(t.t)}${note}</span>${seg(
                           `lvc${k}-${t.id}`,
                           S.LEVELS.map(l => [l.v, l.t]),
-                          t.id in saved ? saved[t.id] : base
-                        )}</div>`
-                  )
+                          p && v === 0 ? -1 : v
+                        )}</div>`;
+                  })
                   .join("") +
                 `<p class="ss-note">Di base vale "Quanto lo sai già": cambia solo i capitoli che sai meglio o peggio.</p>`;
               box.dataset.ok = "1";
@@ -1553,6 +1589,7 @@
         });
         function form(st, add) {
           if (!logged()) return loginGate(st);
+          formSt = st || null;
           const cfg = (st && st.cfg) || {
             exams: [{}],
             start: S.today(),
@@ -1682,12 +1719,22 @@
               // il livello dell'esame vale per i capitoli che non hai cambiato a mano
               row.querySelectorAll(".ss-lv-row:not([data-set])").forEach(r => {
                 const i = r.querySelector(`input[value="${e.target.value}"]`);
-                if (i) i.checked = true;
+                if (!i) return;
+                // un capitolo già fatto in parte resta com'è finché non scegli tu "Da zero"
+                if ("prog" in r.dataset && +e.target.value === 0)
+                  r.querySelectorAll("input").forEach(x => (x.checked = false));
+                else i.checked = true;
               });
               countLvs(row);
             }
             if (row && e.target.name.startsWith("lvc")) {
-              e.target.closest(".ss-lv-row").dataset.set = "";
+              const r = e.target.closest(".ss-lv-row");
+              r.dataset.set = "";
+              // "Da zero" su un capitolo già fatto in parte o tolto: al salvataggio riparte da capo
+              if ("prog" in r.dataset) {
+                if (+e.target.value === 0) r.dataset.reset = "";
+                else delete r.dataset.reset;
+              }
               countLvs(row);
             }
             if (row && e.target.name === "scope" + row.dataset.k) showScope(row);
@@ -1739,10 +1786,17 @@
             const box = row.querySelector(".ss-lvs");
             if (box) {
               const lvs = {};
+              const savedLvs = JSON.parse(box.dataset.lvs || "{}");
               if (box.dataset.ok)
                 row.querySelectorAll(".ss-lv-row").forEach(r => {
                   const i = r.querySelector("input:checked");
                   if (i && +i.value !== e.lv) lvs[r.dataset.id] = +i.value;
+                  // nessuna scelta (capitolo già fatto in parte, vedi fillLvs): resta quello salvato
+                  if (!i && r.dataset.id in savedLvs && savedLvs[r.dataset.id] !== e.lv)
+                    lvs[r.dataset.id] = savedLvs[r.dataset.id];
+                  // da rifare da capo (vedi progressOf): lo legge submit, non resta nella sessione
+                  if ("reset" in r.dataset && i && +i.value === 0)
+                    (e._reset = e._reset || []).push(r.dataset.id);
                 });
               else
                 Object.entries(JSON.parse(box.dataset.lvs || "{}")).forEach(([id, v]) => {
@@ -1907,6 +1961,22 @@
           btn.disabled = true;
           btn.textContent = "Preparo il piano…";
           const next = Object.assign({ v: 1, done: {} }, st || {}, { cfg });
+          /* capitoli rimessi "Da zero": le loro spunte e il loro "Togli" non contano più, così tornano nel piano
+             interi (le spunte di oggi restano: oggi l'hai fatto davvero) */
+          const reset = new Set();
+          cfg.exams.forEach(e => {
+            (e._reset || []).forEach(id => reset.add(`${e.code}.${id}`));
+            delete e._reset;
+          });
+          if (reset.size && next.plan) {
+            const t = S.today();
+            next.done = Object.assign({}, next.done);
+            next.plan.days.forEach(d => {
+              if (d.date < t) d.tasks.forEach(x => reset.has(x.iid) && delete next.done[x.id]);
+            });
+            if (next.skip)
+              next.skip = Object.fromEntries(Object.entries(next.skip).filter(([iid]) => !reset.has(iid)));
+          }
           try {
             await S.build(next, ROOT);
             S.save(next);
