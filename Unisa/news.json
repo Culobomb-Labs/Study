@@ -2,6 +2,13 @@
   "_come_si_usa": "Le notizie per documenti nuovi o aggiornati si creano da sole (per evitarlo scrivi [no news] nel messaggio del commit). Il modo comodo per scriverne una: Actions → Pubblica una news (un modulo da compilare). A mano: aggiungi la notizia IN CIMA alla lista news. Campi: id (unico, es. 2026-10-28-quiz), data (AAAA-MM-GG), titolo, testo (facoltativo), corso (facoltativo: IS, MP, PD), link (facoltativo: percorso di una pagina del sito o indirizzo web), immagine (facoltativa: news/img/nome.jpg, dopo averla caricata in Unisa/news/img). Chi ha le notifiche attive la riceve subito dopo la pubblicazione.",
   "news": [
     {
+      "id": "2026-12-13-sessione-fasce-temporanee",
+      "data": "2026-12-13",
+      "titolo": "Sessione: fasce di sempre, temporanee o tutte e due",
+      "testo": "Le fasce orarie ora stanno in un'unica sezione: scegli Nessuna, Di sempre, Temporanee o Entrambe. Di sempre: uguali tutti i giorni oppure solo nei giorni che vuoi (negli altri valgono le ore al giorno). Temporanee: le fasce di un giorno preciso, al posto di quelle di sempre; spente tutte, quel giorno niente studio. Prendono il posto di \"Giorni con meno tempo\": quelli che avevi sono già convertiti.",
+      "link": "sessione.html"
+    },
+    {
       "id": "2026-12-13-sessione-ore-giorno",
       "data": "2026-12-13",
       "titolo": "Sessione: il piano non supera più le tue ore al giorno",

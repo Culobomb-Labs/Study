@@ -1392,30 +1392,62 @@
             )
             .join("");
         }
+        /* Fasce orarie, tutte in una sezione (13 dicembre 2026): si sceglie quali usare.
+           - "Di sempre": per giorno della settimana, uguali tutti i giorni o diverse per giorno (cfg.fasce);
+           - "Temporanee": solo per giorni precisi (cfg.fasceDate), al posto di quelle di sempre quel giorno;
+           - "Entrambe": le due insieme. Nessuna delle due è obbligatoria. In cfg.fasceTipo la scelta, per il modulo. */
+        const fxTipoOf = cfg => {
+          if (["no", "sempre", "temp", "entrambe"].includes(cfg.fasceTipo)) return cfg.fasceTipo;
+          const sempre = S.fasceOn(cfg),
+            temp = !!offRows(cfg);
+          return sempre && temp ? "entrambe" : sempre ? "sempre" : temp ? "temp" : "no";
+        };
         function fasceBox(cfg) {
-          const mode = S.fasceOn(cfg) ? cfg.fasce.mode : "no";
+          const tipo = fxTipoOf(cfg),
+            sempre = tipo === "sempre" || tipo === "entrambe",
+            temp = tipo === "temp" || tipo === "entrambe";
+          const mode = S.fasceOn(cfg) ? cfg.fasce.mode : "uguali";
           const base = (cfg.fasce && cfg.fasce.base) || { m: S.FASCE[0].def, p: S.FASCE[1].def };
           return `<div class="ss-fasce">
             <p class="ss-note" style="margin:16px 0 4px">Fasce orarie · facoltativo</p>
-            <p class="ss-note" style="margin:0 0 8px">Mattina, pomeriggio e sera, con l'orario che vuoi. Un giorno con le fasce vale le ore delle sue fasce, mai più delle ore al giorno. Con "Diverse per giorno" scegli tu in quali giorni metterle: negli altri valgono le ore al giorno.</p>
+            <p class="ss-note" style="margin:0 0 8px">Mattina, pomeriggio e sera, con l'orario che vuoi: quelle di sempre, quelle temporanee di un giorno preciso o tutte e due. Un giorno con le fasce vale le ore delle sue fasce, mai più delle ore al giorno.</p>
             ${seg(
-              "fxMode",
+              "fxTipo",
               [
                 ["no", "Nessuna"],
-                ["uguali", "Uguali tutti i giorni"],
-                ["diverse", "Diverse per giorno"]
+                ["sempre", "Di sempre"],
+                ["temp", "Temporanee"],
+                ["entrambe", "Entrambe"]
               ],
-              mode
+              tipo
             )}
-            <div class="ss-fx-u" style="margin-top:12px" ${mode === "uguali" ? "" : "hidden"}>${fxRows(base, "base")}</div>
-            <div class="ss-fx-d" style="margin-top:12px;display:grid;gap:8px" ${mode === "diverse" ? "" : "hidden"}>${fxDays(cfg, cfg.days || [])}</div>
-            <p class="ss-note ss-fx-tot" ${mode === "no" ? "hidden" : ""}></p>
+            <div class="ss-fx-sempre" style="margin-top:14px" ${sempre ? "" : "hidden"}>
+              <p class="ss-note" style="margin:0 0 8px"><b>Di sempre.</b> Con "Diverse per giorno" scegli tu in quali giorni metterle: negli altri valgono le ore al giorno.</p>
+              ${seg(
+                "fxMode",
+                [
+                  ["uguali", "Uguali tutti i giorni"],
+                  ["diverse", "Diverse per giorno"]
+                ],
+                mode
+              )}
+              <div class="ss-fx-u" style="margin-top:12px" ${mode === "uguali" ? "" : "hidden"}>${fxRows(base, "base")}</div>
+              <div class="ss-fx-d" style="margin-top:12px;display:grid;gap:8px" ${mode === "diverse" ? "" : "hidden"}>${fxDays(cfg, cfg.days || [])}</div>
+              <p class="ss-note ss-fx-tot"></p>
+            </div>
+            <div class="ss-fx-temp" style="margin-top:14px" ${temp ? "" : "hidden"}>
+              <p class="ss-note" style="margin:0 0 8px"><b>Temporanee · facoltative.</b> Per un imprevisto o un impegno: quel giorno valgono queste fasce al posto di quelle di sempre. Spegnile tutte per non studiare quel giorno.</p>
+              <div id="ss-offs">${offRows(cfg)}</div>
+              <button type="button" class="ss-btn" id="ss-off-add">+ Aggiungi un giorno</button>
+            </div>
           </div>`;
         }
-        // le fasce scritte nel modulo, come in cfg.fasce (null con "Nessuna")
+        const fxTipo = f => (f.querySelector('input[name="fxTipo"]:checked') || { value: "no" }).value;
+        // le fasce di sempre scritte nel modulo, come in cfg.fasce (null se non si usano)
         function readFasce(f) {
-          const mode = (f.querySelector('input[name="fxMode"]:checked') || { value: "no" }).value;
-          if (mode === "no") return null;
+          const tipo = fxTipo(f);
+          if (tipo !== "sempre" && tipo !== "entrambe") return null;
+          const mode = (f.querySelector('input[name="fxMode"]:checked') || { value: "uguali" }).value;
           const out = { mode, base: readFx(f.querySelector('.ss-fx[data-wd="base"]')) };
           if (mode === "diverse") {
             out.giorni = {};
@@ -1444,9 +1476,11 @@
                 ? `Le fasce fanno ${fmtH(m)}: più delle ${fmtH(cap)} al giorno.`
                 : `Quel giorno: ${fmtH(m)} di studio.`;
           });
+          const tipo = fxTipo(f);
+          box.querySelector(".ss-fx-sempre").hidden = !fasce;
+          box.querySelector(".ss-fx-temp").hidden = tipo !== "temp" && tipo !== "entrambe";
           box.querySelector(".ss-fx-u").hidden = !fasce || fasce.mode !== "uguali";
           box.querySelector(".ss-fx-d").hidden = !fasce || fasce.mode !== "diverse";
-          tot.hidden = !fasce;
           if (!fasce) return;
           if (fasce.mode === "uguali") {
             const m = S.fasceMin(fasce.base);
@@ -1553,10 +1587,6 @@
                 )
                 .join("")}</div>
               ${fasceBox(cfg)}
-              <p class="ss-note" style="margin:16px 0 4px">Fasce di un giorno preciso · facoltativo</p>
-              <p class="ss-note" style="margin:0 0 8px">Per un imprevisto o un impegno: quel giorno valgono queste fasce al posto di quelle di sempre. Spegnile tutte per non studiare quel giorno.</p>
-              <div id="ss-offs">${offRows(cfg)}</div>
-              <button type="button" class="ss-btn" id="ss-off-add">+ Aggiungi un giorno</button>
             </fieldset>
             <fieldset><legend>Ripasso prima di ogni esame</legend>
               <div class="ss-field"><span>Giorni di solo ripasso e simulazione, subito prima dell'appello</span>${seg(
@@ -1629,7 +1659,7 @@
                   if (next) a.value = next.value;
                 }
               }
-              if (e.target.name === "wd" || e.target.name === "fxMode") {
+              if (e.target.name === "wd" || e.target.name === "fxMode" || e.target.name === "fxTipo") {
                 // con "Diverse per giorno" un riquadro per ogni giorno di studio scelto (tiene quello già scritto)
                 const keep = {};
                 f.querySelectorAll(".ss-fd").forEach(
@@ -1744,7 +1774,8 @@
             hours: +f.querySelector('input[name="hours"][type="range"]').value,
             days: [...f.querySelectorAll('input[name="wd"]:checked')].map(i => +i.value),
             off: [], // "Giorni con meno tempo" non c'è più: ora sono le fasce di un giorno preciso
-            fasceDate: readFasceDate(f),
+            fasceTipo: fxTipo(f),
+            fasceDate: ["temp", "entrambe"].includes(fxTipo(f)) ? readFasceDate(f) : [],
             ded: +(f.querySelector('input[name="ded"]:checked') || { value: 2 }).value,
             ...readNotif(f.querySelector(".ss-notif"))
           };
@@ -1808,7 +1839,9 @@
             miss(start, "La data di inizio deve venire prima degli esami.");
           if (!cfg.days.length)
             miss(f.querySelector(".ss-days"), "Scegli almeno un giorno in cui puoi studiare.");
-          f.querySelectorAll(".ss-off").forEach(r => {
+          // le fasce temporanee contano (e si controllano) solo se scelte
+          const temp = ["temp", "entrambe"].includes(cfg.fasceTipo) ? [...f.querySelectorAll(".ss-off")] : [];
+          temp.forEach(r => {
             const d = r.querySelector('[name="offDate"]');
             if (!d.value) miss(d, "Scegli la data del giorno con le sue fasce, oppure toglilo con la ✕.");
             const m = S.fasceMin(readFx(r.querySelector(".ss-fx")));
