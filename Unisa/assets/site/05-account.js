@@ -816,7 +816,10 @@
       }
     });
   }
+  let apJustOpened = false; // il clic che apre il pannello non deve anche chiuderlo (vedi il clic fuori, sotto)
   function openAccount(trigger) {
+    apJustOpened = true;
+    setTimeout(() => (apJustOpened = false));
     if (!cloudUser) fbAuth().catch(() => {}); // la libreria arriva mentre leggi: il tocco su "Accedi" apre subito Google
     if (!ap) buildAccountPanel();
     if (pal && !pal.hidden) closeSearch();
@@ -843,8 +846,12 @@
     document.querySelectorAll(".ua-open-sync").forEach(b => b.setAttribute("aria-expanded", "false"));
     if (!noFocus && apTrigger && document.contains(apTrigger)) apTrigger.focus({ preventScroll: true });
   }
+  // clic fuori dal pannello: si chiude. Non vale per il clic che lo ha appena aperto (es. "Accedi dal Profilo"
+  // nella Sessione) né per un pulsante del pannello che ne cambia il contenuto (es. "Accedi", "Indietro"):
+  // quel pulsante non è più nella pagina e sembrerebbe un clic fuori.
   document.addEventListener("click", e => {
-    if (ap && !ap.hidden && !phone() && !e.target.closest(".ua-np-box, .ua-open-sync")) closeAccount(true);
+    if (!ap || ap.hidden || phone() || apJustOpened || !e.target.isConnected) return;
+    if (!e.target.closest(".ua-np-box, .ua-open-sync")) closeAccount(true);
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && ap && !ap.hidden) {
