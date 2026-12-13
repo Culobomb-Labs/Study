@@ -1,4 +1,4 @@
-/* Appunti Unisa · Sessione d'esami: il "motore" condiviso dalla pagina sessione.html (impostazione e calendario)
+/* Studium (Appunti Unisa) · Sessione d'esami: il "motore" condiviso dalla pagina sessione.html (impostazione e calendario)
    e dalla home (card "Sessione"). Non disegna niente: prepara i dati.
 
    Indice:

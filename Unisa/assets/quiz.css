@@ -1,4 +1,4 @@
-/* Appunti Unisa · stile comune dei quiz (usato da tutte le pagine "Quiz XX.html" insieme ad assets/quiz.js).
+/* Studium (Appunti Unisa) · stile comune dei quiz (usato da tutte le pagine "Quiz XX.html" insieme ad assets/quiz.js).
    Layout: una colonna di lettura. Scelta del capitolo → una domanda alla volta → risultato con gli errori da rivedere.
    Il colore del corso (--c, --c-soft) lo mette ogni pagina nel suo <style>; verde/rosso solo per giusto/sbagliato. */
 :root {

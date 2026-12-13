@@ -182,6 +182,16 @@ h1 .h1-l + .h1-l {
 h1 .h1-dot {
   display: none;
 }
+/* home: il nome del sito, "Studium", tutto in corsivo col gradiente oro */
+h1 .h1-name {
+  font-style: italic;
+  font-weight: 400;
+  padding-right: 0.06em;
+  background: linear-gradient(90deg, var(--u-c1), var(--u-c2) 55%, var(--u-c3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 
 .lede {
   grid-column: 1;
@@ -1535,6 +1545,10 @@ body:has(.site-foot) .ua-copy {
     top: 92px;
     width: 100px;
     height: 100px;
+  }
+  /* il sigillo sta a destra del titolo: la descrizione non deve finirci sotto */
+  .lede {
+    padding-right: 108px;
   }
   .stats {
     grid-row: auto !important;

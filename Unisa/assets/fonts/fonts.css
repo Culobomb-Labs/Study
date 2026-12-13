@@ -1,4 +1,4 @@
-/* Appunti Unisa · caratteri del sito, salvati sul sito invece che presi da Google Fonts.
+/* Studium (Appunti Unisa) · caratteri del sito, salvati sul sito invece che presi da Google Fonts.
    Così la pagina non aspetta un altro server e i caratteri ci sono anche offline. Il browser scarica solo i
    file dei caratteri che una pagina usa davvero, e solo per le lettere che servono (unicode-range).
    File woff2 dai pacchetti Fontsource (licenza SIL Open Font License, vedi LICENSE.txt): latin e latin-ext.

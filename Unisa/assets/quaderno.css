@@ -1,4 +1,4 @@
-/* Appunti Unisa · stile comune dei quaderni (si carica dopo lo stile del quaderno e lo rinnova).
+/* Studium (Appunti Unisa) · stile comune dei quaderni (si carica dopo lo stile del quaderno e lo rinnova).
    Usa i colori del sito (--ua-…) e il colore del corso del quaderno (--acc). Niente carta a quadretti:
    sfondo pulito con una luce del colore del corso in alto, capitoli in schede, indice in una scheda fissa. */
 :root {

@@ -327,7 +327,7 @@ def head_meta(root, title, desc, rel):
             f'<link rel="apple-touch-icon" href="{root}apple-touch-icon.png?v=11">\n'
             f'<link rel="manifest" href="{root}manifest.webmanifest">\n'
             f'<meta property="og:type" content="article">\n'
-            f'<meta property="og:site_name" content="Appunti Unisa">\n'
+            f'<meta property="og:site_name" content="Studium">\n'
             f'<meta property="og:title" content="{t}">\n'
             f'<meta property="og:description" content="{d}">\n'
             f'<meta property="og:url" content="{page_url}">\n'
@@ -482,8 +482,8 @@ def main():
                     index_secs += quiz_sections(rel, page)
             root = "../" * rel.count("/")
             c = doc_course.get(rel)
-            title = doc_names.get(rel) or (re.search(r"<title>(.*?)</title>", page, re.S | re.I) or [None, "Appunti Unisa"])[1]
-            desc = f"{c['name']} · Appunti Unisa" if c else "Appunti Unisa"
+            title = doc_names.get(rel) or (re.search(r"<title>(.*?)</title>", page, re.S | re.I) or [None, "Studium"])[1]
+            desc = f"{c['name']} · Studium" if c else "Studium"
             with open(full, "w", encoding="utf-8") as f:
                 f.write(inject(page, root, rel, head_meta(root, title, desc, rel)))
             print(f"collegata  {rel}  (home: {root or './'}, immagini estratte: {n_img})")

@@ -1,4 +1,4 @@
-/* Appunti Unisa · motore comune dei quiz.
+/* Studium (Appunti Unisa) · motore comune dei quiz.
    Ogni pagina "Quiz XX.html" contiene solo i dati (CHAPTERS, Q e, se ci sono, TRACCE ed ESERCIZI) e chiama
    UaQuiz.avvia({ ... }) con le sue impostazioni: chiavi di salvataggio, testi della pagina iniziale e simulazioni.
    Qui c'è tutto il resto, uguale per tutti i corsi:

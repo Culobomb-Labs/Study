@@ -1,4 +1,4 @@
-/* Appunti Unisa · script comune a tutte le pagine (assets/site.js).
+/* Studium (Appunti Unisa) · script comune a tutte le pagine (assets/site.js).
    Si carica con: <script src=".../assets/site.js" data-root="percorso/della/home/" data-page="percorso/della/pagina"></script>
    (lo aggiunge da solo lo script di pubblicazione, .github/scripts/build_site.py).
 

@@ -1,4 +1,4 @@
-/* Appunti Unisa · stile comune a tutte le pagine (barra, ricerca, tema, pulsanti).
+/* Studium (Appunti Unisa) · stile comune a tutte le pagine (barra, ricerca, tema, pulsanti).
    Tutte le classi iniziano con "ua-" per non toccare lo stile dei quaderni.
 
    Indice (cerca il titolo per saltare alla sezione):
@@ -180,10 +180,12 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-family: "Dancing Script", "Segoe Script", "Brush Script MT", cursive;
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: 0;
+  font-family:
+    "Cormorant Garamond", Georgia, "Times New Roman", serif; /* "Studium", come il titolo della home */
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--ua-ink);
   text-decoration: none;
   flex: none;
@@ -906,7 +908,7 @@ a.ua-ni:hover {
 }
 
 /* ---------- copyright in fondo alla pagina ---------- */
-/* firma centrata, nel corsivo del marchio "Appunti Unisa" della barra. Colore invariato (--ua-ink). */
+/* firma centrata, nel carattere del marchio "Studium" della barra. Colore invariato (--ua-ink). */
 .ua-copy {
   box-sizing: border-box;
   clear: both;
@@ -931,12 +933,11 @@ a.ua-ni:hover {
 .ua-copy-b {
   color: var(--ua-ink);
   font:
-    700 20px/1.3 "Dancing Script",
-    "Segoe Script",
-    "Brush Script MT",
-    cursive;
+    italic 400 21px/1.3 "Cormorant Garamond",
+    Georgia,
+    serif;
   word-spacing: 0.12em;
-} /* stesso corsivo del marchio nella barra */
+} /* stesso carattere del marchio nella barra */
 .ua-copy-sep {
   margin: 0 0.42em 0 0.3em;
 }

@@ -1,4 +1,4 @@
-/* Appunti Unisa · service worker: permette di leggere il sito anche senza connessione.
+/* Studium (Appunti Unisa) · service worker: permette di leggere il sito anche senza connessione.
    La pubblicazione (build_site.py) mette al posto dei due segnaposto qui sotto la versione del sito e l'elenco
    dei file da salvare, ognuno con un'impronta del suo contenuto. Non serve modificarlo a mano.
 

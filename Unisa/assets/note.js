@@ -1,4 +1,4 @@
-/* Appunti Unisa · note ed evidenziatore dei quaderni.
+/* Studium (Appunti Unisa) · note ed evidenziatore dei quaderni.
    Lo carica site.js solo nei quaderni, con data-key (la chiave in cui salvare) e data-doc (il nome del quaderno).
 
    Come si usa: selezioni del testo in un capitolo → compare una barretta con quattro colori e "Nota".
