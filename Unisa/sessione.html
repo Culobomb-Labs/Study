@@ -755,26 +755,27 @@
         align-items: flex-end;
         gap: 4px;
       }
+      /* "Sposta" (era "Togli"): l'attività va nei prossimi giorni, quindi niente rosso ma il colore del corso */
       .ss-skip {
         display: inline-flex;
         align-items: center;
         gap: 4px;
         padding: 1px 8px 1px 6px;
-        border: 1px solid var(--ua-warn-line);
+        border: 1px solid color-mix(in srgb, var(--c, var(--ua-muted)) 45%, transparent);
         border-radius: 999px;
         background: transparent;
         font: inherit;
         font-size: 11.5px;
         line-height: 1.4;
-        color: var(--ua-warn);
+        color: var(--c, var(--ua-ink));
         cursor: pointer;
         transition:
           background 0.15s,
           border-color 0.15s;
       }
       .ss-skip svg {
-        width: 8px;
-        height: 8px;
+        width: 10px;
+        height: 10px;
         stroke: currentColor;
         stroke-width: 2;
         stroke-linecap: round;
@@ -782,8 +783,8 @@
       }
       .ss-skip:hover,
       .ss-skip:focus-visible {
-        border-color: var(--ua-warn);
-        background: color-mix(in srgb, var(--ua-warn) 12%, transparent);
+        border-color: var(--c, var(--ua-muted));
+        background: color-mix(in srgb, var(--c, var(--ua-muted)) 14%, transparent);
       }
       .ss-task.done .ss-tx b {
         text-decoration: line-through;
@@ -2030,7 +2031,7 @@
           return `<li class="ss-task${it.done ? " done" : ""}" style="--c:${c.color || "var(--ua-muted)"}"><label>
             <input type="checkbox" data-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
             <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")} · ${sub}</small></span>
-            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" aria-label="Togli da questo giorno (va nei prossimi): ${esc(it.t)}" title="Toglila da questo giorno: va nei prossimi"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>Togli</button>`}</span></label></li>`;
+            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
         }
         // etichette "Consegna progetto" (segni a parte nel piano: vedi sessione.js) e "Arriva la traccia" per un giorno
         const dueTags = (st, date) =>
@@ -2212,12 +2213,12 @@
               window.scrollTo(0, y);
             })
           );
-          // "Togli": l'attività esce dal piano (tutti i suoi pezzi non fatti), senza spostarla né sostituirla
+          // "Sposta" (era "Togli"): l'attività lascia quel giorno e va nei prossimi
           app.querySelectorAll(".ss-skip").forEach(b =>
             b.addEventListener("click", e => {
               e.preventDefault();
               e.stopPropagation();
-              // "Togli": solo da quel giorno, l'attività va nei prossimi giorni (non si elimina)
+              // non si elimina: il piano la rimette nei prossimi giorni
               const cur = S.load() || st;
               S.skip(cur, b.dataset.iid, b.dataset.date);
               S.save(cur);
