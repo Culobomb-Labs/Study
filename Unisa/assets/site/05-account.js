@@ -105,6 +105,8 @@
     cloudUnsub = null,
     cloudTimer = null,
     cloudBusy = false;
+  // "Porta le mie spunte nel nuovo account": vale per il prossimo cambio di account, fino a questa ora (ms)
+  let carryUntil = 0;
 
   function fbLoad() {
     if (!fbCore) {
@@ -232,7 +234,7 @@
     return out;
   }
 
-  async function linkAccount(user, switched) {
+  async function linkAccount(user, switched, carry) {
     const { fs, db } = await fbLoad();
     cloudRef = fs.doc(db, "utenti", user.uid);
     if (rawGet(CLOUD_UID) !== user.uid) {
@@ -243,7 +245,9 @@
       const out = {};
       let touched = false;
       keys.forEach(k => {
-        const m = mergeVal(rawGet(k), remote[k]);
+        // spunte portate da un altro account: la Sessione portata prende il posto di quella del nuovo account
+        // (unire due piani diversi darebbe un piano sbagliato); il resto si unisce come al solito
+        const m = carry && k === SESS_KEY && rawGet(k) !== null ? rawGet(k) : mergeVal(rawGet(k), remote[k]);
         if (m === null) return;
         out[k] = m;
         if (rawGet(k) !== m) {
@@ -261,7 +265,9 @@
         try {
           sessionStorage.setItem(
             CLOUD_MSG,
-            "Ora sei entrato con " + (user.email || "l'altro account") + ": vedi le sue spunte."
+            carry
+              ? "Ora sei entrato con " + (user.email || "l'altro account") + ": le tue spunte e la Sessione sono state portate qui."
+              : "Ora sei entrato con " + (user.email || "l'altro account") + ": vedi le sue spunte."
           );
         } catch (e) {}
         location.reload();
@@ -355,6 +361,8 @@
   function onUser(user) {
     const prev = cloudUser;
     const switched = !!(prev && user && prev.uid !== user.uid);
+    const carry = switched && Date.now() < carryUntil;
+    carryUntil = 0;
     if (switched) {
       // cambio di account senza uscire: questo dispositivo non riceve più le notifiche dell'account di prima
       const t = lsGet(PUSH_TOKEN, null);
@@ -372,8 +380,8 @@
         localStorage.removeItem(PUSH_LINK);
       } catch (e) {}
       // le spunte del browser sono già nell'account di prima: le tolgo, così il nuovo account parte dalle sue
-      // (nessuna spunta passa da un account all'altro)
-      localSyncedKeys().forEach(rawDel);
+      // (nessuna spunta passa da un account all'altro). Se si è scelto di portarle, restano e linkAccount le unisce.
+      if (!carry) localSyncedKeys().forEach(rawDel);
       rawSet(CLOUD_DIRTY, "[]");
       rawDel(CLOUD_UID);
     }
@@ -386,7 +394,7 @@
     if (user) {
       rawSet(CLOUD_ON, "1");
       setTimeout(() => pushLinkUser().catch(() => {}), 1500);
-      linkAccount(user, switched).catch(() =>
+      linkAccount(user, switched, carry).catch(() =>
         toast(
           "Non riesco a raggiungere il tuo account. Le spunte restano salvate qui e si inviano appena torna la rete."
         )
@@ -409,11 +417,12 @@
     return p;
   };
 
-  /* "Accedi con un altro account": si sceglie un altro account Google senza uscire prima.
+  /* "Accedi con un altro account": si sceglie un altro account senza uscire prima (per ora con Google).
      Le spunte di questo browser sono già salvate nell'account di prima: per non mescolarle con quelle del nuovo
      account, se l'account cambia davvero le spunte del browser lasciano il posto a quelle del nuovo (vedi onUser).
-     Se si annulla o si sceglie lo stesso account, non cambia niente. */
-  async function switchAccount(btn, err) {
+     Con carry = true ("Porta le mie spunte nel nuovo account") invece restano e vanno nel nuovo account, Sessione
+     compresa (vedi linkAccount). Se si annulla o si sceglie lo stesso account, non cambia niente. */
+  async function switchAccount(btn, err, carry) {
     const say = m => {
       if (err) {
         err.innerHTML = m;
@@ -433,8 +442,10 @@
         return;
       }
       const A = fbNow || (await fbAuth());
+      carryUntil = carry ? Date.now() + 120000 : 0;
       await A.au.signInWithPopup(A.auth, googleProvider(A));
     } catch (e) {
+      carryUntil = 0;
       const code = (e && e.code) || "";
       if (!/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code))
         say(
@@ -656,22 +667,37 @@
   }
   /* "Accedi" nel Profilo: una schermata per scegliere con quale account accedere. Google funziona; Apple è
      "in arrivo" (pulsante spento). La usa anche la pagina Sessione: per crearla o modificarla serve l'accesso
-     (window.uaApriProfilo("accedi")). */
+     (window.uaApriProfilo("accedi")). Con switching = true è la stessa schermata per "Accedi con un altro
+     account": chi ha già fatto l'accesso sceglie il nuovo account (Google o Apple) senza uscire prima. */
   const G_ICON = `<svg class="ua-login-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8l4-3z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>`;
   const APPLE_ICON = `<svg class="ua-login-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.8 1.3 10.3.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.2zM13.9 5.1c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg>`;
-  function showLogin() {
-    if (!ap || cloudUser) return;
+  function showLogin(switching) {
+    switching = switching === true;
+    if (!ap || (cloudUser && !switching) || (!cloudUser && switching)) return;
     const body = ap.querySelector(".ua-ap-body");
     body.innerHTML = `<div class="ua-login">
         <button type="button" class="ua-login-back">${ICON.chev}<span>Indietro</span></button>
-        <h3>Con quale account vuoi accedere?</h3>
+        <h3>${switching ? "Con quale account vuoi entrare?" : "Con quale account vuoi accedere?"}</h3>
+        ${
+          switching
+            ? `<label class="ua-login-carry"><input type="checkbox" class="ua-carry"><span><b>Porta le mie spunte nel nuovo account</b><small>Spunte, quiz, note, Sessione e impostazioni. Se il nuovo account ha già una Sessione, viene sostituita da questa.</small></span></label>`
+            : ""
+        }
         <button type="button" class="ua-login-opt ua-do-login">${G_ICON}<span>Continua con Google</span></button>
         <button type="button" class="ua-login-opt" disabled aria-disabled="true">${APPLE_ICON}<span>Continua con Apple</span><small class="ua-soon">in arrivo</small></button>
         <p class="ua-ap-p ua-acct-err" role="alert" hidden></p>
-        <p class="ua-ap-note">Le spunte già presenti qui vengono unite a quelle del tuo account.</p>
+        <p class="ua-ap-note">${
+          switching
+            ? "Le spunte di questo account restano salvate. Se non le porti, nel nuovo account vedi solo le sue."
+            : "Le spunte già presenti qui vengono unite a quelle del tuo account."
+        }</p>
       </div>`;
     const g = body.querySelector(".ua-do-login");
-    g.addEventListener("click", () => signIn(g, body.querySelector(".ua-acct-err")));
+    const err = body.querySelector(".ua-acct-err");
+    const carryBox = body.querySelector(".ua-carry");
+    g.addEventListener("click", () =>
+      switching ? switchAccount(g, err, !!(carryBox && carryBox.checked)) : signIn(g, err)
+    );
     body.querySelector(".ua-login-back").addEventListener("click", renderAccount);
     g.focus({ preventScroll: true });
   }
@@ -683,7 +709,7 @@
     };
     const top = u
       ? `<div class="ua-acct-box">${avatarOf(u)}
-          <div class="ua-acct-who"><b>${esc(u.displayName || "Account Google")}</b><span>${esc(u.email || "")}</span></div></div>
+          <div class="ua-acct-who"><b>${esc(u.displayName || "Il tuo account")}</b><span>${esc(u.email || "")}</span></div></div>
         <p class="ua-ap-p"><span class="ua-acct-ok">Sincronizzate ✓</span> Spunte del piano di studio, dei quaderni, risultati dei quiz, tema e barra si aggiornano da soli su ogni dispositivo dove accedi.</p>`
       : `<p class="ua-ap-p">Accedi per ritrovare <b>le stesse spunte su PC e telefono</b>, sempre aggiornate, e per creare la tua Sessione d'esami. Ognuno vede solo le proprie.</p>
         <button type="button" class="ua-btn ua-btn-solid ua-btn-wide ua-do-choose">Accedi</button>`;
@@ -739,22 +765,16 @@
       )}
       ${apSection("notifiche", ICON.bell, "Notifiche", notifSummary(), `<div data-ua-nt-full>${notifSection()}</div>`)}
       <ul class="ua-ap-menu">
-        ${item("ua-ap-sess", ICON.cal, "La mia sessione", "Esami, date e piano giorno per giorno", `${ROOT}sessione.html`)}
-        <li class="ua-ap-exp"><button type="button" class="ua-ap-item ua-do-export" aria-expanded="false" aria-controls="ua-ap-move"><span class="ua-nt-ic">${ICON.sync}</span><span class="ua-nt-txt"><b>Sposta le spunte</b><span>${u ? "Con un link o un QR" : "Senza account, con un link o un QR"}</span></span>${ICON.chev}</button>
-          <div class="ua-ap-move" id="ua-ap-move" hidden></div></li>
-        ${u ? item("ua-ap-switch ua-do-switch", ICON.swap, "Accedi con un altro account", "Passa a un altro account") : ""}
+        ${u ? item("ua-ap-switch ua-do-switch", ICON.swap, "Accedi con un altro account", "Scegli tu: Google o Apple") : ""}
         ${item("ua-ap-report", ICON.bug, "Segnala un problema", "Qualcosa non va negli appunti o nel sito?", `${ROOT}segnalazioni.html`)}
       </ul>
       ${u ? `<button type="button" class="ua-np-all ua-do-logout">${ICON.logout}<span>Esci</span></button>` : ""}`;
     installAvatarFallbacks(ap);
     const choose = ap.querySelector(".ua-do-choose");
-    if (choose) choose.addEventListener("click", showLogin);
+    if (choose) choose.addEventListener("click", () => showLogin());
+    // "Accedi con un altro account": prima si sceglie con cosa (Google o Apple), come per "Accedi"
     const sw = ap.querySelector(".ua-do-switch");
-    if (sw) {
-      const swErr = el("p", { class: "ua-ap-p ua-acct-err", role: "alert", hidden: "" });
-      sw.closest("li").append(swErr);
-      sw.addEventListener("click", () => switchAccount(sw, swErr));
-    }
+    if (sw) sw.addEventListener("click", () => showLogin(true));
     ap.querySelectorAll(".ua-theme-seg button").forEach(b =>
       b.addEventListener("click", () => setTheme(b.dataset.theme))
     );
@@ -803,18 +823,6 @@
         out.disabled = true;
         signOutNow();
       });
-    const exp = ap.querySelector(".ua-do-export"),
-      move = ap.querySelector(".ua-ap-move");
-    exp.addEventListener("click", () => {
-      const open = exp.getAttribute("aria-expanded") !== "true";
-      exp.setAttribute("aria-expanded", String(open));
-      move.hidden = !open;
-      if (open) {
-        fillExport(move);
-        if (!phone()) placeBox(ap.querySelector(".ua-np-box"), apTrigger);
-        move.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      }
-    });
   }
   let apJustOpened = false; // il clic che apre il pannello non deve anche chiuderlo (vedi il clic fuori, sotto)
   function openAccount(trigger) {

@@ -17,7 +17,6 @@
   buildSubnav();
   buildPalette();
   loadNews();
-  buildSyncDialog();
   applyTheme(getTheme());
   applyGlass(getGlass()); // corregge anche una scelta non più valida salvata in passato
   applyRead(getRead());
@@ -40,7 +39,6 @@
   startCloud();
   pushRefresh();
   refreshNotifControls();
-  checkImport();
   trackLast();
   quizTarget();
   quizChapter();

@@ -1474,111 +1474,6 @@ a.ua-ni:hover {
   }
 }
 
-/* ---------- sposta progressi ---------- */
-.ua-sync-panel {
-  width: min(440px, 100%);
-}
-.ua-sync-body {
-  padding: 22px 22px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow-y: auto;
-}
-.ua-sync-t {
-  margin: 0;
-  font: 700 20px/1.2 var(--ua-font);
-  letter-spacing: -0.01em;
-}
-.ua-sync-p,
-.ua-sync-note {
-  margin: 0;
-  color: var(--ua-muted);
-  font-size: 14.5px;
-}
-.ua-sync-p b,
-.ua-sync-note b {
-  color: var(--ua-ink);
-}
-.ua-sync-note {
-  font-size: 13px;
-}
-.ua-qr {
-  align-self: center;
-  width: min(240px, 70vw);
-  aspect-ratio: 1;
-  max-width: 100%;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: #fff;
-  padding: 8px;
-  border: 1px solid var(--ua-line);
-}
-.ua-qr svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.ua-qr-wait {
-  font: 500 12px/1.4 var(--ua-mono);
-  color: #5b6370;
-  text-align: center;
-  padding: 0 12px;
-}
-.ua-sync-row {
-  display: flex;
-  gap: 8px;
-}
-.ua-sync-link {
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  border: 1px solid var(--ua-line);
-  border-radius: 8px;
-  background: var(--ua-soft);
-  color: var(--ua-muted);
-  padding: 0 10px;
-  font: 400 12.5px/1 var(--ua-mono);
-}
-.ua-sync-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
-.ua-sync-actions a[href$="segnalazioni.html"] {
-  margin-right: auto;
-}
-/* pulsante "Segnala un problema": tono caldo, icona a sinistra */
-.ua-btn.ua-report {
-  color: var(--ua-warn);
-  background: var(--ua-warn-soft);
-  border-color: var(--ua-warn-line);
-  font-weight: 600;
-  padding: 0 12px 0 10px;
-  text-decoration: none;
-}
-.ua-btn.ua-report svg {
-  width: 16px;
-  height: 16px;
-}
-.ua-btn.ua-report:hover {
-  background: var(--ua-warn-soft);
-  border-color: var(--ua-warn);
-  filter: saturate(1.15);
-}
-.ua-btn.ua-report:focus-visible {
-  outline-color: var(--ua-warn);
-}
-@media (max-width: 420px) {
-  .ua-sync-actions a.ua-report {
-    width: 100%;
-    margin-right: 0;
-    height: 40px;
-  }
-}
 .ua-btn-solid {
   background: var(--ua-ink);
   color: var(--ua-bg);
@@ -1821,6 +1716,33 @@ a.ua-ni.has-thumb {
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* cambio di account: scelta di portare le spunte nel nuovo account */
+.ua-login-carry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--ua-line);
+  border-radius: 12px;
+  background: var(--ua-soft);
+  cursor: pointer;
+}
+.ua-login-carry input {
+  margin-top: 2px;
+}
+.ua-login-carry b {
+  display: block;
+  font-size: 14.5px;
+  color: var(--ua-ink);
+}
+.ua-login-carry small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ua-muted);
+}
 .ua-login-ic {
   flex: none;
   width: 20px;
@@ -1958,49 +1880,6 @@ a.ua-ni.has-thumb {
   color: var(--ua-muted);
   transition: transform 0.2s var(--ua-ease);
 }
-.ua-ap-exp {
-  border-radius: 12px;
-  transition: background 0.2s;
-}
-.ua-ap-exp .ua-ap-item {
-  border: 1px solid var(--ua-line);
-}
-.ua-ap-exp:has([aria-expanded="true"]) {
-  background: var(--ua-soft);
-  margin-bottom: 6px;
-}
-.ua-ap-exp [aria-expanded="true"] {
-  border-color: transparent;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.ua-ap-exp [aria-expanded="true"] .ua-chev {
-  transform: rotate(180deg);
-  color: var(--ua-ink);
-}
-.ua-ap-exp [aria-expanded="true"] .ua-nt-ic {
-  background: var(--ua-bg);
-}
-.ua-ap-exp + li {
-  margin-top: 4px;
-}
-.ua-ap-move {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 2px 10px 12px;
-  animation: ua-pop 0.18s var(--ua-ease) both;
-}
-.ua-ap-move[hidden] {
-  display: none;
-}
-.ua-ap-qr {
-  width: min(260px, 100%);
-  margin: 2px auto;
-}
-.ua-ap-move .ua-sync-link {
-  background: var(--ua-bg);
-}
 .ua-ap-item .ua-nt-ic svg {
   width: 17px;
   height: 17px;
@@ -2011,14 +1890,6 @@ a.ua-ni.has-thumb {
 }
 .ua-ap-report b {
   color: var(--ua-warn);
-}
-/* "La mia sessione": icona col gradiente del sito, come la card "Sessione" in home */
-.ua-ap-sess .ua-nt-ic {
-  color: #fff;
-  background: linear-gradient(135deg, var(--ua-b1), var(--ua-b2));
-}
-.ua-ap-sess + li {
-  margin-top: 4px;
 }
 button.ua-np-all {
   appearance: none;

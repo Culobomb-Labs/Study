@@ -2,6 +2,12 @@
   "_come_si_usa": "Le notizie per documenti nuovi o aggiornati si creano da sole (per evitarlo scrivi [no news] nel messaggio del commit). Il modo comodo per scriverne una: Actions → Pubblica una news (un modulo da compilare). A mano: aggiungi la notizia IN CIMA alla lista news. Campi: id (unico, es. 2026-10-28-quiz), data (AAAA-MM-GG), titolo, testo (facoltativo), corso (facoltativo: IS, MP, PD), link (facoltativo: percorso di una pagina del sito o indirizzo web), immagine (facoltativa: news/img/nome.jpg, dopo averla caricata in Unisa/news/img). Chi ha le notifiche attive la riceve subito dopo la pubblicazione.",
   "news": [
     {
+      "id": "2026-12-13-profilo",
+      "data": "2026-12-13",
+      "titolo": "Il Profilo si aggiorna",
+      "testo": "Il Profilo è più semplice. \"Accedi con un altro account\" ora ti fa scegliere se entrare con Google o con Apple (in arrivo) e, se vuoi, ti porta nel nuovo account tutte le spunte, i quiz, le note e la Sessione: basta spuntare \"Porta le mie spunte nel nuovo account\". \"Sposta le spunte\" con link e QR non c'è più: per avere le stesse spunte su telefono e PC accedi con lo stesso account e si sincronizzano da sole. Tolta anche \"La mia sessione\", che trovi già nella barra in basso e in Home."
+    },
+    {
       "id": "auto-2026-12-13-3a796dbe",
       "data": "2026-12-13",
       "titolo": "Aggiornato: Quiz, capitoli 02–20",
