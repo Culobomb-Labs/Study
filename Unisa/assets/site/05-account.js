@@ -525,7 +525,7 @@
   function paintAccount() {
     document.querySelectorAll(".ua-open-sync").forEach(b => {
       if (cloudUser) {
-        const who = cloudUser.displayName || cloudUser.email || "account Google";
+        const who = cloudUser.displayName || cloudUser.email || "il tuo account";
         const ic = b.querySelector(".ua-tab-ic") || b; // nella barra in basso la foto prende il posto dell'icona, la scritta resta
         ic.innerHTML = avatarOf(cloudUser, true);
         installAvatarFallbacks(ic);
@@ -742,7 +742,7 @@
         ${item("ua-ap-sess", ICON.cal, "La mia sessione", "Esami, date e piano giorno per giorno", `${ROOT}sessione.html`)}
         <li class="ua-ap-exp"><button type="button" class="ua-ap-item ua-do-export" aria-expanded="false" aria-controls="ua-ap-move"><span class="ua-nt-ic">${ICON.sync}</span><span class="ua-nt-txt"><b>Sposta le spunte</b><span>${u ? "Con un link o un QR" : "Senza account, con un link o un QR"}</span></span>${ICON.chev}</button>
           <div class="ua-ap-move" id="ua-ap-move" hidden></div></li>
-        ${u ? item("ua-ap-switch ua-do-switch", ICON.swap, "Accedi con un altro account", "Scegli un altro account Google") : ""}
+        ${u ? item("ua-ap-switch ua-do-switch", ICON.swap, "Accedi con un altro account", "Passa a un altro account") : ""}
         ${item("ua-ap-report", ICON.bug, "Segnala un problema", "Qualcosa non va negli appunti o nel sito?", `${ROOT}segnalazioni.html`)}
       </ul>
       ${u ? `<button type="button" class="ua-np-all ua-do-logout">${ICON.logout}<span>Esci</span></button>` : ""}`;

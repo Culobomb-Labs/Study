@@ -359,7 +359,7 @@
           ? ""
           : `<button type="button" class="ua-switch ua-switch-s" role="switch" aria-checked="${on}" aria-label="${t}" data-np="${k}"><i></i></button>`
       }</li>`;
-    const login = "Serve l'accesso con Google (qui sopra).";
+    const login = "Serve l'accesso (qui sopra).";
     const st = sessState();
     const ore = st && (st.cfg.ore || []).length ? st.cfg.ore.map(h => h + ":00").join(", ") : "";
     const sess = !u

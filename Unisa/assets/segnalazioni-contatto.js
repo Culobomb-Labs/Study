@@ -61,7 +61,7 @@
   }
   function part(type, raw) {
     if (type === "google") {
-      if (!userEmail) return { error: "Per usare l'email del tuo account Google devi prima accedere." };
+      if (!userEmail) return { error: "Per usare l'email del tuo account devi prima accedere." };
       return { value: `Email: ${GOOGLE_TOKEN}` };
     }
     const r = check(type, raw);
@@ -114,7 +114,7 @@
         lab = doc.createElement("b");
       span.className = "contact-part";
       if (p === `Email: ${GOOGLE_TOKEN}`) {
-        lab.textContent = "Email (account Google) ";
+        lab.textContent = "Email (dell'account) ";
         span.append(lab);
         const em = clean(authorEmail).toLowerCase();
         span.append(

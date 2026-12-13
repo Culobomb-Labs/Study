@@ -41,6 +41,63 @@
         padding: 40px max(20px, env(safe-area-inset-right, 0px)) 120px
           max(20px, env(safe-area-inset-left, 0px));
       }
+      /* testata: titolo e descrizione a sinistra, sigillo della Sessione a destra (come in Home e Corsi) */
+      .ss-hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 40px;
+        align-items: center;
+      }
+      .ss-hero > :not(.ss-seal) {
+        grid-column: 1;
+      }
+      .ss-seal {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        width: 150px;
+        height: 150px;
+      }
+      .ss-seal svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .ss-seal .ring {
+        transform-origin: 24px 24px;
+        animation: ssSealSpin 48s linear infinite;
+      }
+      @keyframes ssSealSpin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (max-width: 720px) {
+        .ss-hero {
+          display: block;
+        }
+        .ss-seal {
+          position: absolute;
+          top: 22px;
+          right: 0;
+          width: 92px;
+          height: 92px;
+        }
+        /* la descrizione non deve finire sotto il sigillo */
+        .ss-hero .lede {
+          padding-right: 100px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ss-seal .ring {
+          animation: none;
+        }
+      }
+      @media print {
+        .ss-seal {
+          display: none;
+        }
+      }
       .eyebrow,
       .ss-k {
         font:
@@ -920,12 +977,22 @@
   </head>
   <body>
     <main class="wrap">
-      <div class="eyebrow"><a href="index.html">Studium</a> · Sessione</div>
-      <h1>Sessione</h1>
-      <p class="lede">
-        Scegli gli esami e le date degli appelli: il piano giorno per giorno lo preparo io, con i capitoli dei
-        programmi d'esame. Se resti indietro, si sistema da solo.
-      </p>
+      <header class="ss-hero">
+        <div class="eyebrow"><a href="index.html">Studium</a> · Sessione</div>
+        <h1>Sessione</h1>
+        <p class="lede">
+          Scegli gli esami e le date degli appelli: il piano giorno per giorno lo preparo io, con i capitoli dei
+          programmi d'esame. Se resti indietro, si sistema da solo.
+        </p>
+        <div class="ss-seal" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <!-- sigillo della Sessione: stesso anello del sigillo di Studium, al centro il calendario con la spunta -->
+            <defs><path id="ssSealTxt" d="M24 24m-18.4 0a18.4 18.4 0 1 1 36.8 0a18.4 18.4 0 1 1-36.8 0"/><linearGradient id="ssSealGrad" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="46" y2="46"><stop offset="0" style="stop-color: var(--ua-b1)" /><stop offset=".55" style="stop-color: var(--ua-b2)" /><stop offset="1" style="stop-color: var(--ua-b3)" /></linearGradient></defs>
+            <circle cx="24" cy="24" r="22.6" fill="none" stroke="url(#ssSealGrad)" stroke-width=".9"/><circle cx="24" cy="24" r="16.4" fill="none" stroke="url(#ssSealGrad)" stroke-width=".6" opacity=".8"/><g class="ring"><text font-family="Georgia,'Times New Roman',serif" font-size="3.3" fill="url(#ssSealGrad)"><textPath href="#ssSealTxt" textLength="114" lengthAdjust="spacing">SESSIONE · PIANO DI STUDIO ·</textPath></text></g>
+            <rect x="16.2" y="17.4" width="15.6" height="13.8" rx="2.4" fill="url(#ssSealGrad)" fill-opacity=".18"/><rect x="16.2" y="17.4" width="15.6" height="13.8" rx="2.4" fill="none" stroke="url(#ssSealGrad)" stroke-width="1.05"/><path d="M16.2 21.4h15.6M20.2 15.6v3.4M27.8 15.6v3.4" fill="none" stroke="url(#ssSealGrad)" stroke-width="1.05" stroke-linecap="round"/><path d="M20.6 26.1l2.3 2.3 4.5-4.6" fill="none" stroke="url(#ssSealGrad)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </header>
       <div id="ss-app"><p class="ss-wait">Carico la sessione…</p></div>
     </main>
 
@@ -1248,7 +1315,7 @@
               .join("");
           // promemoria accesi o spenti: si sceglie nel Profilo (Notifiche); qui restano solo gli orari
           return `<div class="ss-notif" id="ss-promemoria" data-notify="${n.notify ? 1 : 0}">
-            <p class="ss-note ss-notif-st"><b>${n.notify ? "Promemoria attivi." : "Promemoria spenti."}</b> Il primo del giorno dice cosa studiare oggi; gli altri ricordano solo le attività di oggi non ancora fatte (se hai finito, non arrivano). Si accendono e spengono dal Profilo, in Notifiche (serve l'accesso con Google).</p>
+            <p class="ss-note ss-notif-st"><b>${n.notify ? "Promemoria attivi." : "Promemoria spenti."}</b> Il primo del giorno dice cosa studiare oggi; gli altri ricordano solo le attività di oggi non ancora fatte (se hai finito, non arrivano). Si accendono e spengono dal Profilo, in Notifiche (serve l'accesso).</p>
             <div data-ua-nt style="margin-top:10px"></div>
             <div class="ss-notif-f">
               <div class="ss-field" style="margin-top:12px"><span>Come</span>${seg(
