@@ -42,6 +42,8 @@
   --ua-b1: #8a6a2c; /* oro champagne (13 dicembre 2026): più scuro nel tema chiaro, perché si legga */
   --ua-b2: #b8924a;
   --ua-b3: #6f5420;
+  /* icone dei servizi UNISA (Esse3, E-learning, Biblioteca) nella barra in alto: blu navy come il logo dell'Ateneo */
+  --ua-svc: #123f80;
   --ua-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ua-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --ua-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -65,6 +67,7 @@
     --ua-b1: #c9a35c; /* oro champagne, più chiaro nel tema scuro */
     --ua-b2: #f2dcaa;
     --ua-b3: #a98443;
+    --ua-svc: #8fb2ec;
     --ua-bg-page: #15181b;
     --ua-bg: #15181b;
     --ua-ink: #eceef0;
@@ -104,6 +107,7 @@
   --ua-b1: #c9a35c; /* oro champagne, più chiaro nel tema scuro */
   --ua-b2: #f2dcaa;
   --ua-b3: #a98443;
+  --ua-svc: #8fb2ec;
   --ua-glass: rgba(40, 40, 44, 0.3);
   --ua-glass-rim: rgba(255, 255, 255, 0.34);
   --ua-glass-rim2: rgba(255, 255, 255, 0.06);
@@ -319,7 +323,7 @@
 }
 .ua-bar-link svg {
   flex: none;
-  color: var(--ua-b1); /* colore del marchio */
+  color: var(--ua-svc); /* blu UNISA */
 }
 .ua-bar-link:hover {
   background: var(--ua-soft);
