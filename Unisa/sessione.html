@@ -309,9 +309,14 @@
       .ss-off .ss-x {
         grid-column: 3;
       }
-      .ss-off .ss-seg {
+      .ss-off .ss-seg,
+      .ss-off .ss-fx,
+      .ss-off .ss-off-sum {
         grid-column: 1 / -1;
         justify-self: start;
+      }
+      .ss-off-sum.over {
+        color: var(--ua-warn);
       }
       /* fasce orarie: una riga per fascia (accesa/spenta, dalle, alle); con "Diverse per giorno" un riquadro per giorno */
       .ss-fx {
@@ -1015,21 +1020,37 @@
             .join("")}</div>`;
         let nExam = 0;
         let nOff = 0;
-        // un giorno con meno tempo: "Niente studio" o "Mezza giornata" (metà delle ore al giorno)
+        /* un giorno con fasce temporanee (al posto di "Giorni con meno tempo", 13 dicembre 2026): la data e le fasce di
+           quel giorno, che valgono al posto di quelle di sempre; tutte spente = niente studio */
         function offRow(o = {}) {
           const k = nOff++;
-          return `<div class="ss-off">
+          return `<div class="ss-off" data-k="${k}">
             <input type="date" name="offDate" value="${esc(o.date || "")}" min="${S.today()}" aria-label="Giorno">
             <button type="button" class="ss-x" aria-label="Togli questo giorno">×</button>
-            ${seg(
-              "off" + k,
-              [
-                ["no", "Niente studio"],
-                ["half", "Mezza giornata"]
-              ],
-              o.half ? "half" : "no"
-            )}
+            ${fxRows(o.fx || {}, "d" + k)}
+            <p class="ss-note ss-off-sum"></p>
           </div>`;
+        }
+        /* i giorni da mostrare nel modulo: quelli con le fasce temporanee e quelli salvati prima come "Giorni con meno
+           tempo" (cfg.off), convertiti: "Niente studio" = tutte le fasce spente, "Mezza giornata" = mattina dalle 9 per
+           metà del tempo di quel giorno */
+        function offRows(cfg) {
+          const t = S.today(),
+            list = (cfg.fasceDate || []).filter(o => o.date >= t);
+          (cfg.off || [])
+            .filter(o => o.date >= t && !list.some(x => x.date === o.date))
+            .forEach(o => {
+              const half =
+                Math.floor(S.dayMinDate(Object.assign({}, cfg, { off: [] }), o.date) / 2 / 30) * 30;
+              list.push({
+                date: o.date,
+                fx: o.half && half >= 30 ? { m: [540, Math.min(780, 540 + half)] } : {}
+              });
+            });
+          return list
+            .sort((a, b) => (a.date < b.date ? -1 : 1))
+            .map(offRow)
+            .join("");
         }
         function examRow(e = {}) {
           const k = nExam++;
@@ -1225,13 +1246,16 @@
         }
         /* ore dei promemoria "all'inizio delle fasce", per giorno della settimana (0 = domenica): l'ora intera in cui
            comincia ogni fascia accesa, dalle 7 alle 23 (gli orari in cui parte il controllo su GitHub) */
-        const oreFasce = (cfg, wd) => {
-          const fx = S.fasceOf(cfg, wd);
-          if (!fx) return [10]; // giorno di studio senza fasce (con "Diverse per giorno"): un promemoria alle 10
-          const ore = S.FASCE.filter(x => fx[x.k] && fx[x.k][1] > fx[x.k][0]).map(x =>
+        const oreFx = fx => {
+          const ore = S.FASCE.filter(x => fx && fx[x.k] && fx[x.k][1] > fx[x.k][0]).map(x =>
             Math.min(23, Math.max(7, Math.floor(fx[x.k][0] / 60)))
           );
           return [...new Set(ore)].sort((a, b) => a - b);
+        };
+        const oreFasce = (cfg, wd) => {
+          const fx = S.fasceOf(cfg, wd);
+          if (!fx) return [10]; // giorno di studio senza fasce (con "Diverse per giorno"): un promemoria alle 10
+          return oreFx(fx);
         };
         // legge il riquadro dei promemoria (ore = le ore effettive; con le fasce le completa readForm)
         function readNotif(box) {
@@ -1308,12 +1332,17 @@
         function withOreFasce(cfg) {
           if (cfg.notifMode !== "fasce") {
             delete cfg.oreGiorno;
+            delete cfg.oreData;
             return cfg;
           }
           const g = {};
           (cfg.days || []).forEach(wd => (g[wd] = oreFasce(cfg, wd)));
           cfg.oreGiorno = g;
-          cfg.ore = [...new Set(Object.values(g).flat())].sort((a, b) => a - b);
+          // giorni precisi con le loro fasce: valgono più del giorno della settimana (tutte spente = nessuno)
+          const d = {};
+          (cfg.fasceDate || []).forEach(o => (d[o.date] = oreFx(o.fx)));
+          cfg.oreData = d;
+          cfg.ore = [...new Set(Object.values(g).concat(Object.values(d)).flat())].sort((a, b) => a - b);
           return cfg;
         }
 
@@ -1403,6 +1432,18 @@
             cap = Math.round(+f.querySelector('input[name="hours"][type="range"]').value * 60),
             fasce = readFasce(f),
             tot = box.querySelector(".ss-fx-tot");
+          // giorni precisi: il totale di ognuno, o "niente studio" se le fasce sono tutte spente
+          f.querySelectorAll(".ss-off").forEach(r => {
+            const fx = readFx(r.querySelector(".ss-fx")),
+              m = S.fasceMin(fx),
+              p = r.querySelector(".ss-off-sum");
+            p.classList.toggle("over", m > cap);
+            p.textContent = !m
+              ? "Fasce spente: quel giorno niente studio."
+              : m > cap
+                ? `Le fasce fanno ${fmtH(m)}: più delle ${fmtH(cap)} al giorno.`
+                : `Quel giorno: ${fmtH(m)} di studio.`;
+          });
           box.querySelector(".ss-fx-u").hidden = !fasce || fasce.mode !== "uguali";
           box.querySelector(".ss-fx-d").hidden = !fasce || fasce.mode !== "diverse";
           tot.hidden = !fasce;
@@ -1512,12 +1553,9 @@
                 )
                 .join("")}</div>
               ${fasceBox(cfg)}
-              <p class="ss-note" style="margin:16px 0 4px">Giorni con meno tempo · facoltativo</p>
-              <p class="ss-note" style="margin:0 0 8px">Per un imprevisto: quel giorno il piano non mette niente, oppure metà del suo tempo.</p>
-              <div id="ss-offs">${(cfg.off || [])
-                .filter(o => o.date >= S.today())
-                .map(offRow)
-                .join("")}</div>
+              <p class="ss-note" style="margin:16px 0 4px">Fasce di un giorno preciso · facoltativo</p>
+              <p class="ss-note" style="margin:0 0 8px">Per un imprevisto o un impegno: quel giorno valgono queste fasce al posto di quelle di sempre. Spegnile tutte per non studiare quel giorno.</p>
+              <div id="ss-offs">${offRows(cfg)}</div>
               <button type="button" class="ss-btn" id="ss-off-add">+ Aggiungi un giorno</button>
             </fieldset>
             <fieldset><legend>Ripasso prima di ogni esame</legend>
@@ -1557,6 +1595,7 @@
           });
           f.querySelector("#ss-off-add").addEventListener("click", () => {
             f.querySelector("#ss-offs").insertAdjacentHTML("beforeend", offRow({}));
+            showFasce(f);
           });
           f.addEventListener("click", e => {
             const x = e.target.closest(".ss-x");
@@ -1574,7 +1613,7 @@
             // un campo segnato come da compilare torna normale appena lo cambi
             const miss = e.target.closest(".ss-miss");
             if (miss) miss.classList.remove("ss-miss");
-            if (e.target.closest(".ss-fasce") || e.target.name === "wd") {
+            if (e.target.closest(".ss-fasce, .ss-off") || e.target.name === "wd") {
               if (e.target.name === "fxOn")
                 e.target
                   .closest(".ss-fr")
@@ -1704,7 +1743,8 @@
             start: f.querySelector('[name="start"]').value || "",
             hours: +f.querySelector('input[name="hours"][type="range"]').value,
             days: [...f.querySelectorAll('input[name="wd"]:checked')].map(i => +i.value),
-            off: readOff(f),
+            off: [], // "Giorni con meno tempo" non c'è più: ora sono le fasce di un giorno preciso
+            fasceDate: readFasceDate(f),
             ded: +(f.querySelector('input[name="ded"]:checked') || { value: 2 }).value,
             ...readNotif(f.querySelector(".ss-notif"))
           };
@@ -1712,13 +1752,12 @@
           if (fasce) cfg.fasce = fasce;
           return withOreFasce(cfg);
         }
-        // i giorni con meno tempo: uno per data (vale l'ultimo), in ordine
-        function readOff(f) {
+        // le fasce di un giorno preciso: una per data (vale l'ultima), in ordine
+        function readFasceDate(f) {
           const byDate = {};
           f.querySelectorAll(".ss-off").forEach(r => {
             const date = r.querySelector('[name="offDate"]').value;
-            const v = r.querySelector('input[type="radio"]:checked');
-            if (date) byDate[date] = { date, half: !!v && v.value === "half" };
+            if (date) byDate[date] = { date, fx: readFx(r.querySelector(".ss-fx")) };
           });
           return Object.values(byDate).sort((a, b) => (a.date < b.date ? -1 : 1));
         }
@@ -1771,7 +1810,13 @@
             miss(f.querySelector(".ss-days"), "Scegli almeno un giorno in cui puoi studiare.");
           f.querySelectorAll(".ss-off").forEach(r => {
             const d = r.querySelector('[name="offDate"]');
-            if (!d.value) miss(d, "Scegli la data del giorno con meno tempo, oppure toglilo con la ✕.");
+            if (!d.value) miss(d, "Scegli la data del giorno con le sue fasce, oppure toglilo con la ✕.");
+            const m = S.fasceMin(readFx(r.querySelector(".ss-fx")));
+            if (m > Math.round(cfg.hours * 60))
+              miss(
+                r.querySelector(".ss-fx"),
+                `${d.value ? S.fmtDay(d.value) : "Un giorno preciso"}: le fasce fanno ${S.fmtMin(m)}, più delle ${S.fmtMin(Math.round(cfg.hours * 60))} al giorno.`
+              );
           });
           if (cfg.fasce) {
             const cap = Math.round(cfg.hours * 60);
@@ -1797,7 +1842,7 @@
             !Object.values(cfg.fasce.giorni || {}).some(g => S.fasceMin(g) > 0)
           )
             miss(f.querySelector(".ss-fx-d"), 'Metti le fasce in almeno un giorno, oppure scegli "Nessuna".');
-          if (cfg.notifMode === "fasce" && !cfg.fasce)
+          if (cfg.notifMode === "fasce" && !cfg.fasce && !cfg.fasceDate.length)
             miss(
               f.querySelector(".ss-notif .ss-seg"),
               'Per i promemoria "All\'inizio delle fasce" scegli prima le fasce orarie.'
@@ -1927,7 +1972,7 @@
             dueTags(st, d.date);
           // con un solo esame il nome intero, con più esami le sigle (i nomi interi non starebbero su una riga)
           // con le fasce orarie, gli orari di quel giorno (es. "9:00–12:00 · 15:00–17:00")
-          const fx = S.fasceText(st.cfg, dt.getDay());
+          const fx = S.fasceTextDate(st.cfg, d.date);
           const title =
             codes.length === 1 ? (courseOf(codes[0]) || { name: codes[0] }).name : codes.join(" · ");
           return `<section class="ss-day${d.date === t ? " today" : ""}${all ? " done" : ""}" ${d.date === t ? 'id="oggi"' : ""}>

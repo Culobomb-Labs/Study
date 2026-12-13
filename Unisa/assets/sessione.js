@@ -183,14 +183,32 @@
     const fx = fasceOf(cfg, wd);
     return fx ? Math.min(h, fasceMin(fx)) : h;
   };
+  /* Fasce di un giorno preciso (temporanee, dal 13 dicembre 2026 al posto di "Giorni con meno tempo"):
+     cfg.fasceDate = [{ date, fx: { m, p, s } }]. Quel giorno valgono quelle fasce al posto di quelle di sempre
+     (o delle ore al giorno); tutte spente = niente studio. Le sessioni salvate prima tengono cfg.off. */
+  const fasceDay = (cfg, date) => {
+    const x = ((cfg && cfg.fasceDate) || []).find(o => o.date === date);
+    return x ? x.fx || {} : null;
+  };
+  // minuti di studio di un giorno preciso: le sue fasce temporanee, se ci sono, altrimenti quelle di sempre
+  const dayMinDate = (cfg, date) => {
+    const fx = fasceDay(cfg, date);
+    return fx ? Math.min(Math.round(cfg.hours * 60), fasceMin(fx)) : dayMin(cfg, parse(date).getDay());
+  };
   const hhmm = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
   // "9:00–12:00 · 15:00–17:00": le fasce accese di un giorno, per la card del giorno
-  const fasceText = (cfg, wd) => {
-    const fx = fasceOf(cfg, wd);
-    if (!fx) return "";
-    return FASCE.filter(x => fx[x.k] && fx[x.k][1] > fx[x.k][0])
+  const fxText = fx =>
+    FASCE.filter(x => fx[x.k] && fx[x.k][1] > fx[x.k][0])
       .map(x => `${hhmm(fx[x.k][0])}–${hhmm(fx[x.k][1])}`)
       .join(" · ");
+  // le fasce di un giorno preciso per la card del calendario (temporanee o di sempre)
+  const fasceTextDate = (cfg, date) => {
+    const fx = fasceDay(cfg, date);
+    return fx ? fxText(fx) : fasceText(cfg, parse(date).getDay());
+  };
+  const fasceText = (cfg, wd) => {
+    const fx = fasceOf(cfg, wd);
+    return fx ? fxText(fx) : "";
   };
   /* Priorità di un esame: alta, media (di base) o bassa. Ogni giorno l'esame con priorità alta prende più tempo
      (il suo ritmo pesa di più), ma il ritmo si ricalcola ogni giorno: anche quelli con priorità bassa finiscono
@@ -640,10 +658,12 @@
     pre = pre || {};
     const cap = Math.round(cfg.hours * 60);
     // minuti di un giorno: le ore al giorno o, con le fasce orarie, le fasce di quel giorno della settimana
-    const capWd = s => dayMin(cfg, parse(s).getDay());
+    const capWd = s => dayMinDate(cfg, s);
     // giorni con meno tempo (cfg.off): "Niente studio" toglie il giorno, "Mezza giornata" dà metà del suo tempo
     const off = {};
-    (cfg.off || []).forEach(o => (off[o.date] = o.half ? r5(capWd(o.date) / 2) : 0));
+    (cfg.off || [])
+      .filter(o => !fasceDay(cfg, o.date)) // le fasce di quel giorno valgono di più
+      .forEach(o => (off[o.date] = o.half ? r5(capWd(o.date) / 2) : 0));
     const capOf = s => (s in off ? off[s] : capWd(s));
     const ded = Math.max(0, cfg.ded == null ? 2 : cfg.ded);
     const byDateAsc = (a, b) => (a.date < b.date ? -1 : 1);
@@ -675,7 +695,9 @@
     const study = [];
     for (let d = parse(start); iso(d) < last; d = addDays(d, 1)) {
       const s = iso(d);
-      if (cfg.days.includes(d.getDay()) && !examDates.has(s) && capOf(s) > 0) study.push(s);
+      // un giorno con le sue fasce temporanee conta anche se di solito quel giorno non studi
+      if ((cfg.days.includes(d.getDay()) || fasceDay(cfg, s)) && !examDates.has(s) && capOf(s) > 0)
+        study.push(s);
     }
     // giorni dedicati: per ogni esame (dal più vicino) gli ultimi giorni prima della sua data, dopo l'esame precedente
     const dedOf = {};
@@ -1425,7 +1447,10 @@
     fasceOf,
     fasceMin,
     fasceText,
+    fasceTextDate,
+    fasceDay,
     dayMin,
+    dayMinDate,
     hhmm,
     PRIO,
     prioOf,

@@ -104,7 +104,9 @@ for (const doc of snap.docs) {
   if (!tokens.length) continue;
   // l'orario scelto più recente già arrivato (al massimo RITARDO_MAX ore fa) e non ancora mandato
   // con "All'inizio delle fasce" (cfg.notifMode = "fasce") le ore cambiano col giorno della settimana: cfg.oreGiorno
-  const byDay = st.cfg.notifMode === "fasce" && st.cfg.oreGiorno ? st.cfg.oreGiorno[weekday] : null;
+  // (un giorno preciso con le sue fasce, cfg.oreData, vale più del giorno della settimana)
+  const byDate = st.cfg.notifMode === "fasce" && st.cfg.oreData ? st.cfg.oreData[today] : undefined;
+  const byDay = Array.isArray(byDate) ? byDate : st.cfg.notifMode === "fasce" && st.cfg.oreGiorno ? st.cfg.oreGiorno[weekday] : null;
   if (st.cfg.notifMode === "fasce" && !(Array.isArray(byDay) && byDay.length)) continue; // oggi niente fasce
   const ore = (Array.isArray(byDay) ? byDay : Array.isArray(st.cfg.ore) && st.cfg.ore.length ? st.cfg.ore : ORE_DEFAULT).map(Number).sort((a, b) => a - b);
   const due = FORZA ? hour : ore.filter(h => h <= hour && hour - h <= RITARDO_MAX).pop();
