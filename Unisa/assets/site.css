@@ -366,6 +366,15 @@
 .ua-field > svg {
   stroke: url(#uaGrad);
 } /* lente della finestra di ricerca: gradiente dei corsi */
+/* insetto di "Segnala un problema", ovunque: gradiente dal rosso all'oro del marchio (#uaBug).
+   Sul bottone rosso della pagina in cui sei resta bianco, se no non si vedrebbe. */
+.ua-ap-report .ua-nt-ic svg,
+.ua-sub-segn svg,
+.ua-subnav-segn:not([aria-current="page"]) svg,
+.rep-ic svg,
+.hero-badge svg {
+  stroke: url(#uaBug);
+}
 @media (max-width: 640px) {
   .ua-crumb,
   .ua-sep {
@@ -1922,7 +1931,8 @@ button.ua-np-all:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* freccia delle tendine del Profilo: oro, in un pallino appena accennato; aperta, il pallino è un po' più pieno */
+/* freccia delle tendine del Profilo: oro sfumato come il logo (gradiente #uaGrad, diverso dal giallo di PD),
+   in un pallino appena accennato; aperta, il pallino è un po' più pieno */
 .ua-ap-sec-b .ua-chev {
   box-sizing: content-box;
   width: 13px;
@@ -1936,7 +1946,8 @@ button.ua-np-all:disabled {
     background-color 0.2s;
 }
 .ua-ap-sec-b .ua-chev path {
-  stroke-width: 2;
+  stroke: url(#uaGrad);
+  stroke-width: 2.2;
 }
 .ua-ap-sec-b[aria-expanded="true"] .ua-chev {
   transform: rotate(180deg);
