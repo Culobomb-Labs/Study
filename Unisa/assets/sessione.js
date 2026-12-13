@@ -39,8 +39,11 @@
          perché anche i quiz di IS e BD sono divisi in parti come quaderno e Sessione (12 dicembre 2026);
      9 = ordine di studio fisso (campo "ord" delle attività): il ricalcolo seguiva l'ordine in cui le attività erano
          salvate, e le parti aggiunte dopo (es. BD 04 parte 2/3 e 3/3) finivano in fondo o prima della parte 1
+         (13 dicembre 2026);
+     10 = niente più "una parte al giorno": le parti di un capitolo possono stare nello stesso giorno, in ordine
+         (la parte dopo segue subito la precedente se nella giornata c'è posto); priorità degli esami e fasce orarie
          (13 dicembre 2026). */
-  const INTRO_V = 9;
+  const INTRO_V = 10;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -140,6 +143,56 @@
   // percorso di un file del sito (gli spazi vanno codificati)
   const href = (root, path, hash) =>
     root + path.split("/").map(encodeURIComponent).join("/") + (hash ? "#" + hash : "");
+
+  /* ---------------- fasce orarie e priorità ---------------- */
+  /* Fasce orarie (facoltative): mattina, pomeriggio e sera, ognuna con il suo orario in minuti dalla mezzanotte
+     ([dalle, alle], null = fascia spenta). cfg.fasce = { mode: "uguali" | "diverse", base: { m, p, s },
+     giorni: { "<0-6>": { m, p, s } } } (giorni solo con "diverse"; 0 = domenica). Senza cfg.fasce (o con mode "no")
+     ogni giorno di studio vale le ore al giorno (cfg.hours). Con le fasce un giorno vale la somma delle sue fasce,
+     mai più delle ore al giorno: il modulo non lascia salvare fasce che le superano. */
+  const FASCE = [
+    { k: "m", t: "Mattina", min: 6 * 60, max: 13 * 60, def: [9 * 60, 12 * 60] },
+    { k: "p", t: "Pomeriggio", min: 12 * 60, max: 19 * 60, def: [15 * 60, 18 * 60] },
+    { k: "s", t: "Sera", min: 18 * 60, max: 24 * 60, def: [21 * 60, 23 * 60] }
+  ];
+  const fasceOn = cfg =>
+    !!(cfg && cfg.fasce && (cfg.fasce.mode === "uguali" || cfg.fasce.mode === "diverse"));
+  // le fasce di un giorno della settimana (0 = domenica), oppure null se la sessione non le usa
+  const fasceOf = (cfg, wd) => {
+    if (!fasceOn(cfg)) return null;
+    const f = cfg.fasce;
+    return (f.mode === "diverse" && f.giorni && f.giorni[wd]) || f.base || {};
+  };
+  const fasceMin = fx =>
+    FASCE.reduce((a, x) => {
+      const r = fx && fx[x.k];
+      return a + (r && r[1] > r[0] ? r[1] - r[0] : 0);
+    }, 0);
+  // minuti di studio di un giorno della settimana: le ore al giorno, oppure le sue fasce (mai di più)
+  const dayMin = (cfg, wd) => {
+    const h = Math.round(cfg.hours * 60);
+    const fx = fasceOf(cfg, wd);
+    return fx ? Math.min(h, fasceMin(fx)) : h;
+  };
+  const hhmm = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+  // "9:00–12:00 · 15:00–17:00": le fasce accese di un giorno, per la card del giorno
+  const fasceText = (cfg, wd) => {
+    const fx = fasceOf(cfg, wd);
+    if (!fx) return "";
+    return FASCE.filter(x => fx[x.k] && fx[x.k][1] > fx[x.k][0])
+      .map(x => `${hhmm(fx[x.k][0])}–${hhmm(fx[x.k][1])}`)
+      .join(" · ");
+  };
+  /* Priorità di un esame: alta, media (di base) o bassa. Ogni giorno l'esame con priorità alta prende più tempo
+     (il suo ritmo pesa di più), ma il ritmo si ricalcola ogni giorno: anche quelli con priorità bassa finiscono
+     in tempo, solo più verso la fine. Il progetto e l'esercizio pratico hanno la priorità del loro esame. */
+  const PRIO = [
+    ["alta", "Alta"],
+    ["media", "Media"],
+    ["bassa", "Bassa"]
+  ];
+  const PRIO_W = { alta: 1.6, media: 1, bassa: 0.6 };
+  const prioOf = e => (e && PRIO_W[e.pri] ? e.pri : "media");
 
   /* ---------------- salvataggio ---------------- */
   function load() {
@@ -574,10 +627,12 @@
      3. se il tempo non basta, si riprova con le attività accorciate (compress), finché ci stanno. */
   function schedule(cfg, itemsByExam, start) {
     const cap = Math.round(cfg.hours * 60);
-    // giorni con meno tempo (cfg.off): "Niente studio" toglie il giorno, "Mezza giornata" dà metà delle ore
+    // minuti di un giorno: le ore al giorno o, con le fasce orarie, le fasce di quel giorno della settimana
+    const capWd = s => dayMin(cfg, parse(s).getDay());
+    // giorni con meno tempo (cfg.off): "Niente studio" toglie il giorno, "Mezza giornata" dà metà del suo tempo
     const off = {};
-    (cfg.off || []).forEach(o => (off[o.date] = o.half ? r5(cap / 2) : 0));
-    const capOf = s => (s in off ? off[s] : cap);
+    (cfg.off || []).forEach(o => (off[o.date] = o.half ? r5(capWd(o.date) / 2) : 0));
+    const capOf = s => (s in off ? off[s] : capWd(s));
     const ded = Math.max(0, cfg.ded == null ? 2 : cfg.ded);
     const byDateAsc = (a, b) => (a.date < b.date ? -1 : 1);
     // l'esame di oggi resta nel calendario, ma per lui non si studia più
@@ -593,6 +648,9 @@
       .filter(e => prjFrom(e) && has(e.code + PRA) && prjFrom(e) > start)
       .map(e => ({ code: e.code + PRA, exam: e.code, date: prjFrom(e) }));
     const tracks = exams.map(e => ({ code: e.code, exam: e.code, date: e.date })).concat(projects, practice);
+    // peso della priorità: quello dell'esame (anche per il suo progetto e il suo esercizio pratico)
+    const weight = {};
+    tracks.forEach(t => (weight[t.code] = PRIO_W[prioOf(cfg.exams.find(e => e.code === t.exam))]));
     // un giorno va bene per una traccia se è prima della scadenza e da quando si può fare
     const fits = (e, d) => d.date < e.date && (!e.from || d.date >= e.from);
     const dues = cfg.exams
@@ -624,24 +682,28 @@
         (queue[e.code] = (itemsByExam[e.code] || []).map(i => ({ iid: i.iid, left: i.m, whole: !!i.whole })))
     );
     const remaining = code => queue[code].reduce((a, i) => a + i.left, 0);
-    /* una parte al giorno: le parti di uno stesso capitolo (argomenti "… (parte k/n)" del programma d'esame,
-       es. IS 09 System design 1/3, 2/3, 3/3) non vanno nello stesso giorno, anche se c'è tempo */
+    /* le parti di uno stesso capitolo (argomenti "… (parte k/n)" del programma d'esame, es. IS 09 System design
+       1/3, 2/3, 3/3): una parte non si spezza mai, e la parte dopo può seguire nello stesso giorno (dal 13 dicembre
+       non vale più "una parte al giorno") */
     const partOf = {};
     Object.values(itemsByExam).forEach(list =>
       list.forEach(i => {
         if (i.k === "top" && /\(parte \d+\/\d+\)$/.test(i.top || "")) partOf[i.iid] = `${i.c}.${i.ch}`;
       })
     );
-    const otherPart = (day, iid) =>
-      partOf[iid] && day.tasks.some(x => x.iid !== iid && partOf[x.iid] === partOf[iid]);
+    // l'ultima attività messa oggi è la parte prima di questa, dello stesso capitolo?
+    const afterPart = (day, iid) => {
+      const last = day.tasks[day.tasks.length - 1];
+      return !!(partOf[iid] && last && last.iid !== iid && partOf[last.iid] === partOf[iid]);
+    };
     const days = study.map(s => ({ date: s, ded: dedOf[s] || null, tasks: [], used: 0, cap: capOf(s) }));
     const take = (day, code, budget) => {
       let got = 0;
       const q = queue[code];
-      while (q.length && got < budget - 4) {
+      // la parte dopo di un capitolo appena messo segue subito, se nella giornata c'è posto (anche oltre il ritmo)
+      while (q.length && (got < budget - 4 || afterPart(day, q[0].iid))) {
         const it = q[0],
           room = budget - got;
-        if (otherPart(day, it.iid)) break; // la parte dopo, da domani
         /* una parte di un capitolo non si spezza: tutta oggi se c'è posto, altrimenti domani; se per questo
            esame oggi non c'è ancora niente (e restano almeno 20 minuti) va comunque, anche se supera un po' le
            ore del giorno: una parte più lunga di una giornata se no non entrerebbe mai */
@@ -683,7 +745,7 @@
       const rate = {};
       active.forEach(e => {
         const left = days.slice(i).filter(d => !d.ded && fits(e, d)).length;
-        rate[e.code] = remaining(e.code) / Math.max(1, left);
+        rate[e.code] = (remaining(e.code) / Math.max(1, left)) * weight[e.code];
       });
       const total = Object.values(rate).reduce((a, b) => a + b, 0);
       const scale = total > day.cap ? day.cap / total : 1;
@@ -1275,6 +1337,15 @@
   window.SESSIONE = {
     KEY,
     INTRO_V,
+    FASCE,
+    fasceOn,
+    fasceOf,
+    fasceMin,
+    fasceText,
+    dayMin,
+    hhmm,
+    PRIO,
+    prioOf,
     inProva,
     LEVELS,
     MODES,

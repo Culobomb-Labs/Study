@@ -313,6 +313,61 @@
         grid-column: 1 / -1;
         justify-self: start;
       }
+      /* fasce orarie: una riga per fascia (accesa/spenta, dalle, alle); con "Diverse per giorno" un riquadro per giorno */
+      .ss-fx {
+        display: grid;
+        gap: 8px;
+      }
+      .ss-fr {
+        display: grid;
+        grid-template-columns: minmax(118px, auto) auto auto auto;
+        align-items: center;
+        justify-content: start;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .ss-fr .ss-chip span {
+        min-width: 92px;
+        text-align: center;
+      }
+      .ss-fr select {
+        min-height: 38px;
+        padding: 6px 10px;
+      }
+      .ss-fr select:disabled {
+        opacity: 0.45;
+      }
+      .ss-fr i {
+        color: var(--ua-muted);
+        font-style: normal;
+      }
+      .ss-fd {
+        background: var(--ua-bg);
+      }
+      .ss-fd > .ss-fx {
+        padding-bottom: 12px;
+      }
+      .ss-fx-tot {
+        margin-top: 10px;
+      }
+      .ss-fx-tot.over,
+      .ss-fd summary .over {
+        color: var(--ua-warn);
+      }
+      /* campo da compilare prima di salvare */
+      .ss-miss,
+      .ss-days.ss-miss {
+        outline: 2px solid var(--ua-warn);
+        outline-offset: 2px;
+        border-radius: 10px;
+      }
+      /* le fasce del giorno nella card del calendario */
+      .ss-fx-t {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        color: var(--ua-muted);
+      }
       input[type="range"] {
         flex: 1;
         min-width: 160px;
@@ -758,6 +813,38 @@
         font-size: 14.5px;
         margin-bottom: 10px;
       }
+      /* richiesta di accesso prima di creare o modificare la sessione */
+      .ss-gate {
+        padding: 22px 22px 24px;
+        border: 1px solid var(--ua-line);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--ua-soft) 45%, var(--ua-bg));
+      }
+      .ss-gate h2 {
+        margin: 0 0 6px;
+        font-size: 20px;
+      }
+      .ss-gate-b {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .ss-gate .ss-btn[disabled] {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .ss-soon {
+        padding: 2px 8px;
+        border: 1px solid var(--ua-line);
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ua-muted);
+      }
+      .ss-msg[hidden] {
+        display: none;
+      }
       .ss-empty {
         padding: 16px;
         border: 1px dashed var(--ua-line);
@@ -878,7 +965,7 @@
         };
         // impostazioni dei promemoria di una sessione (anche di quelle salvate prima dei due modi)
         const notifOf = cfg => {
-          const mode = cfg.notifMode === "ogni" ? "ogni" : "orari";
+          const mode = cfg.notifMode === "ogni" || cfg.notifMode === "fasce" ? cfg.notifMode : "orari";
           const orari =
             cfg.orari && cfg.orari.length
               ? cfg.orari
@@ -973,6 +1060,8 @@
               S.LEVELS.map(l => [l.v, l.t]),
               e.lv || 0
             )}</div>
+            <div class="ss-field"><span>Priorità</span>${seg("pri" + k, S.PRIO, S.prioOf(e))}</div>
+            <p class="ss-note">Alta: ogni giorno più tempo a questo esame. Bassa: meno tempo all'inizio, di più verso la fine. Tutti finiscono comunque in tempo.</p>
             <div class="ss-extra">${extraFields(c, e, k)}</div>
           </div>`;
         }
@@ -1001,7 +1090,7 @@
               <div class="ss-row">
                 <!-- le ore del progetto non si chiedono più: 20 di base, le sessioni salvate tengono le loro -->
                 <input type="hidden" name="prjHours" value="${esc(p.hours || 20)}">
-                <label class="ss-field"><span>Consegna (se vuoto: il giorno dell'esame)</span><input type="date" name="prjDate" value="${esc(p.date || "")}" min="${S.today()}"></label>
+                <label class="ss-field"><span>Consegna del progetto</span><input type="date" name="prjDate" value="${esc(p.date || "")}" min="${S.today()}"></label>
               </div>
               <div class="ss-row" style="margin-top:12px">
                 <label class="ss-field"><span>La traccia del progetto</span><select name="prjFrom">${opts
@@ -1119,10 +1208,12 @@
                 "nMode",
                 [
                   ["orari", "A orari precisi"],
-                  ["ogni", "Ogni tot ore"]
+                  ["ogni", "Ogni tot ore"],
+                  ["fasce", "All'inizio delle fasce"]
                 ],
                 n.mode
               )}</div>
+              <p class="ss-note ss-m-fasce" style="margin-top:10px" ${n.mode === "fasce" ? "" : "hidden"}>Un promemoria all'ora in cui comincia ogni fascia oraria (vedi "Quanto tempo hai"), giorno per giorno.</p>
               <div class="ss-m-orari" ${n.mode === "orari" ? "" : "hidden"}>
                 <div class="ss-field" style="margin-top:12px"><span>Quante volte al giorno</span>${seg(
                   "nOre",
@@ -1144,7 +1235,17 @@
             </div>
           </div>`;
         }
-        // legge il riquadro dei promemoria (ore = le ore effettive, in tutti e due i modi)
+        /* ore dei promemoria "all'inizio delle fasce", per giorno della settimana (0 = domenica): l'ora intera in cui
+           comincia ogni fascia accesa, dalle 7 alle 23 (gli orari in cui parte il controllo su GitHub) */
+        const oreFasce = (cfg, wd) => {
+          const fx = S.fasceOf(cfg, wd);
+          if (!fx) return [];
+          const ore = S.FASCE.filter(x => fx[x.k] && fx[x.k][1] > fx[x.k][0]).map(x =>
+            Math.min(23, Math.max(7, Math.floor(fx[x.k][0] / 60)))
+          );
+          return [...new Set(ore)].sort((a, b) => a - b);
+        };
+        // legge il riquadro dei promemoria (ore = le ore effettive; con le fasce le completa readForm)
         function readNotif(box) {
           const val = n =>
             (
@@ -1152,7 +1253,7 @@
               box.querySelector(`select[name="${n}"]`) ||
               {}
             ).value;
-          const mode = val("nMode") === "ogni" ? "ogni" : "orari";
+          const mode = val("nMode") === "ogni" || val("nMode") === "fasce" ? val("nMode") : "orari";
           const orari = [...new Set([...box.querySelectorAll('select[name="ora"]')].map(x => +x.value))].sort(
             (a, b) => a - b
           );
@@ -1166,12 +1267,17 @@
             ogni,
             dalle,
             alle,
-            ore: mode === "ogni" ? oreOgni(ogni, dalle, alle) : orari
+            ore: mode === "ogni" ? oreOgni(ogni, dalle, alle) : mode === "fasce" ? [] : orari
           };
         }
         // riga riassuntiva: quando arriveranno e quanti al giorno
         function showWhen(box) {
-          const ore = readNotif(box).ore.map(h => h + ":00");
+          const r = readNotif(box);
+          if (r.notifMode === "fasce") {
+            box.querySelector(".ss-when").textContent = "Arrivano all'inizio di ogni fascia oraria.";
+            return;
+          }
+          const ore = r.ore.map(h => h + ":00");
           const list =
             ore.length > 4 ? `${ore.slice(0, 3).join(", ")} … ${ore[ore.length - 1]}` : ore.join(", ");
           box.querySelector(".ss-when").textContent =
@@ -1186,6 +1292,7 @@
             if (name === "nMode") {
               box.querySelector(".ss-m-orari").hidden = e.target.value !== "orari";
               box.querySelector(".ss-m-ogni").hidden = e.target.value !== "ogni";
+              box.querySelector(".ss-m-fasce").hidden = e.target.value !== "fasce";
             }
             if (name === "nOre") {
               // nuovo numero di promemoria: orari proposti, tenendo quelli già scelti se possibile
@@ -1208,13 +1315,180 @@
             if (onChange) onChange(readNotif(box));
           });
         }
+        /* con i promemoria "all'inizio delle fasce": cfg.oreGiorno = { "<0-6>": [ore] } (lo legge il controllo su GitHub,
+           .github/scripts/promemoria_sessione.mjs) e in cfg.ore tutte le ore, per chi non guarda il giorno */
+        function withOreFasce(cfg) {
+          if (cfg.notifMode !== "fasce") {
+            delete cfg.oreGiorno;
+            return cfg;
+          }
+          const g = {};
+          (cfg.days || []).forEach(wd => (g[wd] = oreFasce(cfg, wd)));
+          cfg.oreGiorno = g;
+          cfg.ore = [...new Set(Object.values(g).flat())].sort((a, b) => a - b);
+          return cfg;
+        }
+
+        /* ---------- fasce orarie ---------- */
+        // orari ogni mezz'ora dentro la finestra della fascia (es. mattina 6:00–13:00)
+        const fxOpts = (x, val, from) => {
+          const out = [];
+          for (let m = x.min + (from ? 0 : 30); m <= x.max - (from ? 30 : 0); m += 30)
+            out.push(`<option value="${m}" ${m === val ? "selected" : ""}>${S.hhmm(m)}</option>`);
+          return out.join("");
+        };
+        // le tre fasce di un giorno (wd = "base" con "Uguali tutti i giorni", altrimenti 0–6)
+        function fxRows(fx, wd) {
+          return `<div class="ss-fx" data-wd="${wd}">${S.FASCE.map(x => {
+            const r = fx && fx[x.k],
+              on = !!(r && r[1] > r[0]),
+              v = on ? r : x.def;
+            return `<div class="ss-fr" data-f="${x.k}">
+                <label class="ss-chip"><input type="checkbox" name="fxOn" ${on ? "checked" : ""}><span>${x.t}</span></label>
+                <select name="fxDa" aria-label="${x.t}: dalle" ${on ? "" : "disabled"}>${fxOpts(x, v[0], true)}</select>
+                <i>–</i>
+                <select name="fxA" aria-label="${x.t}: alle" ${on ? "" : "disabled"}>${fxOpts(x, v[1], false)}</select>
+              </div>`;
+          }).join("")}</div>`;
+        }
+        // legge le fasce di un blocco .ss-fx: { m: [dalle, alle] | null, p, s }
+        function readFx(box) {
+          const out = {};
+          box.querySelectorAll(".ss-fr").forEach(r => {
+            const on = r.querySelector('[name="fxOn"]').checked;
+            out[r.dataset.f] = on
+              ? [+r.querySelector('[name="fxDa"]').value, +r.querySelector('[name="fxA"]').value]
+              : null;
+          });
+          return out;
+        }
+        // con "Diverse per giorno": un riquadro apribile per ogni giorno di studio scelto, con il suo totale
+        function fxDays(cfg, days, keep) {
+          return [1, 2, 3, 4, 5, 6, 0]
+            .filter(d => days.includes(d))
+            .map(
+              d => `<details class="ss-lvs ss-fd" data-day="${d}">
+                <summary><b>${S.WD_LONG[d]}</b> <span class="ss-fd-sum"></span></summary>
+                ${fxRows((keep && keep[d]) || (cfg.fasce && cfg.fasce.giorni && cfg.fasce.giorni[d]) || (cfg.fasce && cfg.fasce.base) || {}, d)}
+              </details>`
+            )
+            .join("");
+        }
+        function fasceBox(cfg) {
+          const mode = S.fasceOn(cfg) ? cfg.fasce.mode : "no";
+          const base = (cfg.fasce && cfg.fasce.base) || { m: S.FASCE[0].def, p: S.FASCE[1].def };
+          return `<div class="ss-fasce">
+            <p class="ss-note" style="margin:16px 0 4px">Fasce orarie · facoltativo</p>
+            <p class="ss-note" style="margin:0 0 8px">Mattina, pomeriggio e sera, con l'orario che vuoi. Ogni giorno vale le ore delle sue fasce, mai più delle ore al giorno.</p>
+            ${seg(
+              "fxMode",
+              [
+                ["no", "Nessuna"],
+                ["uguali", "Uguali tutti i giorni"],
+                ["diverse", "Diverse per giorno"]
+              ],
+              mode
+            )}
+            <div class="ss-fx-u" style="margin-top:12px" ${mode === "uguali" ? "" : "hidden"}>${fxRows(base, "base")}</div>
+            <div class="ss-fx-d" style="margin-top:12px;display:grid;gap:8px" ${mode === "diverse" ? "" : "hidden"}>${fxDays(cfg, cfg.days || [])}</div>
+            <p class="ss-note ss-fx-tot" ${mode === "no" ? "hidden" : ""}></p>
+          </div>`;
+        }
+        // le fasce scritte nel modulo, come in cfg.fasce (null con "Nessuna")
+        function readFasce(f) {
+          const mode = (f.querySelector('input[name="fxMode"]:checked') || { value: "no" }).value;
+          if (mode === "no") return null;
+          const out = { mode, base: readFx(f.querySelector('.ss-fx[data-wd="base"]')) };
+          if (mode === "diverse") {
+            out.giorni = {};
+            f.querySelectorAll(".ss-fd").forEach(
+              d => (out.giorni[d.dataset.day] = readFx(d.querySelector(".ss-fx")))
+            );
+          }
+          return out;
+        }
+        const fmtH = m => S.fmtMin(m);
+        // totali delle fasce: sotto le fasce e, con "Diverse per giorno", accanto a ogni giorno; rosso se superano le ore
+        function showFasce(f) {
+          const box = f.querySelector(".ss-fasce"),
+            cap = Math.round(+f.querySelector('input[name="hours"][type="range"]').value * 60),
+            fasce = readFasce(f),
+            tot = box.querySelector(".ss-fx-tot");
+          box.querySelector(".ss-fx-u").hidden = !fasce || fasce.mode !== "uguali";
+          box.querySelector(".ss-fx-d").hidden = !fasce || fasce.mode !== "diverse";
+          tot.hidden = !fasce;
+          if (!fasce) return;
+          if (fasce.mode === "uguali") {
+            const m = S.fasceMin(fasce.base);
+            tot.classList.toggle("over", m > cap);
+            tot.textContent =
+              m > cap
+                ? `Le fasce fanno ${fmtH(m)}: più delle ${fmtH(cap)} al giorno. Accorciale o aumenta le ore al giorno.`
+                : `Ogni giorno: ${fmtH(m)} di studio su ${fmtH(cap)} al giorno.`;
+            return;
+          }
+          let over = 0;
+          box.querySelectorAll(".ss-fd").forEach(d => {
+            const m = S.fasceMin(readFx(d.querySelector(".ss-fx")));
+            if (m > cap) over++;
+            d.querySelector(".ss-fd-sum").innerHTML =
+              `· <span class="${m > cap ? "over" : ""}">${S.fasceText({ fasce: { mode: "uguali", base: readFx(d.querySelector(".ss-fx")) } }, 0) || "nessuna fascia"} · ${fmtH(m)}</span>`;
+          });
+          tot.classList.toggle("over", over > 0);
+          tot.textContent = over
+            ? `${over === 1 ? "Un giorno supera" : over + " giorni superano"} le ${fmtH(cap)} al giorno: accorcia le fasce o aumenta le ore al giorno.`
+            : `Nessun giorno supera le ${fmtH(cap)} al giorno.`;
+        }
+
         // gli esami del modulo, con in più il corso "add" (se non c'è già) al posto della riga vuota
         function examsWith(exams, add) {
           const list = exams.filter(e => e.code);
           if (add && !list.some(e => e.code === add)) list.push({ code: add });
           return list.length ? list : [{}];
         }
+        /* Per creare o modificare la sessione serve l'accesso con un account (dal 13 dicembre 2026): così il piano
+           è salvato nell'account e uguale su tutti i dispositivi. Google funziona già, Apple è "in arrivo".
+           "ua-cloud" lo scrive site.js (05-account.js) quando l'accesso è fatto e lo toglie all'uscita. */
+        const logged = () => {
+          try {
+            return localStorage.getItem("ua-cloud") === "1";
+          } catch (e) {
+            return false;
+          }
+        };
+        function loginGate(st) {
+          app.innerHTML = `<section class="ss-gate" id="ss-gate">
+            <h2>${st && st.plan ? "Accedi per modificare la sessione" : "Accedi per creare la tua sessione"}</h2>
+            <p class="ss-note">La sessione si salva nel tuo account: la ritrovi uguale su telefono e computer, con le spunte e i promemoria.</p>
+            <div class="ss-gate-b">
+              <button type="button" class="ss-btn solid" id="ss-g-google">Accedi con Google</button>
+              <button type="button" class="ss-btn" disabled aria-disabled="true">Accedi con Apple <span class="ss-soon">in arrivo</span></button>
+              ${st && st.plan ? `<button type="button" class="ss-btn" id="ss-cancel">Torna al piano</button>` : ""}
+            </div>
+            <p class="ss-msg" id="ss-g-err" role="alert" hidden></p>
+          </section>`;
+          const g = app.querySelector("#ss-g-google"),
+            err = app.querySelector("#ss-g-err");
+          g.addEventListener("click", () => {
+            if (window.UA && UA.signIn) UA.signIn(g, err);
+            else {
+              err.textContent = "Accesso non disponibile: ricarica la pagina e riprova.";
+              err.hidden = false;
+            }
+          });
+          const cancel = app.querySelector("#ss-cancel");
+          if (cancel)
+            cancel.addEventListener("click", () => {
+              editing = false;
+              render();
+            });
+        }
+        // accesso fatto (o uscita) mentre la pagina è aperta: se c'era la richiesta di accesso, si va al modulo
+        document.addEventListener("ua-account", () => {
+          if (app.querySelector("#ss-gate") && logged()) render();
+        });
         function form(st, add) {
+          if (!logged()) return loginGate(st, add);
           const cfg = (st && st.cfg) || {
             exams: [{}],
             start: S.today(),
@@ -1248,8 +1522,9 @@
                     `<label class="ss-chip"><input type="checkbox" name="wd" value="${d}" ${cfg.days.includes(d) ? "checked" : ""}><span>${S.WD_LONG[d]}</span></label>`
                 )
                 .join("")}</div>
+              ${fasceBox(cfg)}
               <p class="ss-note" style="margin:16px 0 4px">Giorni con meno tempo · facoltativo</p>
-              <p class="ss-note" style="margin:0 0 8px">Per un imprevisto: quel giorno il piano non mette niente, oppure metà delle tue ore.</p>
+              <p class="ss-note" style="margin:0 0 8px">Per un imprevisto: quel giorno il piano non mette niente, oppure metà del suo tempo.</p>
               <div id="ss-offs">${(cfg.off || [])
                 .filter(o => o.date >= S.today())
                 .map(offRow)
@@ -1266,7 +1541,7 @@
                 ],
                 cfg.ded
               )}</div>
-              <p class="ss-note" style="margin-top:10px">Negli altri giorni gli esami vanno in parallelo: quello più vicino prende più tempo.</p>
+              <p class="ss-note" style="margin-top:10px">Negli altri giorni gli esami vanno in parallelo: prendono più tempo quello più vicino e quelli con priorità alta.</p>
             </fieldset>
             <fieldset><legend>Promemoria</legend>${notifBox(cfg)}</fieldset>
             <div class="ss-actions">
@@ -1282,8 +1557,12 @@
             f.querySelector("#ss-hours").textContent =
               `${String(h).replace(".", ",")} ${h === 1 ? "ora" : "ore"}`;
           };
-          hours.addEventListener("input", showHours);
+          hours.addEventListener("input", () => {
+            showHours();
+            showFasce(f);
+          });
           showHours();
+          showFasce(f);
           f.querySelector("#ss-add").addEventListener("click", () => {
             f.querySelector("#ss-exams").insertAdjacentHTML("beforeend", examRow({}));
           });
@@ -1303,6 +1582,41 @@
             }
           });
           f.addEventListener("change", e => {
+            // un campo segnato come da compilare torna normale appena lo cambi
+            const miss = e.target.closest(".ss-miss");
+            if (miss) miss.classList.remove("ss-miss");
+            if (e.target.closest(".ss-fasce") || e.target.name === "wd") {
+              if (e.target.name === "fxOn")
+                e.target
+                  .closest(".ss-fr")
+                  .querySelectorAll("select")
+                  .forEach(x => (x.disabled = !e.target.checked));
+              if (e.target.name === "fxDa" || e.target.name === "fxA") {
+                // "alle" deve venire dopo "dalle"
+                const r = e.target.closest(".ss-fr"),
+                  da = r.querySelector('[name="fxDa"]'),
+                  a = r.querySelector('[name="fxA"]');
+                if (+a.value <= +da.value) {
+                  const next = [...a.options].find(o => +o.value > +da.value);
+                  if (next) a.value = next.value;
+                }
+              }
+              if (e.target.name === "wd" || e.target.name === "fxMode") {
+                // con "Diverse per giorno" un riquadro per ogni giorno di studio scelto (tiene quello già scritto)
+                const keep = {};
+                f.querySelectorAll(".ss-fd").forEach(
+                  d => (keep[d.dataset.day] = readFx(d.querySelector(".ss-fx")))
+                );
+                const days = [...f.querySelectorAll('input[name="wd"]:checked')].map(i => +i.value);
+                f.querySelector(".ss-fx-d").innerHTML = fxDays(
+                  { fasce: { base: readFx(f.querySelector('.ss-fx[data-wd="base"]')) } },
+                  days,
+                  keep
+                );
+              }
+              showFasce(f);
+              return;
+            }
             const row = e.target.closest(".ss-exam");
             if (e.target.name === "prj") row.querySelector(".ss-prj-f").hidden = !e.target.checked;
             if (e.target.name === "prjFrom") {
@@ -1333,7 +1647,12 @@
           f.addEventListener(
             "toggle",
             e => {
-              if (e.target.classList && e.target.classList.contains("ss-lvs") && e.target.open)
+              if (
+                e.target.classList &&
+                e.target.classList.contains("ss-lvs") &&
+                e.target.closest(".ss-exam") &&
+                e.target.open
+              )
                 fillLvs(e.target.closest(".ss-exam"));
             },
             true
@@ -1359,7 +1678,9 @@
             const lv = row.querySelector(`input[name="lv${k}"]:checked`);
             const scope = row.querySelector(`input[name="scope${k}"]:checked`);
             const mode = row.querySelector(`input[name="mode${k}"]:checked`);
+            const pri = row.querySelector(`input[name="pri${k}"]:checked`);
             const e = { code: val("code"), date: val("date"), lv: lv ? +lv.value : 0 };
+            if (pri) e.pri = pri.value;
             // livello per capitolo: solo quelli diversi dal livello dell'esame
             const box = row.querySelector(".ss-lvs");
             if (box) {
@@ -1378,7 +1699,7 @@
             if (mode) e.mode = mode.value;
             if (scope) e.scope = scope.value;
             if (row.querySelector('[name="hours"]')) {
-              e.hours = Math.max(5, +val("hours") || 30);
+              e.hours = Math.max(5, +val("hours") || 0);
               e.chapters = val("chapters") || "";
             }
             const prj = row.querySelector('[name="prj"]');
@@ -1393,15 +1714,18 @@
               };
             return e;
           });
-          return {
+          const cfg = {
             exams,
-            start: f.querySelector('[name="start"]').value || S.today(),
+            start: f.querySelector('[name="start"]').value || "",
             hours: +f.querySelector('input[name="hours"][type="range"]').value,
             days: [...f.querySelectorAll('input[name="wd"]:checked')].map(i => +i.value),
             off: readOff(f),
             ded: +(f.querySelector('input[name="ded"]:checked') || { value: 2 }).value,
             ...readNotif(f.querySelector(".ss-notif"))
           };
+          const fasce = readFasce(f);
+          if (fasce) cfg.fasce = fasce;
+          return withOreFasce(cfg);
         }
         // i giorni con meno tempo: uno per data (vale l'ultimo), in ordine
         function readOff(f) {
@@ -1413,29 +1737,99 @@
           });
           return Object.values(byDate).sort((a, b) => (a.date < b.date ? -1 : 1));
         }
+        /* Prima di salvare tutti i campi devono essere compilati, tranne quelli facoltativi (livello per capitolo,
+           capitoli dei corsi senza appunti, giorni con meno tempo e fasce orarie, se non si usano). I campi da
+           sistemare si colorano (.ss-miss) e il messaggio dice il primo problema; restituisce "" se è tutto a posto. */
+        function checkForm(f, cfg, t) {
+          f.querySelectorAll(".ss-miss").forEach(x => x.classList.remove("ss-miss"));
+          const errs = [];
+          const miss = (el, m) => {
+            if (el) el.classList.add("ss-miss");
+            errs.push(m);
+          };
+          const rows = [...f.querySelectorAll(".ss-exam")];
+          const seen = {};
+          cfg.exams.forEach((e, i) => {
+            const row = rows[i],
+              q = n => row.querySelector(`[name="${n}"]`),
+              name = (courseOf(e.code) || {}).name || "questo esame";
+            if (!e.code) return miss(q("code"), "Scegli il corso di ogni esame (o togli le righe vuote).");
+            if (seen[e.code]) miss(q("code"), `${name} c'è due volte.`);
+            seen[e.code] = 1;
+            if (!e.date) miss(q("date"), `Scrivi la data dell'appello di ${name}.`);
+            else if (e.date <= t)
+              miss(q("date"), `La data dell'appello di ${name} deve essere da domani in poi.`);
+            if (q("hours") && !(+q("hours").value >= 5))
+              miss(q("hours"), `Scrivi le ore di studio che ti servono per ${name} (almeno 5).`);
+            if (e.prj && e.prj.on) {
+              if (!e.prj.date) miss(q("prjDate"), `Scrivi la data di consegna del progetto di ${name}.`);
+              else if (e.prj.date <= t)
+                miss(q("prjDate"), `La consegna del progetto di ${name} deve essere da domani in poi.`);
+              if (q("prjFrom").value === "day") {
+                if (!e.prj.fromDate)
+                  miss(q("prjFromDate"), `Scrivi quando arriva la traccia del progetto di ${name}.`);
+                else if (e.prj.date && e.prj.fromDate >= e.prj.date)
+                  miss(
+                    q("prjFromDate"),
+                    `La traccia del progetto di ${name} deve arrivare prima della consegna.`
+                  );
+              }
+              if (q("prjFrom").value !== "0" && q("prjPra").value === "")
+                miss(q("prjPra"), `Scrivi le ore di esercizio pratico per ${name} (anche 0).`);
+            }
+          });
+          const start = f.querySelector('[name="start"]');
+          if (!cfg.start) miss(start, "Scrivi da quando cominci.");
+          else if (cfg.exams.every(e => !e.date || e.date <= cfg.start))
+            miss(start, "La data di inizio deve venire prima degli esami.");
+          if (!cfg.days.length)
+            miss(f.querySelector(".ss-days"), "Scegli almeno un giorno in cui puoi studiare.");
+          f.querySelectorAll(".ss-off").forEach(r => {
+            const d = r.querySelector('[name="offDate"]');
+            if (!d.value) miss(d, "Scegli la data del giorno con meno tempo, oppure toglilo con la ✕.");
+          });
+          if (cfg.fasce) {
+            const cap = Math.round(cfg.hours * 60);
+            const boxes =
+              cfg.fasce.mode === "uguali"
+                ? [f.querySelector('.ss-fx[data-wd="base"]')]
+                : [...f.querySelectorAll(".ss-fd .ss-fx")];
+            boxes.forEach(b => {
+              const fx = readFx(b),
+                m = S.fasceMin(fx),
+                d = b.closest(".ss-fd"),
+                who = d ? S.WD_LONG[+d.dataset.day] : "Ogni giorno";
+              if (!m) miss(b, `${who}: accendi almeno una fascia oraria (o scegli "Nessuna").`);
+              else if (m > cap)
+                miss(b, `${who}: le fasce fanno ${S.fmtMin(m)}, più delle ${S.fmtMin(cap)} al giorno.`);
+            });
+          }
+          if (cfg.notifMode === "fasce" && !cfg.fasce)
+            miss(
+              f.querySelector(".ss-notif .ss-seg"),
+              'Per i promemoria "All\'inizio delle fasce" scegli prima le fasce orarie.'
+            );
+          if (!errs.length) return "";
+          return errs.length === 1
+            ? errs[0]
+            : `${errs[0]} (${errs.length === 2 ? "e un altro campo" : `e altri ${errs.length - 1} campi`} da sistemare)`;
+        }
         async function submit(f, st) {
           const msg = f.querySelector("#ss-msg"),
             btn = f.querySelector('button[type="submit"]');
           const cfg = readForm(f);
           cfg.isPrjPm = true; // la sessione è già fatta con la regola del progetto di IS (vedi render)
           const t = S.today();
-          const err = cfg.exams.some(e => !e.code)
-            ? "Scegli il corso di ogni esame (o togli le righe vuote)."
-            : cfg.exams.some(e => !e.date)
-              ? "Inserisci la data di ogni esame."
-              : cfg.exams.some(e => e.date <= t)
-                ? "Le date degli esami devono essere da domani in poi."
-                : new Set(cfg.exams.map(e => e.code)).size < cfg.exams.length
-                  ? "C'è lo stesso esame due volte."
-                  : !cfg.days.length
-                    ? "Scegli almeno un giorno in cui puoi studiare."
-                    : cfg.exams.every(e => e.date <= cfg.start)
-                      ? "La data di inizio deve venire prima degli esami."
-                      : cfg.exams.some(e => e.prj && e.prj.on && e.prj.date && e.prj.date <= t)
-                        ? "La consegna dei progetti deve essere da domani in poi."
-                        : "";
+          const err = checkForm(f, cfg, t);
           if (err) {
             msg.textContent = err;
+            const first = f.querySelector(".ss-miss");
+            if (first) {
+              // con "Diverse per giorno" il giorno da sistemare si apre da solo
+              const d = first.closest("details");
+              if (d) d.open = true;
+              first.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
             return;
           }
           msg.textContent = "";
@@ -1539,10 +1933,12 @@
             (dc ? `<span class="ss-tag" style="--c:${dc.color}">Solo ${esc(dc.code)}: ripasso</span>` : "") +
             dueTags(st, d.date);
           // con un solo esame il nome intero, con più esami le sigle (i nomi interi non starebbero su una riga)
+          // con le fasce orarie, gli orari di quel giorno (es. "9:00–12:00 · 15:00–17:00")
+          const fx = S.fasceText(st.cfg, dt.getDay());
           const title =
             codes.length === 1 ? (courseOf(codes[0]) || { name: codes[0] }).name : codes.join(" · ");
           return `<section class="ss-day${d.date === t ? " today" : ""}${all ? " done" : ""}" ${d.date === t ? 'id="oggi"' : ""}>
-            <div class="ss-dh">${head}<div>${tags}<h3>${esc(title)}</h3></div><span class="ss-min">${all ? `fatto <b>✓</b>` : S.fmtMin(left)}</span></div>
+            <div class="ss-dh">${head}<div>${tags}<h3>${esc(title)}</h3>${fx ? `<span class="ss-fx-t">${fx}</span>` : ""}</div><span class="ss-min">${all ? `fatto <b>✓</b>` : S.fmtMin(left)}</span></div>
             <ul>${d.tasks.map(x => taskRow(st, x)).join("")}</ul></section>`;
         }
         function examCards(st) {
@@ -1671,7 +2067,11 @@
             b.addEventListener("click", e => {
               e.preventDefault();
               e.stopPropagation();
-              if (!confirm("Togliere questa attività dal piano? Non viene spostata e non torna nei prossimi giorni."))
+              if (
+                !confirm(
+                  "Togliere questa attività dal piano? Non viene spostata e non torna nei prossimi giorni."
+                )
+              )
                 return;
               const cur = S.load() || st;
               S.skip(cur, b.dataset.iid);
@@ -1688,6 +2088,7 @@
           bindNotif(app.querySelector(".ss-notif"), v => {
             const cur = S.load() || st;
             Object.assign(cur.cfg, v);
+            withOreFasce(cur.cfg);
             S.save(cur);
           });
           app.querySelector("#ss-edit").addEventListener("click", () => {

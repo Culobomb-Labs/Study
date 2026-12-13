@@ -1,6 +1,7 @@
 // Promemoria della Sessione d'esami (Firebase Cloud Messaging), lanciato da GitHub ogni ora.
-// Ognuno sceglie nella pagina Sessione, dalle 7 alle 23: "a orari precisi" (da 1 a 4 al giorno, alle ore scelte)
-// oppure "ogni tot ore" (ogni 1–4 ore, dalle … alle …). La pagina salva in cfg.ore le ore effettive.
+// Ognuno sceglie nella pagina Sessione, dalle 7 alle 23: "a orari precisi" (da 1 a 4 al giorno, alle ore scelte),
+// "ogni tot ore" (ogni 1–4 ore, dalle … alle …) oppure "all'inizio delle fasce" orarie. La pagina salva in cfg.ore
+// le ore effettive e, con le fasce, in cfg.oreGiorno le ore di ogni giorno della settimana ({ "0": [9, 15], … }).
 // Il primo promemoria del giorno dice cosa studiare oggi; i successivi ricordano solo le attività di oggi
 // non ancora fatte (se è tutto fatto, non partono). Il giorno dell'esame: "in bocca al lupo"; il giorno della
 // consegna di un progetto: un avviso. Il piano lo prepara il sito (Unisa/assets/sessione.js).
@@ -45,6 +46,8 @@ const messaging = getMessaging();
 const now = new Date();
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(now);
 const hour = +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(now);
+// giorno della settimana in Italia (0 = domenica), per i promemoria all'inizio delle fasce orarie
+const weekday = new Date(today + "T12:00:00Z").getUTCDay();
 const slotId = h => `${today}T${String(h).padStart(2, "0")}`;
 
 const clip = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
@@ -100,7 +103,10 @@ for (const doc of snap.docs) {
   const tokens = Object.keys(d.dispositivi || {}).filter(t => typeof t === "string" && t.length > 20);
   if (!tokens.length) continue;
   // l'orario scelto più recente già arrivato (al massimo RITARDO_MAX ore fa) e non ancora mandato
-  const ore = (Array.isArray(st.cfg.ore) && st.cfg.ore.length ? st.cfg.ore : ORE_DEFAULT).map(Number).sort((a, b) => a - b);
+  // con "All'inizio delle fasce" (cfg.notifMode = "fasce") le ore cambiano col giorno della settimana: cfg.oreGiorno
+  const byDay = st.cfg.notifMode === "fasce" && st.cfg.oreGiorno ? st.cfg.oreGiorno[weekday] : null;
+  if (st.cfg.notifMode === "fasce" && !(Array.isArray(byDay) && byDay.length)) continue; // oggi niente fasce
+  const ore = (Array.isArray(byDay) ? byDay : Array.isArray(st.cfg.ore) && st.cfg.ore.length ? st.cfg.ore : ORE_DEFAULT).map(Number).sort((a, b) => a - b);
   const due = FORZA ? hour : ore.filter(h => h <= hour && hour - h <= RITARDO_MAX).pop();
   if (due == null) continue;
   const slot = slotId(due);

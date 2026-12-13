@@ -63,5 +63,5 @@
   });
   if (IS_HOME || IS_CORSI_PAGE) homeEffects();
 
-  window.UA = { openSearch, closeSearch, setTheme, findPassage, switchAccount };
+  window.UA = { openSearch, closeSearch, setTheme, findPassage, switchAccount, signIn };
 })();

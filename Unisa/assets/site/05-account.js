@@ -398,6 +398,8 @@
     paintAccount();
     if (ap && !ap.hidden) renderAccount();
     if (IS_NEWS_PAGE) paintNewsAdmin();
+    // le pagine che chiedono l'accesso (es. la Sessione per creare o modificare il piano) si ridisegnano
+    document.dispatchEvent(new Event("ua-account"));
   }
 
   // Google mostra sempre la scelta dell'account, invece di entrare da solo con l'ultimo usato
