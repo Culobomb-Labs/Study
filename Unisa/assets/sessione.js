@@ -42,8 +42,11 @@
          (13 dicembre 2026);
      10 = niente più "una parte al giorno": le parti di un capitolo possono stare nello stesso giorno, in ordine
          (la parte dopo segue subito la precedente se nella giornata c'è posto); priorità degli esami e fasce orarie
+         (13 dicembre 2026);
+     11 = il tempo del giorno non si supera mai: niente margini di 5–10 minuti, tagli arrotondati per difetto, contano
+         le attività già spuntate in quel giorno e quello che non ci sta va prima nei giorni con tempo libero
          (13 dicembre 2026). */
-  const INTRO_V = 10;
+  const INTRO_V = 11;
 
   /* ---------------- catalogo ---------------- */
   // code: sigla; site: sigla del corso in assets/corsi.js (se ha appunti sul sito); year: anno; opt: corso a scelta
@@ -125,6 +128,8 @@
   const today = () => iso(new Date());
   const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
   const r5 = m => Math.round(m / 5) * 5;
+  // per difetto: un pezzo tagliato per stare nel giorno non deve superarlo per l'arrotondamento
+  const f5 = m => Math.floor(m / 5) * 5;
   // codice di un pezzo del calendario: attività, giorno e un suffisso casuale (due pezzi possono cadere nello stesso giorno)
   const pid = (iid, date) => `${iid}~${date}~${Math.random().toString(36).slice(2, 7)}`;
   const fmtMin = m => {
@@ -625,7 +630,10 @@
      2. negli altri giorni gli esami vanno in parallelo: ognuno riceve ogni giorno il "ritmo" che gli serve per finire
         in tempo (minuti che restano ÷ giorni che restano), così l'esame più vicino prende di più;
      3. se il tempo non basta, si riprova con le attività accorciate (compress), finché ci stanno. */
-  function schedule(cfg, itemsByExam, start) {
+  /* pre = minuti già fatti per giorno ({ data: minuti }, pezzi spuntati da `start` in poi): quel giorno ha solo il
+     tempo che resta, così rifacendo il piano a metà giornata non si supera il tempo del giorno. */
+  function schedule(cfg, itemsByExam, start, pre) {
+    pre = pre || {};
     const cap = Math.round(cfg.hours * 60);
     // minuti di un giorno: le ore al giorno o, con le fasce orarie, le fasce di quel giorno della settimana
     const capWd = s => dayMin(cfg, parse(s).getDay());
@@ -696,39 +704,48 @@
       const last = day.tasks[day.tasks.length - 1];
       return !!(partOf[iid] && last && last.iid !== iid && partOf[last.iid] === partOf[iid]);
     };
-    const days = study.map(s => ({ date: s, ded: dedOf[s] || null, tasks: [], used: 0, cap: capOf(s) }));
+    const days = study.map(s => ({
+      date: s,
+      ded: dedOf[s] || null,
+      tasks: [],
+      used: 0,
+      cap: Math.max(0, capOf(s) - (pre[s] || 0))
+    }));
     const take = (day, code, budget) => {
       let got = 0;
       const q = queue[code];
       // la parte dopo di un capitolo appena messo segue subito, se nella giornata c'è posto (anche oltre il ritmo)
       while (q.length && (got < budget - 4 || afterPart(day, q[0].iid))) {
         const it = q[0],
-          room = budget - got;
-        /* una parte di un capitolo non si spezza: tutta oggi se c'è posto, altrimenti domani; se per questo
-           esame oggi non c'è ancora niente (e restano almeno 20 minuti) va comunque, anche se supera un po' le
-           ore del giorno: una parte più lunga di una giornata se no non entrerebbe mai */
-        if (partOf[it.iid] && !it.whole) {
-          if (it.left > day.cap - day.used - got + 10 && (got > 0 || day.cap - day.used < 20)) break;
-          day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m: it.left });
-          got += it.left;
-          q.shift();
-          continue;
+          room = budget - got,
+          free = day.cap - day.used - got; // il tempo che resta nel giorno: non si supera mai
+        if (free < 5) break;
+        /* una parte di un capitolo, un esercizio guidato o la simulazione di una traccia (whole) non si spezzano:
+           tutta oggi se nel giorno c'è posto, altrimenti un altro giorno. Solo se è più lunga di un giorno intero
+           (non entrerebbe mai) si divide, a partire da un giorno ancora vuoto. */
+        if (partOf[it.iid] || it.whole) {
+          if (it.left <= free) {
+            day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m: it.left });
+            got += it.left;
+            q.shift();
+            continue;
+          }
+          if (it.left > day.cap && day.used + got === 0 && free >= 20) {
+            const m = f5(free);
+            day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m });
+            it.left -= m;
+            got += m;
+          }
+          break;
         }
-        if (it.whole) {
-          // tutta oggi, se nella giornata c'è posto; altrimenti un altro giorno
-          if (it.left > day.cap - day.used - got + 10) break;
+        /* un'attività breve non si spezza (può andare fino a 10 minuti oltre il ritmo dell'esame, mai oltre il
+           giorno); una lunga sì, se nel giorno resta abbastanza spazio */
+        if (it.left <= Math.min(room + 10, free)) {
           day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m: it.left });
           got += it.left;
           q.shift();
-          continue;
-        }
-        // un'attività breve non si spezza; una lunga sì, se nel giorno resta abbastanza spazio
-        if (it.left <= room + 10) {
-          day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m: it.left });
-          got += it.left;
-          q.shift();
-        } else if (room >= 20) {
-          const m = r5(room);
+        } else if (Math.min(room, free) >= 20) {
+          const m = f5(Math.min(room, free));
           day.tasks.push({ id: pid(it.iid, day.date), iid: it.iid, m });
           it.left -= m;
           got += m;
@@ -750,7 +767,7 @@
       const total = Object.values(rate).reduce((a, b) => a + b, 0);
       const scale = total > day.cap ? day.cap / total : 1;
       active.forEach(e =>
-        take(day, e.code, Math.min(Math.max(15, rate[e.code] * scale), day.cap - day.used + 5))
+        take(day, e.code, Math.min(Math.max(15, rate[e.code] * scale), day.cap - day.used))
       );
     });
     // quanto resta prima dei giorni dedicati: serve a decidere se accorciare (quei giorni sono per il ripasso)
@@ -771,7 +788,7 @@
     projects.forEach(e => (beforeDed[e.code] = remaining(e.code)));
     const left = {};
     tracks.forEach(e => (left[e.code] = remaining(e.code)));
-    return { cap, ded, shown, exams, tracks, dues, days, left, beforeDed, queue, fits };
+    return { cap, ded, shown, exams, tracks, dues, days, left, beforeDed, queue, fits, partOf };
   }
 
   // giorni dedicati: ripasso dei capitoli più importanti, poi l'ultimo giorno simulazione e ripasso a memoria
@@ -797,11 +814,11 @@
       };
       mine.forEach((d, j) => {
         if (j === mine.length - 1) {
-          const lc = Math.min(d.cap, 150) - d.used;
+          const lc = f5(Math.min(d.cap, 150) - d.used);
           if (lc < 30) return;
           add(d, {
             k: "sim",
-            m: r5(lc * 0.35),
+            m: f5(lc * 0.35),
             t: sims[e.code] ? sims[e.code].t : "Simulazione d'esame",
             s: sims[e.code]
               ? sims[e.code].s
@@ -812,13 +829,13 @@
           });
           add(d, {
             k: "rip",
-            m: r5(lc * 0.35),
+            m: f5(lc * 0.35),
             t: "Ripassa solo gli errori",
             s: "Riapri i capitoli dove hai esitato"
           });
           add(d, {
             k: "rip",
-            m: r5(lc * 0.3),
+            m: f5(lc * 0.3),
             t: "Ripasso a memoria",
             s: recap[e.code] || "I punti chiave di ogni capitolo, ad alta voce"
           });
@@ -829,7 +846,7 @@
             const t = topics[(j * 6 + w) % topics.length];
             add(d, {
               k: "rip",
-              m: Math.min(45, r5(d.cap - d.used)),
+              m: Math.min(45, f5(d.cap - d.used)),
               t: `Ripasso: ${t.top}`,
               s: t.es
                 ? "Rifai gli esercizi del capitolo senza guida"
@@ -856,7 +873,7 @@
   function generate(cfg, itemsByExam, opts) {
     const warnings = [];
     let work = itemsByExam,
-      s = schedule(cfg, work, opts.start);
+      s = schedule(cfg, work, opts.start, opts.pre);
     /* Se per qualche esame lo studio non finisce prima dei suoi giorni di ripasso, si accorciano le sue attività
        e si riprova (al massimo 4 volte, e mai sotto metà del tempo pieno): così il ripasso resta. */
     const cutFor = new Set(),
@@ -878,23 +895,41 @@
         }
       });
       if (!changed) break;
-      s = schedule(cfg, work, opts.start);
+      s = schedule(cfg, work, opts.start, opts.pre);
     }
     /* se ancora non basta (pochissimi giorni): l'avanzo va nei giorni dedicati o, se non ci sono, negli ultimi giorni
        utili. In `over` restano, per traccia, i minuti messi lì e i giorni (servono al resoconto del ricalcolo). */
     const over = {};
+    /* prima i giorni utili che hanno ancora tempo libero (dal primo), senza superarlo; solo quello che non ci sta
+       proprio da nessuna parte va negli ultimi giorni */
     s.tracks.forEach(e => {
       if (!s.left[e.code]) return;
-      const targets = s.days.filter(d => s.fits(e, d) && (!d.ded || d.ded === e.exam)).slice(-2);
-      const used = new Set();
-      s.queue[e.code].splice(0).forEach((it, k) => {
-        const d = targets[k % targets.length];
-        if (!d) return;
-        d.tasks.push({ id: pid(it.iid, d.date), iid: it.iid, m: it.left });
-        used.add(d.date);
-      });
-      if (used.size) over[e.code] = { m: s.left[e.code], dates: [...used].sort() };
+      const q = s.queue[e.code];
+      s.days
+        .filter(d => s.fits(e, d) && (!d.ded || d.ded === e.exam))
+        .forEach(d => {
+          while (q.length && d.cap - d.used >= 15) {
+            const it = q[0],
+              free = d.cap - d.used;
+            const m = it.left <= free ? it.left : free >= 20 && !it.whole && !s.partOf[it.iid] ? f5(free) : 0;
+            if (!m) break;
+            d.tasks.push({ id: pid(it.iid, d.date), iid: it.iid, m });
+            d.used += m;
+            it.left -= m;
+            if (it.left < 5) q.shift();
+          }
+        });
+      s.left[e.code] = q.reduce((a, i) => a + i.left, 0);
     });
+    /* quello che non ci sta proprio da nessuna parte resta fuori dal piano (il tempo del giorno non si supera mai,
+       13 dicembre 2026): in `fuori` i minuti per attività; la pagina lo dice nel riquadro azzurro e, se poi c'è
+       più tempo (più ore, più giorni), il ricalcolo e Modifica li rimettono */
+    const fuori = {};
+    s.tracks.forEach(e =>
+      s.queue[e.code].splice(0).forEach(it => {
+        if (it.left >= 5) fuori[it.iid] = (fuori[it.iid] || 0) + it.left;
+      })
+    );
     const items = {};
     Object.values(work).forEach(list => list.forEach(i => (items[i.iid] = i)));
     const extras = addReviews(s, Object.values(items), opts.recap || {}, opts.sim || {});
@@ -940,7 +975,7 @@
       .concat(s.dues.map(e => ({ date: e.date, due: e.code, tasks: [] })))
       .sort(byDay);
     if (!s.shown.length) warnings.push("Non c'è nessun esame da oggi in poi.");
-    return { days, items: Object.assign(items, extras), warnings, notes, over };
+    return { days, items: Object.assign(items, extras), warnings, notes, over, fuori };
   }
 
   // attività divise per traccia (studio di un esame o suo progetto), con i minuti che restano (in ordine di studio)
@@ -958,6 +993,19 @@
        prima della 2 e della 3. Le attività senza "ord" (piani salvati prima) restano dopo, nel loro ordine. */
     const ordOf = i => (typeof i.ord === "number" ? i.ord : Infinity);
     Object.values(out).forEach(list => list.sort((a, b) => ordOf(a) - ordOf(b) || 0));
+    return out;
+  }
+  // minuti già fatti in ogni giorno da `from` in poi (pezzi spuntati, anche fatti in anticipo): vedi schedule(pre)
+  function doneOn(st, from) {
+    const out = {};
+    if (!st || !st.plan) return out;
+    const done = st.done || {};
+    st.plan.days.forEach(d => {
+      if (d.date < from || d.exam || d.due) return;
+      d.tasks.forEach(t => {
+        if (done[t.id]) out[d.date] = (out[d.date] || 0) + t.m;
+      });
+    });
     return out;
   }
   // minuti già fatti di ogni attività (somma dei pezzi spuntati)
@@ -984,10 +1032,18 @@
         ids.add(t.id);
       })
     );
+    // le attività rimaste fuori dal piano (plan.fuori) restano, con i loro minuti: un ricalcolo può rimetterle
+    const out = st.plan.fuori || {};
+    Object.keys(out).forEach(iid => {
+      if (!st.plan.items[iid]) delete out[iid];
+    });
     st.plan.items = Object.fromEntries(
       Object.entries(st.plan.items)
-        .filter(([iid]) => iid in sum)
-        .map(([iid, it]) => [iid, isWork(it) ? Object.assign({}, it, { m: sum[iid] }) : it])
+        .filter(([iid]) => iid in sum || out[iid])
+        .map(([iid, it]) => [
+          iid,
+          isWork(it) ? Object.assign({}, it, { m: (sum[iid] || 0) + (out[iid] || 0) }) : it
+        ])
     );
     st.done = Object.fromEntries(Object.entries(st.done || {}).filter(([id]) => ids.has(id)));
   }
@@ -1054,7 +1110,13 @@
     }
     // ordine di studio: quello del programma d'esame (capitoli e parti in fila), poi progetto ed esercizio pratico
     Object.values(fresh).forEach((i, k) => (i.ord = k));
-    const g = generate(cfg, leftByExam(fresh, doneMin, st.skip), { start: from, courseOf, recap, sim });
+    const g = generate(cfg, leftByExam(fresh, doneMin, st.skip), {
+      start: from,
+      courseOf,
+      recap,
+      sim,
+      pre: doneOn(st, from)
+    });
     const old = (st.plan && st.plan.items) || {};
     const days = st.plan ? withDone(st, g.days) : g.days;
     st.plan = {
@@ -1068,7 +1130,8 @@
       days,
       warnings: g.warnings,
       notes: g.notes,
-      over: g.over
+      over: g.over,
+      fuori: g.fuori
     };
     tidy(st);
     return st;
@@ -1131,7 +1194,8 @@
       start: from,
       courseOf,
       recap: st.plan.recap || {},
-      sim: st.plan.sim || {}
+      sim: st.plan.sim || {},
+      pre: doneOn(st, from)
     });
     st.plan.items = Object.assign({}, st.plan.items, g.items);
     st.plan.days = withDone(st, g.days);
@@ -1139,6 +1203,7 @@
     st.plan.warnings = g.warnings;
     st.plan.notes = g.notes;
     st.plan.over = g.over;
+    st.plan.fuori = g.fuori;
     tidy(st);
 
     const done = st.done || {};
@@ -1327,6 +1392,20 @@
     });
     tidy(st);
   }
+  /* quello che non ci sta nei giorni della sessione, per traccia: [{ c, k, m }] (k = top / prj / pra), dal più grande.
+     Lo mostra il riquadro azzurro della pagina Sessione. */
+  function fuoriList(plan) {
+    const by = {};
+    Object.entries((plan && plan.fuori) || {}).forEach(([iid, m]) => {
+      const it = (plan.items || {})[iid] || {};
+      const tr = it.tr || it.c || iid.split(".")[0];
+      by[tr] = (by[tr] || 0) + m;
+    });
+    return Object.entries(by)
+      .filter(([, m]) => m >= 5)
+      .map(([tr, m]) => ({ c: tr.split("#")[0], k: tr.split("#")[1] || "top", m }))
+      .sort((a, b) => b.m - a.m);
+  }
   // spunta o toglie la spunta a un pezzo
   function toggle(st, id, on) {
     st.done = st.done || {};
@@ -1346,6 +1425,7 @@
     hhmm,
     PRIO,
     prioOf,
+    fuoriList,
     inProva,
     LEVELS,
     MODES,

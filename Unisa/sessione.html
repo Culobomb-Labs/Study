@@ -1984,8 +1984,17 @@
         function planNote(p) {
           const all = [...(p.warnings || []), ...(p.notes || [])];
           if (all.includes(NO_EXAMS)) return `<p class="ss-info">${NO_EXAMS}</p>`;
-          return all.length
-            ? `<p class="ss-info">Il piano si adatta ai giorni che ci sono: alcune attività possono essere più brevi o concentrate negli ultimi giorni.</p>`
+          /* il tempo del giorno non si supera mai: quello che non ci sta resta fuori e qui si dice quanto è,
+             per corso (tono neutro, come il resto del riquadro) */
+          const out = S.fuoriList(p).map(x => {
+            const n = (courseOf(x.c) || { name: x.c }).name;
+            return `${x.k === "prj" ? "progetto di " + n : x.k === "pra" ? "esercizio pratico di " + n : n} (${S.fmtMin(x.m)})`;
+          });
+          const fuori = out.length
+            ? ` Non ci stanno nei tuoi giorni: ${out.join(", ")}. Se aggiungi ore o giorni, le rimetto nel piano.`
+            : "";
+          return all.length || fuori
+            ? `<p class="ss-info">Il piano si adatta ai giorni che ci sono: alcune attività possono essere più brevi.${fuori}</p>`
             : "";
         }
         /* resoconto dell'ultimo ricalcolo automatico (S.report): una riga, poi i dettagli da aprire (cosa è stato
