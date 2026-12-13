@@ -410,19 +410,35 @@
     document.dispatchEvent(new Event("ua-account"));
   }
 
-  // Google mostra sempre la scelta dell'account, invece di entrare da solo con l'ultimo usato
-  const googleProvider = A => {
+  // con cosa si accede: Google (mostra sempre la scelta dell'account, invece di entrare da solo con l'ultimo
+  // usato) oppure GitHub. Il provider di GitHub va acceso nella console di Firebase (Authentication).
+  const PROVIDERS = { google: "Google", github: "GitHub" };
+  const providerOf = (A, prov) => {
+    if (prov === "github") return new A.au.GithubAuthProvider();
     const p = new A.au.GoogleAuthProvider();
     p.setCustomParameters({ prompt: "select_account" });
     return p;
   };
+  // messaggio per gli errori di accesso che non sono "finestra chiusa"
+  const loginError = (code, prov, fallback) =>
+    /network/.test(code)
+      ? "Serve la connessione a internet. Riprova quando sei online."
+      : /popup-blocked/.test(code)
+        ? `Il browser ha bloccato la finestra di ${PROVIDERS[prov]}: consenti i popup per questo sito e riprova.`
+        : /operation-not-allowed/.test(code)
+          ? `L'accesso con ${PROVIDERS[prov]} non è ancora attivo. Usa Google, intanto.`
+          : /account-exists-with-different-credential/.test(code)
+            ? "Questa email è già usata con un altro accesso (per esempio Google): entra con quello."
+            : /unauthorized-domain/.test(code)
+              ? "Questo indirizzo non è autorizzato per l'accesso (impostazioni di Firebase)."
+              : fallback;
 
-  /* "Accedi con un altro account": si sceglie un altro account senza uscire prima (per ora con Google).
+  /* "Accedi con un altro account": si sceglie un altro account (Google o GitHub) senza uscire prima.
      Le spunte di questo browser sono già salvate nell'account di prima: per non mescolarle con quelle del nuovo
      account, se l'account cambia davvero le spunte del browser lasciano il posto a quelle del nuovo (vedi onUser).
      Con carry = true ("Porta le mie spunte nel nuovo account") invece restano e vanno nel nuovo account, Sessione
      compresa (vedi linkAccount). Se si annulla o si sceglie lo stesso account, non cambia niente. */
-  async function switchAccount(btn, err, carry) {
+  async function switchAccount(btn, err, carry, prov) {
     const say = m => {
       if (err) {
         err.innerHTML = m;
@@ -443,24 +459,18 @@
       }
       const A = fbNow || (await fbAuth());
       carryUntil = carry ? Date.now() + 120000 : 0;
-      await A.au.signInWithPopup(A.auth, googleProvider(A));
+      await A.au.signInWithPopup(A.auth, providerOf(A, prov));
     } catch (e) {
       carryUntil = 0;
       const code = (e && e.code) || "";
       if (!/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code))
-        say(
-          /popup-blocked/.test(code)
-            ? "Il browser ha bloccato la finestra di Google: consenti i popup per questo sito e riprova."
-            : /network/.test(code)
-              ? "Serve la connessione a internet. Riprova quando sei online."
-              : "Cambio account non riuscito. Riprova tra poco."
-        );
+        say(loginError(code, prov || "google", "Cambio account non riuscito. Riprova tra poco."));
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
-  async function signIn(btn, err) {
+  async function signIn(btn, err, prov = "google") {
     const say = m => {
       err.innerHTML = m;
       err.hidden = !m;
@@ -468,7 +478,7 @@
     say("");
     const orig = btn.innerHTML; // il pulsante può avere un'icona: dopo un errore torna com'era
     btn.disabled = true;
-    btn.textContent = "Apro Google…";
+    btn.textContent = `Apro ${PROVIDERS[prov]}…`;
     const reset = () => {
       btn.disabled = false;
       btn.innerHTML = orig;
@@ -476,25 +486,23 @@
     let A = fbNow;
     try {
       if (!A) A = await fbAuth();
-      await A.au.signInWithPopup(A.auth, googleProvider(A));
+      await A.au.signInWithPopup(A.auth, providerOf(A, prov));
     } catch (e) {
       const code = (e && e.code) || "";
       if (A && /popup-blocked|operation-not-supported/.test(code)) {
-        // finestra bloccata: si passa dalla pagina di Google
+        // finestra bloccata: si passa dalla pagina di Google o di GitHub
         rawSet(CLOUD_ON, "1");
         try {
-          await A.au.signInWithRedirect(A.auth, googleProvider(A));
+          await A.au.signInWithRedirect(A.auth, providerOf(A, prov));
           return;
         } catch (e2) {}
       }
       reset();
       if (/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code)) return;
       say(
-        /network/.test(code) || !A
+        !A
           ? "Serve la connessione a internet per accedere. Riprova quando sei online."
-          : /unauthorized-domain/.test(code)
-            ? "Questo indirizzo non è autorizzato per l'accesso (impostazioni di Firebase)."
-            : "Accesso non riuscito. Riprova tra poco."
+          : loginError(code, prov, "Accesso non riuscito. Riprova tra poco.")
       );
     }
   }
@@ -665,22 +673,21 @@
     if (!phone()) placeBox(ap.querySelector(".ua-np-box"), apTrigger);
     if (scroll) sec.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  /* "Accedi" nel Profilo: una schermata per scegliere con quale account accedere. Google funziona; Apple è
-     "in arrivo" (pulsante spento). La usa anche la pagina Sessione: per crearla o modificarla serve l'accesso
+  /* "Accedi" nel Profilo: una schermata per scegliere con quale account accedere, Google o GitHub. La usa anche la pagina Sessione: per crearla o modificarla serve l'accesso
      (window.uaApriProfilo("accedi")). Le stesse scelte, con switching = true, stanno nella tendina "Accedi con
-     un altro account": chi ha già fatto l'accesso sceglie il nuovo account (Google o Apple) senza uscire prima,
+     un altro account": chi ha già fatto l'accesso sceglie il nuovo account (Google o GitHub) senza uscire prima,
      e può portarci le sue spunte. */
   const G_ICON = `<svg class="ua-login-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8l4-3z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>`;
-  const APPLE_ICON = `<svg class="ua-login-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.8 1.3 10.3.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.2zM13.9 5.1c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg>`;
-  // scelte di accesso (Google, Apple); con switching anche "Porta le mie spunte nel nuovo account"
+  const GH_ICON = `<svg class="ua-login-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>`;
+  // scelte di accesso (Google, GitHub); con switching anche "Porta le mie spunte nel nuovo account"
   function loginOptions(switching) {
     return `${
       switching
         ? `<label class="ua-login-carry"><input type="checkbox" class="ua-carry"><span><b>Porta le mie spunte nel nuovo account</b><small>Spunte, quiz, note, Sessione e impostazioni. Se il nuovo account ha già una Sessione, viene sostituita da questa.</small></span></label>`
         : ""
     }
-        <button type="button" class="ua-login-opt ua-do-login">${G_ICON}<span>Continua con Google</span></button>
-        <button type="button" class="ua-login-opt" disabled aria-disabled="true">${APPLE_ICON}<span>Continua con Apple</span><small class="ua-soon">in arrivo</small></button>
+        <button type="button" class="ua-login-opt ua-do-login" data-prov="google">${G_ICON}<span>Continua con Google</span></button>
+        <button type="button" class="ua-login-opt ua-do-login" data-prov="github">${GH_ICON}<span>Continua con GitHub</span></button>
         <p class="ua-ap-p ua-acct-err" role="alert" hidden></p>
         <p class="ua-ap-note">${
           switching
@@ -689,13 +696,17 @@
         }</p>`;
   }
   function wireLogin(root, switching) {
-    const g = root.querySelector(".ua-do-login");
     const err = root.querySelector(".ua-acct-err");
     const carryBox = root.querySelector(".ua-carry");
-    g.addEventListener("click", () =>
-      switching ? switchAccount(g, err, !!(carryBox && carryBox.checked)) : signIn(g, err)
+    const btns = [...root.querySelectorAll(".ua-do-login")];
+    btns.forEach(b =>
+      b.addEventListener("click", () =>
+        switching
+          ? switchAccount(b, err, !!(carryBox && carryBox.checked), b.dataset.prov)
+          : signIn(b, err, b.dataset.prov)
+      )
     );
-    return g;
+    return btns[0];
   }
   function showLogin() {
     if (!ap || cloudUser) return;
@@ -778,7 +789,7 @@
               "cambio",
               ICON.swap,
               "Accedi con un altro account",
-              "Scegli tu: Google o Apple",
+              "Scegli tu: Google o GitHub",
               `<div class="ua-login">${loginOptions(true)}</div>`
             )
           : ""
@@ -790,7 +801,7 @@
     installAvatarFallbacks(ap);
     const choose = ap.querySelector(".ua-do-choose");
     if (choose) choose.addEventListener("click", () => showLogin());
-    // "Accedi con un altro account": la tendina con Google, Apple e "Porta le mie spunte"
+    // "Accedi con un altro account": la tendina con Google, GitHub e "Porta le mie spunte"
     const cambio = ap.querySelector('[data-sec="cambio"] .ua-ap-sec-in');
     if (cambio) wireLogin(cambio, true);
     ap.querySelectorAll(".ua-theme-seg button").forEach(b =>

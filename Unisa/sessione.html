@@ -1623,7 +1623,7 @@
           return list.length ? list : [{}];
         }
         /* Per creare o modificare la sessione serve l'accesso con un account (dal 13 dicembre 2026): così il piano
-           è salvato nell'account e uguale su tutti i dispositivi. Google funziona già, Apple è "in arrivo".
+           è salvato nell'account e uguale su tutti i dispositivi. Si entra con Google o con GitHub.
            "ua-cloud" lo scrive site.js (05-account.js) quando l'accesso è fatto e lo toglie all'uscita. */
         const logged = () => {
           try {
@@ -1632,7 +1632,7 @@
             return false;
           }
         };
-        // senza accesso: si accede dal Profilo, che apre la scelta dell'account (Google; Apple "in arrivo")
+        // senza accesso: si accede dal Profilo, che apre la scelta dell'account (Google o GitHub)
         function loginGate(st) {
           app.innerHTML = `<section class="ss-gate" id="ss-gate">
             <h2>${st && st.plan ? "Accedi per modificare la sessione" : "Accedi per creare la tua sessione"}</h2>

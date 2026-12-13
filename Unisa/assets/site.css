@@ -1673,7 +1673,7 @@ a.ua-ni.has-thumb {
   color: var(--ua-muted);
   font-size: 14px;
 }
-/* Profilo → Accedi: scelta dell'account (Google; Apple "in arrivo") */
+/* Profilo → Accedi: scelta dell'account (Google o GitHub) */
 .ua-login {
   display: flex;
   flex-direction: column;
@@ -1756,15 +1756,6 @@ a.ua-ni.has-thumb {
   flex: none;
   width: 20px;
   height: 20px;
-}
-.ua-soon {
-  margin-left: auto;
-  padding: 2px 8px;
-  border: 1px solid var(--ua-line);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ua-muted);
 }
 /* sezione "Aspetto" nella tendina Profilo: tema e trasparenza della barra in basso */
 .ua-ap-look {

@@ -141,8 +141,8 @@ auth.languageCode = "it";
 getRedirectResult(auth).catch(e =>
   authMsg(
     e.code === "auth/unauthorized-domain"
-      ? "Questo indirizzo non è autorizzato per l’accesso Google."
-      : "Accesso Google non riuscito. Riprova."
+      ? "Questo indirizzo non è autorizzato per l’accesso."
+      : "Accesso non riuscito. Riprova."
   )
 );
 /* "Cambia account": usa la stessa funzione del menu dell'account (assets/site.js), che salva prima le spunte */
@@ -150,6 +150,11 @@ if ($("#switch-account"))
   $("#switch-account").onclick = async () => {
     const b = $("#switch-account");
     authMsg("");
+    // la tendina "Accedi con un altro account" del Profilo: Google o GitHub, e si possono portare le spunte
+    if (window.uaApriProfilo) {
+      window.uaApriProfilo("cambio");
+      return;
+    }
     if (window.UA && window.UA.switchAccount) {
       await window.UA.switchAccount(b, null);
       return;
@@ -166,6 +171,12 @@ if ($("#switch-account"))
     }
   };
 $("#login").onclick = async () => {
+  // si accede dal Profilo, con la scelta dell'account (Google o GitHub); qui sotto resta Google se il Profilo
+  // non c'è (site.js non caricato)
+  if (window.uaApriProfilo) {
+    window.uaApriProfilo("accedi");
+    return;
+  }
   const button = $("#login");
   button.disabled = true;
   authMsg("Apertura di Google…");
@@ -178,7 +189,7 @@ $("#login").onclick = async () => {
     const code = e?.code || "";
     authMsg(
       code === "auth/unauthorized-domain"
-        ? "Questo indirizzo non è autorizzato per l’accesso Google."
+        ? "Questo indirizzo non è autorizzato per l’accesso."
         : code === "auth/popup-closed-by-user"
           ? "Accesso annullato. Riprova."
           : code === "auth/popup-blocked"
