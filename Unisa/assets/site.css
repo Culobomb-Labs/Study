@@ -1607,6 +1607,16 @@ a.ua-ni.has-thumb {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* sotto il nome: con cosa sei entrato (logo e "Account Google" / "Account GitHub") al posto dell'email */
+.ua-acct-who .ua-acct-prov {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ua-acct-prov .ua-login-ic {
+  width: 14px;
+  height: 14px;
+}
 .ua-acct-ok {
   display: inline-block;
   margin-right: 4px;

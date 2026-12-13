@@ -20,7 +20,8 @@
   const CLOUD_ON = "ua-cloud",
     CLOUD_UID = "ua-cloud-uid",
     CLOUD_DIRTY = "ua-cloud-dirty",
-    CLOUD_MSG = "ua-cloud-msg";
+    CLOUD_MSG = "ua-cloud-msg",
+    CLOUD_PROV = "ua-cloud-prov"; // con cosa si è entrati ("google.com" o "github.com"): resta su questo dispositivo
   const PROGRESS_KEYS = new Set();
   CORSI.forEach(c =>
     c.docs.forEach(d => {
@@ -393,6 +394,11 @@
     }
     if (user) {
       rawSet(CLOUD_ON, "1");
+      // con cosa si è entrati (Google o GitHub): lo dice il token. Serve per la riga sotto il nome e per la foto
+      user
+        .getIdTokenResult()
+        .then(r => setSignedWith(r && r.signInProvider))
+        .catch(() => {});
       setTimeout(() => pushLinkUser().catch(() => {}), 1500);
       linkAccount(user, switched, carry).catch(() =>
         toast(
@@ -401,7 +407,7 @@
       );
     } else {
       cloudRef = null;
-      [CLOUD_ON, CLOUD_UID, CLOUD_DIRTY].forEach(rawDel);
+      [CLOUD_ON, CLOUD_UID, CLOUD_DIRTY, CLOUD_PROV].forEach(rawDel);
     }
     paintAccount();
     if (ap && !ap.hidden) renderAccount();
@@ -413,6 +419,14 @@
   // con cosa si accede: Google (mostra sempre la scelta dell'account, invece di entrare da solo con l'ultimo
   // usato) oppure GitHub. Il provider di GitHub va acceso nella console di Firebase (Authentication).
   const PROVIDERS = { google: "Google", github: "GitHub" };
+  const PROV_ID = { google: "google.com", github: "github.com" };
+  // segna con cosa si è entrati e ridisegna foto e Profilo, se è cambiato
+  function setSignedWith(id) {
+    if (!id || !/^(google|github)\.com$/.test(id) || rawGet(CLOUD_PROV) === id) return;
+    rawSet(CLOUD_PROV, id);
+    paintAccount();
+    if (ap && !ap.hidden) renderAccount();
+  }
   const providerOf = (A, prov) => {
     if (prov === "github") return new A.au.GithubAuthProvider();
     const p = new A.au.GoogleAuthProvider();
@@ -481,6 +495,7 @@
           return;
         }
         await A.au.linkWithCredential(r.user, cred);
+        setSignedWith(PROV_ID[other]);
         done();
       } catch (e2) {
         carryUntil = 0;
@@ -520,7 +535,17 @@
       }
       if (!A) A = await fbAuth();
       carryUntil = carry ? Date.now() + 120000 : 0;
-      await A.au.signInWithPopup(A.auth, providerOf(A, prov));
+      const before = cloudUser && cloudUser.uid;
+      const r = await A.au.signInWithPopup(A.auth, providerOf(A, prov));
+      setSignedWith(PROV_ID[prov || "google"]);
+      // stesso account di prima (Google e GitHub collegati): niente da cambiare, ma lo si dice
+      if (r && r.user && r.user.uid === before) {
+        const e2 = ap && ap.querySelector('[data-sec="cambio"] .ua-acct-err');
+        if (e2) {
+          e2.innerHTML = `<span class="ua-link-ok">Ora sei dentro con ${PROVIDERS[prov || "google"]}: è lo stesso account di prima, perché Google e GitHub sono collegati.</span>`;
+          e2.hidden = false;
+        }
+      }
     } catch (e) {
       carryUntil = 0;
       const code = (e && e.code) || "";
@@ -556,6 +581,7 @@
     try {
       if (!A) A = await fbAuth();
       await A.au.signInWithPopup(A.auth, providerOf(A, prov));
+      setSignedWith(PROV_ID[prov]);
     } catch (e) {
       const code = (e && e.code) || "";
       if (A && /popup-blocked|operation-not-supported/.test(code)) {
@@ -593,14 +619,20 @@
     onUser(null);
   }
 
-  const initialOf = u => esc(((u && (u.displayName || u.email)) || "?").trim().charAt(0).toUpperCase());
+  // con cosa si è entrati: quello segnato (se l'account lo ha davvero), se no il primo accesso collegato
+  const signedWith = u => {
+    const ids = ((u && u.providerData) || []).map(p => p && p.providerId).filter(Boolean);
+    const id = rawGet(CLOUD_PROV);
+    return ids.includes(id) ? id : ids.find(x => x === "google.com" || x === "github.com") || "google.com";
+  };
+  // foto dell'accesso usato: con GitHub quella di GitHub, con Google quella di Google. Il nome resta quello
+  // dell'account (uguale con tutti e due gli accessi)
+  const provData = u => ((u && u.providerData) || []).find(p => p && p.providerId === signedWith(u)) || {};
+  const nameOf = u => (u && (u.displayName || provData(u).displayName)) || "";
+  const initialOf = u => esc(((u && (nameOf(u) || u.email)) || "?").trim().charAt(0).toUpperCase());
   const photoOf = u => {
-    const candidates = [u && u.photoURL];
-    if (u && Array.isArray(u.providerData)) {
-      u.providerData.forEach(p => {
-        if (p && p.providerId === "google.com") candidates.push(p.photoURL);
-      });
-    }
+    const candidates = [provData(u).photoURL, u && u.photoURL];
+    if (u && Array.isArray(u.providerData)) u.providerData.forEach(p => p && candidates.push(p.photoURL));
     for (const value of candidates) {
       try {
         const photo = new URL(value);
@@ -621,7 +653,7 @@
   function paintAccount() {
     document.querySelectorAll(".ua-open-sync").forEach(b => {
       if (cloudUser) {
-        const who = cloudUser.displayName || cloudUser.email || "il tuo account";
+        const who = nameOf(cloudUser) || cloudUser.email || "il tuo account";
         const ic = b.querySelector(".ua-tab-ic") || b; // nella barra in basso la foto prende il posto dell'icona, la scritta resta
         ic.innerHTML = avatarOf(cloudUser, true);
         installAvatarFallbacks(ic);
@@ -805,7 +837,9 @@
     };
     const top = u
       ? `<div class="ua-acct-box">${avatarOf(u)}
-          <div class="ua-acct-who"><b>${esc(u.displayName || "Il tuo account")}</b><span>${esc(u.email || "")}</span></div></div>
+          <div class="ua-acct-who"><b>${esc(nameOf(u) || "Il tuo account")}</b><span class="ua-acct-prov">${
+            signedWith(u) === "github.com" ? `${GH_ICON}Account GitHub` : `${G_ICON}Account Google`
+          }</span></div></div>
         <p class="ua-ap-p"><span class="ua-acct-ok">Sincronizzate ✓</span> Spunte del piano di studio, dei quaderni, risultati dei quiz, tema e barra si aggiornano da soli su ogni dispositivo dove accedi.</p>`
       : `<p class="ua-ap-p">Accedi per ritrovare <b>le stesse spunte su PC e telefono</b>, sempre aggiornate, e per creare la tua Sessione d'esami. Ognuno vede solo le proprie.</p>
         <button type="button" class="ua-btn ua-btn-solid ua-btn-wide ua-do-choose">Accedi</button>`;
