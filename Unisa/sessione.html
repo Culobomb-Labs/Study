@@ -755,19 +755,19 @@
         align-items: flex-end;
         gap: 4px;
       }
-      /* "Sposta" (era "Togli"): l'attività va nei prossimi giorni, quindi niente rosso ma il colore del corso */
+      /* "Sposta" (era "Togli"): l'attività va nei prossimi giorni, quindi niente rosso ma un grigio neutro */
       .ss-skip {
         display: inline-flex;
         align-items: center;
         gap: 4px;
         padding: 1px 8px 1px 6px;
-        border: 1px solid color-mix(in srgb, var(--c, var(--ua-muted)) 45%, transparent);
+        border: 1px solid var(--ua-line);
         border-radius: 999px;
         background: transparent;
         font: inherit;
         font-size: 11.5px;
         line-height: 1.4;
-        color: var(--c, var(--ua-ink));
+        color: var(--ua-muted);
         cursor: pointer;
         transition:
           background 0.15s,
@@ -783,8 +783,9 @@
       }
       .ss-skip:hover,
       .ss-skip:focus-visible {
-        border-color: var(--c, var(--ua-muted));
-        background: color-mix(in srgb, var(--c, var(--ua-muted)) 14%, transparent);
+        border-color: var(--ua-muted);
+        color: var(--ua-ink);
+        background: color-mix(in srgb, var(--ua-muted) 14%, transparent);
       }
       .ss-task.done .ss-tx b {
         text-decoration: line-through;
