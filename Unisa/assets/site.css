@@ -1725,6 +1725,17 @@ a.ua-ni.has-thumb {
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* collegamento di GitHub e Google sullo stesso account: pulsante di conferma e messaggio di riuscita */
+.ua-acct-err .ua-link-confirm {
+  margin-top: 10px;
+  color: var(--ua-ink);
+}
+.ua-link-ask {
+  color: var(--ua-ink);
+}
+.ua-link-ok {
+  color: var(--ua-ok, #2f8a57);
+}
 /* cambio di account: scelta di portare le spunte nel nuovo account */
 .ua-login-carry {
   display: grid;

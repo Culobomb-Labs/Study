@@ -429,9 +429,69 @@
           ? `L'accesso con ${PROVIDERS[prov]} non è ancora attivo. Usa Google, intanto.`
           : /account-exists-with-different-credential/.test(code)
             ? "Questa email è già usata con un altro accesso (per esempio Google): entra con quello."
+            : /credential-already-in-use/.test(code)
+              ? `Questo account ${PROVIDERS[prov]} è già collegato a un altro account del sito.`
             : /unauthorized-domain/.test(code)
               ? "Questo indirizzo non è autorizzato per l'accesso (impostazioni di Firebase)."
               : fallback;
+
+  /* Stessa email già usata con l'altro accesso (es. dentro con Google, ora si prova GitHub): Firebase tiene un solo
+     account per email e non ne crea un secondo. Allora si collega il nuovo accesso all'account che c'è già: se è
+     quello con cui sei dentro, subito; se no, prima lo si conferma con l'altro accesso (una volta sola). Da lì si
+     entra con Google o con GitHub e si trova lo stesso account, con le stesse spunte. Restituisce true se ha
+     gestito l'errore (anche solo mostrando la richiesta di conferma). */
+  async function linkExisting(A, e, prov, err, carry) {
+    if (!err) return false;
+    const P = prov === "github" ? A.au.GithubAuthProvider : A.au.GoogleAuthProvider;
+    const cred = P.credentialFromError(e);
+    if (!cred) return false;
+    const email = (e.customData && e.customData.email) || "";
+    const other = prov === "github" ? "google" : "github";
+    const same = u => !!(u && u.email && email && u.email.toLowerCase() === email.toLowerCase());
+    const say = m => {
+      err.innerHTML = m;
+      err.hidden = !m;
+    };
+    const done = () =>
+      say(
+        `<span class="ua-link-ok">Fatto: ${PROVIDERS[prov]} è collegato al tuo account. Ora puoi entrare con ${PROVIDERS[other]} o con ${PROVIDERS[prov]}.</span>`
+      );
+    const cur = A.auth.currentUser;
+    if (same(cur)) {
+      await A.au.linkWithCredential(cur, cred);
+      done();
+      return true;
+    }
+    say(
+      `<span class="ua-link-ask">Questa email${email ? ` (${esc(email)})` : ""} ha già un account con ${PROVIDERS[other]}. Confermalo con ${PROVIDERS[other]}, una volta sola: poi ${PROVIDERS[prov]} viene collegato e potrai entrare con tutti e due.</span>
+       <button type="button" class="ua-login-opt ua-link-confirm">${other === "github" ? GH_ICON : G_ICON}<span>Conferma con ${PROVIDERS[other]}</span></button>`
+    );
+    const b = err.querySelector(".ua-link-confirm");
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        const p = providerOf(A, other);
+        if (other === "google" && email) p.setCustomParameters({ prompt: "select_account", login_hint: email });
+        carryUntil = carry ? Date.now() + 120000 : 0;
+        const r = await A.au.signInWithPopup(A.auth, p);
+        if (email && !same(r.user)) {
+          say(
+            `Hai scelto un account con un'altra email: ${PROVIDERS[prov]} non è stato collegato. Riprova scegliendo ${esc(email)}.`
+          );
+          return;
+        }
+        await A.au.linkWithCredential(r.user, cred);
+        done();
+      } catch (e2) {
+        carryUntil = 0;
+        const c = (e2 && e2.code) || "";
+        if (!/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(c))
+          say(loginError(c, other, "Collegamento non riuscito. Riprova tra poco."));
+        else b.disabled = false;
+      }
+    });
+    return true;
+  }
 
   /* "Accedi con un altro account": si sceglie un altro account (Google o GitHub) senza uscire prima.
      Le spunte di questo browser sono già salvate nell'account di prima: per non mescolarle con quelle del nuovo
@@ -449,6 +509,7 @@
     if (btn) {
       btn.disabled = true;
     }
+    let A = fbNow;
     try {
       await pushDirty();
       if (dirtyList().length) {
@@ -457,12 +518,20 @@
         );
         return;
       }
-      const A = fbNow || (await fbAuth());
+      if (!A) A = await fbAuth();
       carryUntil = carry ? Date.now() + 120000 : 0;
       await A.au.signInWithPopup(A.auth, providerOf(A, prov));
     } catch (e) {
       carryUntil = 0;
       const code = (e && e.code) || "";
+      if (A && /account-exists-with-different-credential/.test(code)) {
+        try {
+          if (await linkExisting(A, e, prov || "google", err, carry)) return;
+        } catch (e2) {
+          say(loginError((e2 && e2.code) || "", prov || "google", "Collegamento non riuscito. Riprova tra poco."));
+          return;
+        }
+      }
       if (!/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code))
         say(loginError(code, prov || "google", "Cambio account non riuscito. Riprova tra poco."));
     } finally {
@@ -499,6 +568,14 @@
       }
       reset();
       if (/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code)) return;
+      if (A && /account-exists-with-different-credential/.test(code)) {
+        try {
+          if (await linkExisting(A, e, prov, err, false)) return;
+        } catch (e2) {
+          say(loginError((e2 && e2.code) || "", prov, "Collegamento non riuscito. Riprova tra poco."));
+          return;
+        }
+      }
       say(
         !A
           ? "Serve la connessione a internet per accedere. Riprova quando sei online."
