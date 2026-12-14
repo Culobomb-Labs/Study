@@ -96,7 +96,13 @@
     const load = () => readJson(localStorage, STORE);
     const store = d => writeJson(localStorage, STORE, d);
     const loadStats = () => readJson(localStorage, STATS);
-    const saveStats = d => writeJson(localStorage, STATS, d);
+    /* insieme alle statistiche si salva un riepilogo (_riepilogo: s = domande sapute, n = domande del quiz), che la
+       Home legge per la barra "Quiz" de I tuoi progressi senza dover scaricare le domande */
+    const riepilogo = st => ({ s: Q.filter(q => known(st, q.id)).length, n: Q.length });
+    const saveStats = d => {
+      d._riepilogo = riepilogo(d);
+      writeJson(localStorage, STATS, d);
+    };
     const known = (st, id) => {
       const x = st[id];
       return !!x && x.s >= SAPUTA;
@@ -238,6 +244,10 @@
       picking = false;
       const saved = load(),
         st = loadStats();
+      // riepilogo per la Home: aggiornato anche aprendo il quiz (domande aggiunte o tolte, risultati di prima)
+      const r = riepilogo(st),
+        old = st._riepilogo;
+      if (Object.keys(st).length && (!old || old.s !== r.s || old.n !== r.n)) saveStats(st);
       const ctx = {
         totKnown: Q.filter(q => known(st, q.id)).length,
         total: Q.length,

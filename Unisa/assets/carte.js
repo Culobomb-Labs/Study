@@ -95,10 +95,22 @@
       return { c: {} };
     }
   }
+  /* insieme ai ripassi si salva un riepilogo (r: s = carte che sai, n = carte del mazzo), che la Home legge per la
+     barra "Flashcard" de I tuoi progressi senza dover scaricare il mazzo */
+  const riepilogo = (m, st) => ({ s: m.carte.filter(k => st.c[k.id] && st.c[k.id].i >= SAI).length, n: m.carte.length });
   function save(m, st) {
+    st.r = riepilogo(m, st);
     try {
       localStorage.setItem(m.store, JSON.stringify(st));
     } catch (e) {}
+  }
+  // riepilogo aggiornato anche senza ripassare (carte aggiunte o tolte, ripassi fatti prima del riepilogo)
+  function aggiorna(m) {
+    const st = load(m),
+      r = riepilogo(m, st);
+    if (!Object.keys(st.c).length || (st.r && st.r.s === r.s && st.r.n === r.n)) return false;
+    save(m, st);
+    return true;
   }
 
   /* Calendario dei ripassi. Stato di una carta: i = intervallo in giorni, e = facilità, d = giorno in cui torna,
@@ -492,6 +504,7 @@
     const m = MAZZI[corso],
       app = document.getElementById("app");
     if (!m || !app) return;
+    aggiorna(m);
     const MODE = "fc-scheda-" + corso.toLowerCase();
     const sw = document.createElement("div");
     sw.className = "fc-sw";
@@ -657,7 +670,11 @@
   }
   function riquadro(el) {
     if (!el) return;
-    loadAll().then(() => draw());
+    loadAll().then(() => {
+      // la Home ridisegna I tuoi progressi se il riepilogo di qualche mazzo è cambiato
+      if (Object.values(MAZZI).filter(aggiorna).length) window.dispatchEvent(new Event("ua-carte-riepilogo"));
+      draw();
+    });
     function draw() {
       const t = today(),
         tom = addDays(t, 1),
@@ -691,7 +708,11 @@
     window.addEventListener("ua-cloud-changed", () => {
       if (!el.isConnected || document.querySelector(".fc-ov")) return;
       loading = null;
-      loadAll().then(() => draw());
+      loadAll().then(() => {
+      // la Home ridisegna I tuoi progressi se il riepilogo di qualche mazzo è cambiato
+      if (Object.values(MAZZI).filter(aggiorna).length) window.dispatchEvent(new Event("ua-carte-riepilogo"));
+      draw();
+    });
     });
   }
   // pannello sopra la pagina con il giro delle carte di oggi; ✕, Esc o "Fatto" lo chiudono

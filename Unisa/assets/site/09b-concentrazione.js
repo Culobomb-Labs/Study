@@ -111,7 +111,16 @@
         .join("");
       let rows = "";
       if (b.dataset.concOggi === "argomenti") {
-        const arg = Object.entries(day._a || {}).sort((a, c) => c[1] - a[1]);
+        /* i minuti di un corso che non hanno un argomento (salvati prima del riepilogo per argomento, il 14 dicembre
+           2026) vanno nella riga del corso senza argomento: così la somma delle righe è uguale al totale */
+        const perArg = { ...(day._a || {}) };
+        corsi.forEach(([k, m]) => {
+          const conArg = Object.entries(perArg)
+            .filter(([ka]) => ka.split(CONC_SEP)[0] === k)
+            .reduce((s, [, x]) => s + x, 0);
+          if (m > conArg) perArg[k + CONC_SEP] = (perArg[k + CONC_SEP] || 0) + m - conArg;
+        });
+        const arg = Object.entries(perArg).sort((a, c) => c[1] - a[1]);
         rows = arg.length
           ? `<ul class="ua-conc-arg">${arg
               .map(([k, m]) => {

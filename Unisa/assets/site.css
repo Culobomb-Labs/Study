@@ -1322,6 +1322,15 @@ a.ua-ni:hover {
     width: 27px;
     height: 27px;
   }
+  /* Torna su: in basso a destra dello schermo, alla stessa altezza della barra (alta 74 px), invece che sopra
+     la barra, dove coprirebbe il testo */
+  .ua-dock .ua-up {
+    position: fixed;
+    right: max(20px, env(safe-area-inset-right, 0px));
+    bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + 11px);
+    width: 52px;
+    height: 52px;
+  }
 }
 @media print {
   .ua-dock,

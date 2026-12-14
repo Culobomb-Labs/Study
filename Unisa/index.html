@@ -522,6 +522,27 @@
         return row;
       }
 
+      /* Quiz e flashcard: domande sapute e carte che sai, dal riepilogo che quiz e flashcard salvano insieme ai
+         risultati (statsKey e carteKey in corsi.js). Compaiono appena hai risposto a una domanda o ripassato
+         una carta. */
+      function riepilogo(key, field) {
+        try {
+          const r = (JSON.parse(localStorage.getItem(key)) || {})[field];
+          return r && r.n ? r : null;
+        } catch (e) {
+          return null;
+        }
+      }
+      function addQuiz(card, c) {
+        const quiz = c.docs.find(d => d.kind === "Quiz");
+        if (!quiz) return;
+        const rows = [
+          ["Quiz", quiz.statsKey && riepilogo(quiz.statsKey, "_riepilogo")],
+          ["Flashcard", quiz.carteKey && riepilogo(quiz.carteKey, "r")]
+        ];
+        for (const [label, r] of rows) if (r) card.append(progRow(label, `${Math.min(r.s, r.n)}/${r.n}`, Math.min(r.s, r.n), r.n));
+      }
+
       /* Accompagnamento al lavoro: firme dei seminari della propria parità e prossimo seminario
          (dati in assets/seminari.js). Compare solo a chi ha iniziato il corso: un capitolo spuntato,
          la parità scelta o una firma. Senza parità, la riga ricorda di sceglierla nel Profilo. */
@@ -588,6 +609,7 @@
             if (!p || !p.total || (!p.done && d.kind !== "Programma d'esame")) continue;
             card.append(progRow(d.kind, `${p.done}/${p.total}`, p.done, p.total));
           }
+          addQuiz(card, c);
           if (c.code === "AL") addFirme(card);
           if (card.querySelector(".pg-row")) box.append(card);
         }
@@ -609,6 +631,8 @@
       window.addEventListener("ua-al-matricola", () => drawProgress(lastProgress));
       // I miei corsi cambiati dal Profilo: le schede si aggiornano subito
       window.addEventListener("ua-miei-corsi", () => drawProgress(lastProgress));
+      // riepilogo delle flashcard aggiornato dal riquadro "Ripasso di oggi" (vedi assets/carte.js)
+      window.addEventListener("ua-carte-riepilogo", () => drawProgress(lastProgress));
       // spunte arrivate da un altro dispositivo (vedi remoteChanged in assets/site.js): ridisegno qui,
       // senza ricaricare la pagina
       window.addEventListener("ua-cloud-changed", e => {
