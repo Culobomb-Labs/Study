@@ -4,7 +4,9 @@
        Quaderno.html?trova=<domanda>&risp=<risposta giusta>&perche=<spiegazione>&da=quiz#<capitolo>
      Dentro il capitolo si cerca il blocco (paragrafo, voce di elenco, riga di tabella, riquadro…) che ha più parole
      in comune con domanda, risposta e spiegazione (le parole rare nel capitolo contano di più), lo si porta al centro
-     dello schermo e lo si evidenzia. Se qualcosa non torna resta il salto al capitolo, come prima. */
+     dello schermo e lo si evidenzia. Se la domanda chiede un elenco o un confronto e la risposta è sparsa tra le
+     righe di un elenco, di una tabella o di schede affiancate, si evidenzia tutto il gruppo.
+     Se qualcosa non torna resta il salto al capitolo, come prima. */
   const STOPWORDS = new Set(
     (
       "il lo la i gli le un una uno del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle " +
@@ -20,6 +22,9 @@
     (norm(s).match(/[a-z0-9]+/g) || [])
       .filter(t => (t.length > 2 || /\d/.test(t)) && !STOPWORDS.has(t))
       .map(stem);
+
+  // gruppi che si evidenziano tutti insieme quando la risposta è sparsa tra le loro righe
+  const GROUPS = "ul, ol, dl, table, .levels, .vs, .flow";
 
   function findPassage(sec, query) {
     const SEL =
@@ -44,11 +49,25 @@
       }
       return h;
     };
-    const info = blocks.map(b => ({
+    const describe = (b, kids) => ({
       b,
+      kids, // solo per i gruppi: i blocchi che contiene
       set: new Set(words(b.textContent)),
       text: norm(b.textContent).replace(/\s+/g, " ")
-    }));
+    });
+    const info = blocks.map(b => describe(b, null));
+    // gruppi: elenco, tabella o schede affiancate che contengono almeno due blocchi, se non sono troppo lunghi
+    const byGroup = new Map();
+    blocks.forEach(b => {
+      const g = b.parentElement && b.parentElement.closest(GROUPS);
+      if (!g || !sec.contains(g) || g.closest(".quiz")) return;
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g).push(b);
+    });
+    const groups = [];
+    byGroup.forEach((kids, g) => {
+      if (kids.length > 1 && g.textContent.length < 1600) groups.push(describe(g, kids));
+    });
     const df = new Map();
     info.forEach(x => x.set.forEach(t => df.set(t, (df.get(t) || 0) + 1)));
     const N = info.length,
@@ -63,18 +82,48 @@
       return v;
     };
     const phrase = norm(query[1][0]).replace(/\s+/g, " ").trim();
-    let best = null;
-    info.forEach(x => {
+    const rate = x => {
       let v = score(x.set);
-      if (!v) return;
-      const h = headOf(x.b);
+      if (!v) return 0;
+      const h = headOf(x.kids ? x.kids[0] : x.b);
       if (h && h !== x.b) v += 0.3 * score(new Set(words(h.textContent)));
       if (phrase.length > 3 && phrase.length < 60 && x.text.includes(phrase)) v += 4;
       v /= 1 + 0.12 * Math.log(1 + x.set.size / 10); // i blocchi lunghi non vincono solo perché lunghi
       if (x.b.closest(".quiz")) v *= 0.45; // meglio la spiegazione che le "domande lampo"
-      if (!best || v > best.v) best = { b: x.b, v };
+      return v;
+    };
+    let best = null;
+    info.forEach(x => {
+      const v = rate(x);
+      if (v && (!best || v > best.v)) best = { b: x.b, v };
     });
-    return best && best.v > 1.5 ? best.b : null;
+    if (!best || best.v <= 1.5) return null;
+    /* Risposta a elenco ("i tre passi", "le 6 fasi", "quali sono…") o confronto ("differenza tra A e B"): spesso
+       è sparsa tra le righe di un elenco, di una tabella o di schede affiancate, e una riga sola ne mostra un
+       pezzo. Allora si evidenzia tutto il gruppo, ma solo se almeno due righe si aprono con un pezzo della risposta
+       e insieme ne coprono più della riga migliore (dal 14 dicembre 2026). */
+    const q = norm(query[0][0]).replace("trova le differenze tra", ""); // "lo unit testing trova le differenze tra…"
+    const numero = "(due|tre|quattro|cinque|sei|sette|otto|nove|dieci|[2-9]|1[0-2])\\b(?![.,]\\d)"; // non "4.1"
+    const asksList =
+      /\b(quali sono|elenca|differenz\w*|confront\w*|contro|vs)\b/.test(q) ||
+      new RegExp("\\b(i|le|gli|dei|delle|degli)\\s+" + numero).test(q);
+    if (!asksList) return best.b;
+    const inQuestion = new Set(words(query[0][0])),
+      answer = [...new Set(words(query[1][0]))].filter(t => !inQuestion.has(t));
+    const cover = set => answer.filter(t => set.has(t)).length;
+    const single = cover(new Set(words(best.b.textContent)));
+    // righe che "aprono" con un pezzo della risposta (nome della voce, prima cella della tabella)
+    const opens = k => cover(new Set(words(k.textContent.trim().slice(0, 60)))) > 0;
+    let group = null;
+    groups.forEach(x => {
+      if (x.text.length > 750 || cover(x.set) <= single) return;
+      if (x.kids.filter(opens).length < 2) return;
+      const v = rate(x);
+      // il gruppo della riga migliore basta che faccia meglio; un altro gruppo deve fare molto meglio
+      if ((x.kids.includes(best.b) ? v > best.v : v > best.v * 1.2) && (!group || v > group.v))
+        group = { b: x.b, v };
+    });
+    return group ? group.b : best.b;
   }
 
   /* pagina di un quiz aperta dalla ricerca (Quiz.html#capitolo): evidenzia il capitolo da fare nell'elenco */
@@ -111,7 +160,8 @@
     if (hit) {
       const d = hit.closest("details");
       if (d) d.open = true;
-      hits.push(hit.tagName === "TR" ? hit : hit.closest(".levels > div, .vs > div") || hit);
+      if (hit.tagName === "TABLE") hits.push(...hit.querySelectorAll("tr"));
+      else hits.push(hit.tagName === "TR" ? hit : hit.closest(".levels > div, .vs > div") || hit);
       // "…tre proprietà:" seguito dall'elenco: evidenzia anche l'elenco
       const next = hit.nextElementSibling;
       if (
