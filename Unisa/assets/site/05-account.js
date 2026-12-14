@@ -624,6 +624,7 @@
   }
   async function signOutNow() {
     try {
+      concSignOut(); // parte 09b: il blocco di concentrazione in corso si ferma e il tempo fatto parte col resto
       await pushDirty();
       await pushUnlinkUser(lsGet(PUSH_TOKEN, null)).catch(() => {});
       const A = fbNow || (await fbAuth());

@@ -2997,6 +2997,50 @@ body.fc-running .ua-conc-go {
   display: none;
 }
 
+/* finestrella "Accedi per usare la modalità concentrazione" (senza account) */
+.ua-conc-gate {
+  align-items: center;
+}
+.ua-conc-gate .ua-panel {
+  width: min(400px, 100%);
+  padding: 22px 22px 20px;
+}
+.ua-conc-gate-ic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--ua-soft);
+  color: var(--ua-ink);
+}
+.ua-conc-gate-ic svg {
+  width: 20px;
+  height: 20px;
+}
+.ua-conc-gate h2 {
+  margin: 0 0 6px;
+  font: 600 18px/1.3 var(--ua-font);
+}
+.ua-conc-gate p {
+  margin: 0;
+  color: var(--ua-muted);
+  font-size: 14.5px;
+}
+.ua-conc-gate-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.ua-conc-gate-b .ua-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
 /* "Oggi hai studiato …" in Home e nella Sessione */
 [data-conc-oggi][hidden] {
   display: none;

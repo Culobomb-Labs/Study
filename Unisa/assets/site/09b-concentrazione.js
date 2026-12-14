@@ -9,6 +9,8 @@
        "Pausa finita da 3 min".
      - Il tempo di studio fatto davvero va nelle statistiche (CONC_LOG, sincronizzate con l'account) e si vede in
        Home e nella Sessione ("Oggi hai studiato 1 h 40 min"); il piano della Sessione non cambia.
+     - Serve l'accesso con un account (come per la Sessione): senza, "Concentrati" apre una finestrella che porta
+       al Profilo. Se esci dall'account mentre un blocco è in corso, il blocco si ferma e il tempo fatto si salva.
      Il timer in corso sta in localStorage "ua-conc" (solo su questo dispositivo), così passa da una pagina all'altra. */
   const CONC_KEY = "ua-conc";
   // durate tra cui scegliere nel Profilo (minuti) e quelle di partenza
@@ -136,6 +138,7 @@
     concSchedule();
   }
   function avvia(o) {
+    if (!concLogged()) return concGate();
     const s = concGet();
     if (s && s.stato !== "finita" && s.corso === o.corso) {
       // stesso corso: aggiorno solo cosa stai studiando
@@ -342,6 +345,60 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  /* ---------------- accesso con un account ---------------- */
+  const concLogged = () => rawGet(CLOUD_ON) === "1";
+  // senza accesso: finestrella "Accedi per usare la modalità concentrazione", che apre il Profilo
+  let concGateBox = null,
+    concGateFocus = null;
+  function concGate() {
+    concGateFocus = document.activeElement;
+    if (!concGateBox) {
+      concGateBox = el("div", {
+        class: "ua-pal ua-conc-gate",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "ua-conc-gate-t"
+      });
+      concGateBox.innerHTML = `<div class="ua-veil"></div>
+        <div class="ua-panel">
+          <span class="ua-conc-gate-ic" aria-hidden="true">${ICON.timer}</span>
+          <h2 id="ua-conc-gate-t">Accedi per usare la modalità concentrazione</h2>
+          <p>Il tempo di studio si salva nel tuo account: lo ritrovi uguale su telefono e computer, in Home e nella Sessione. Accedi dal Profilo e scegli con quale account.</p>
+          <div class="ua-conc-gate-b">
+            <button type="button" class="ua-btn ua-btn-solid" data-go>Accedi dal Profilo</button>
+            <button type="button" class="ua-btn" data-no>Non ora</button>
+          </div>
+        </div>`;
+      concGateBox.querySelector(".ua-veil").addEventListener("click", concGateClose);
+      concGateBox.querySelector("[data-no]").addEventListener("click", concGateClose);
+      concGateBox.querySelector("[data-go]").addEventListener("click", () => {
+        concGateClose(true);
+        if (window.uaApriProfilo) window.uaApriProfilo("accedi");
+      });
+      concGateBox.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          concGateClose();
+        }
+      });
+      document.body.append(concGateBox);
+    }
+    concGateBox.hidden = false;
+    concGateBox.querySelector("[data-go]").focus();
+  }
+  function concGateClose(noFocus) {
+    if (!concGateBox || concGateBox.hidden) return;
+    concGateBox.hidden = true;
+    if (noFocus !== true && concGateFocus && concGateFocus.focus) concGateFocus.focus();
+  }
+  // uscita dall'account: il blocco in corso si ferma (il tempo fatto va nelle statistiche)
+  function concSignOut() {
+    if (!concGet()) return;
+    concStop();
+    concSchedule();
+    concButtons();
+  }
+
   /* ---------------- pulsante "Concentrati" in quaderni e quiz ---------------- */
   function concButtons() {
     document.querySelectorAll(".ua-conc-go").forEach(b => {
@@ -387,6 +444,11 @@
       if (e.key === CONC_LOG) concPaintOggi();
     });
     window.addEventListener("ua-cloud-changed", () => concPaintOggi());
+    // accesso fatto: si chiude la finestrella; uscita (anche da un'altra scheda): si ferma il blocco
+    document.addEventListener("ua-account", () => {
+      if (concLogged()) concGateClose(true);
+      else concSignOut();
+    });
     // nella barra "finita da …" si aggiorna ogni minuto
     setInterval(() => {
       const s = concGet();
