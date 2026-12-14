@@ -200,6 +200,25 @@ body.fc-running .lede {
     transform: translateY(10px);
   }
 }
+/* carta che arriva da destra (avanti) o da sinistra (indietro) */
+.fc-stage.in-r {
+  animation-name: fcFromR;
+}
+.fc-stage.in-l {
+  animation-name: fcFromL;
+}
+@keyframes fcFromR {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+@keyframes fcFromL {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+}
 
 /* la carta e le sue due facce */
 .fc-card {
@@ -208,6 +227,19 @@ body.fc-running .lede {
   cursor: pointer;
   border-radius: 22px;
   -webkit-tap-highlight-color: transparent;
+  /* in orizzontale la carta segue il dito (scorrere per cambiarla), in verticale scorre la pagina */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.fc-card.drag {
+  cursor: grabbing;
+  transition: none;
+}
+.fc-card.open .fc-r,
+.fc-card.open .fc-q {
+  -webkit-user-select: text;
+  user-select: text;
 }
 .fc-card.open {
   cursor: default;
@@ -284,6 +316,24 @@ body.fc-running .lede {
   color: #fff;
   background: var(--c);
 }
+/* carta già votata in questo giro (tornando indietro) */
+.fc-voted {
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+.fc-voted.v0 {
+  color: var(--fc-no);
+  background: var(--fc-no-bg);
+}
+.fc-voted.v1 {
+  color: var(--fc-mid);
+  background: var(--fc-mid-bg);
+}
+.fc-voted.v2 {
+  color: var(--fc-ok);
+  background: var(--fc-ok-bg);
+}
 :root[data-theme="dark"] .fc-ans {
   color: #0e1012;
 }
@@ -341,16 +391,92 @@ body.fc-running .lede {
   color: var(--ua-ink, #111418);
   background: color-mix(in srgb, var(--c) 10%, var(--ua-soft, #eef1f4));
 }
-.fc-quad {
+.fc-bk-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
   margin-top: auto;
-  padding-top: 16px;
-  align-self: flex-start;
+  padding-top: 18px;
+}
+.fc-quad {
   font-size: 13.5px;
   color: var(--c);
   text-decoration: none;
 }
 .fc-quad:hover {
   text-decoration: underline;
+}
+
+/* su computer (mouse): frecce ‹ › ai lati della carta e scritte con "clicca"; sul telefono si scorre col dito */
+.fc-mouse,
+.fc-nav {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fc-touch {
+    display: none;
+  }
+  .fc-mouse {
+    display: inline;
+  }
+  .fc-nav {
+    position: absolute;
+    top: calc(50% - 11px);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--ua-line, #dde1e6);
+    border-radius: 50%;
+    background: var(--fc-card);
+    color: var(--ua-ink, #111418);
+    box-shadow: 0 8px 20px -12px rgba(17, 20, 24, 0.45);
+    transform: translateY(-50%);
+    cursor: pointer;
+    transition:
+      transform 0.2s var(--ua-ease, ease),
+      border-color 0.2s,
+      color 0.2s,
+      opacity 0.2s;
+  }
+  .fc-nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  .fc-nav.fc-prev {
+    left: -62px;
+  }
+  .fc-nav.fc-next {
+    right: -62px;
+  }
+  .fc-nav:hover:not(:disabled) {
+    color: var(--c);
+    border-color: var(--c);
+    transform: translateY(-50%) scale(1.06);
+  }
+  .fc-nav:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 2px;
+  }
+  .fc-nav:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .fc-card.drag {
+    cursor: grabbing;
+  }
+}
+/* finestra stretta: le frecce si appoggiano sul bordo della carta */
+@media (hover: hover) and (pointer: fine) and (max-width: 820px) {
+  .fc-nav.fc-prev {
+    left: -18px;
+  }
+  .fc-nav.fc-next {
+    right: -18px;
+  }
 }
 
 /* pulsanti sotto la carta */
@@ -404,6 +530,11 @@ body.fc-running .lede {
 }
 .fc-g:active {
   transform: scale(0.97);
+}
+.fc-g.was {
+  border-color: currentColor;
+  border-width: 2px;
+  padding: 11px 5px 10px;
 }
 .fc-g i {
   display: grid;
@@ -482,6 +613,10 @@ body.fc-running .lede {
 .fc-sum-no {
   color: var(--fc-no);
   background: var(--fc-no-bg);
+}
+.fc-sum-skip {
+  color: var(--ua-muted, #5b6370);
+  background: var(--ua-soft, #eef1f4);
 }
 .fc-end-p {
   margin: 16px 0 0;

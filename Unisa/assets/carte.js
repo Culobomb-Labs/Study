@@ -71,6 +71,8 @@
     no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
     mid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13c2.3-3 4.7-3 7 0s4.7 3 7 0"/></svg>',
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
     domande:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>'
   };
@@ -175,35 +177,46 @@
   }
 
   /* ---------------- un giro di carte ----------------
-     Si vede il fronte; "Mostra la risposta" (o un tocco sulla carta, o Spazio) gira la carta; poi si sceglie
-     com'è andata (anche con i tasti 1, 2, 3). Le carte non sapute tornano più avanti nello stesso giro. */
+     Si vede il fronte. Un tocco sulla carta (o "Mostra la risposta", o Spazio) la gira; un altro tocco la rigira
+     e nasconde di nuovo la risposta. Dopo averla girata la prima volta si sceglie com'è andata (anche con i
+     tasti 1, 2, 3). Scorrendo col dito (o trascinando, o con le frecce ← →) si passa alla carta dopo o si torna
+     a quella prima senza votarla. Una carta già votata si può rivotare: il voto di prima viene annullato.
+     Le carte non sapute tornano più avanti nello stesso giro. */
+  const VOTI = ["Non la sapevo", "Così così", "La sapevo"];
   function giro(box, opt) {
-    const queue = opt.items.slice(),
-      total = queue.length,
-      again = {},
-      tally = [0, 0, 0];
+    // queue: posizioni del giro (una carta non saputa può comparire più volte); res: voto dato in ogni posizione,
+    // con lo stato della carta prima del voto (per poterlo annullare) e la copia rimessa più avanti
+    const queue = opt.items.map(k => ({ k })),
+      res = queue.map(() => null),
+      again = {};
     let pos = 0,
-      done = 0,
-      shown = false,
+      open = false,
+      seen = false,
       cur = null;
     document.body.classList.add("fc-running");
 
     function head() {
+      const voted = res.filter(Boolean).length;
       return `<div class="fc-top">
           <button type="button" class="fc-back">${opt.backLabel}</button>
-          <span class="fc-count">${Math.min(done + 1, total)} / ${total}</span>
+          <span class="fc-count">${pos + 1} / ${queue.length}</span>
         </div>
-        <div class="fc-bar" aria-hidden="true"><i style="width:${(100 * done) / total}%"></i></div>`;
+        <div class="fc-bar" aria-hidden="true"><i style="width:${(100 * voted) / queue.length}%"></i></div>`;
     }
-    function draw() {
-      cur = queue[pos];
-      shown = false;
+    function draw(dir) {
+      cur = queue[pos].k;
+      open = seen = false;
       const m = cur.m,
         c = m.cap(cur.c),
         s = load(m).c[cur.id],
+        r = res[pos],
         part = c.parts && cur.pt ? ` · parte ${cur.pt}` : "";
       const tag = `${opt.multi ? `<b>${esc(m.corso)}</b> · ` : ""}${c.n} · ${esc(c.t)}${part}`;
-      const nuova = !s ? `<span class="fc-new">nuova</span>` : "";
+      const badge = r
+        ? `<span class="fc-voted v${r.g}">votata: ${VOTI[r.g].toLowerCase()}</span>`
+        : !s
+          ? `<span class="fc-new">nuova</span>`
+          : "";
       const quad =
         opt.quaderno && m.quaderno
           ? `<a class="fc-quad" href="${ROOT}${encodeURI(m.quaderno)}?trova=${encodeURIComponent(plain(cur.f))}&risp=${encodeURIComponent(plain(cur.r).slice(0, 300))}&da=quiz#${cur.c}">Rivedi nel quaderno (cap. ${c.n}) →</a>`
@@ -212,85 +225,192 @@
       const left = queue.length - pos - 1,
         ghosts = `${left > 0 ? '<span class="fc-ghost" aria-hidden="true"></span>' : ""}${left > 1 ? '<span class="fc-ghost two" aria-hidden="true"></span>' : ""}`;
       box.innerHTML = `${head()}
-        <div class="fc-stage" style="--c:${m.colore}">
+        <div class="fc-stage${dir ? (dir > 0 ? " in-r" : " in-l") : ""}" style="--c:${m.colore}">
           ${ghosts}
-          <article class="fc-card" tabindex="0" aria-label="Carta: tocca per vedere la risposta">
+          <article class="fc-card" tabindex="0" aria-label="Carta: tocca per vedere la risposta, scorri per cambiare carta">
             <div class="fc-inner">
               <div class="fc-face fc-fr">
-                <p class="fc-tag">${tag}${nuova}</p>
+                <p class="fc-tag">${tag}${badge}</p>
                 <h2 class="fc-f">${fmt(cur.f)}</h2>
-                <p class="fc-hint">${ICON.gira}Rispondi a mente, poi tocca la carta</p>
+                <p class="fc-hint">${ICON.gira}<span class="fc-touch">Tocca per girarla, scorri per cambiarla</span><span class="fc-mouse">Clicca per girarla, usa ‹ › o le frecce per cambiarla</span></p>
               </div>
               <div class="fc-face fc-bk" aria-hidden="true">
                 <p class="fc-tag"><span class="fc-ans">Risposta</span>${c.n} · ${esc(c.t)}${part}</p>
                 <p class="fc-q">${fmt(cur.f)}</p>
                 <div class="fc-r"><p>${fmt(cur.r)}</p></div>
-                ${quad}
+                <div class="fc-bk-foot">${quad}<p class="fc-hint">${ICON.gira}<span class="fc-touch">Tocca per nascondere la risposta</span><span class="fc-mouse">Clicca per nascondere la risposta</span></p></div>
               </div>
             </div>
           </article>
+          <button type="button" class="fc-nav fc-prev" aria-label="Carta precedente"${pos === 0 ? " disabled" : ""}>${ICON.prev}</button>
+          <button type="button" class="fc-nav fc-next" aria-label="Carta successiva">${ICON.next}</button>
         </div>
         <div class="fc-act">
           <button type="button" class="fc-show">Mostra la risposta</button>
         </div>`;
       box.querySelector(".fc-back").onclick = exit;
-      box.querySelector(".fc-show").onclick = reveal;
+      box.querySelector(".fc-show").onclick = flip;
+      box.querySelector(".fc-nav.fc-prev").onclick = () => go(-1);
+      box.querySelector(".fc-nav.fc-next").onclick = () => go(1);
       const card = box.querySelector(".fc-card");
       card.onclick = e => {
-        if (!e.target.closest("a")) reveal();
+        if (!e.target.closest("a") && !card.dataset.dragged) flip();
       };
+      swipe(card);
     }
-    function reveal() {
-      if (shown) return;
-      shown = true;
+    // gira la carta (e la rigira); la prima volta che si vede la risposta compaiono i voti
+    function flip() {
+      const card = box.querySelector(".fc-card");
+      if (!card) return;
+      open = !open;
+      card.classList.toggle("open", open);
+      card.querySelector(".fc-fr").setAttribute("aria-hidden", String(open));
+      card.querySelector(".fc-bk").setAttribute("aria-hidden", String(!open));
+      if (open && !seen) {
+        seen = true;
+        grades();
+      }
+    }
+    function grades() {
       const m = cur.m,
         t = today(),
-        s = load(m).c[cur.id],
+        r = res[pos],
+        s = r ? r.prima : load(m).c[cur.id],
         early = s && s.d > t;
-      const card = box.querySelector(".fc-card");
-      card.classList.add("open");
-      card.querySelector(".fc-fr").setAttribute("aria-hidden", "true");
-      card.querySelector(".fc-bk").removeAttribute("aria-hidden");
-      card.removeAttribute("aria-label");
       const lbl = g => {
         const n = next(s, g, t);
         return early && g > 0 ? "resta com’è" : quando(n.d === t ? 0 : n.i);
       };
+      const cls = ["no", "mid", "ok"];
       box.querySelector(".fc-act").innerHTML =
-        `<div class="fc-grades" role="group" aria-label="Com’è andata?">
-          <button type="button" class="fc-g no" data-g="0"><i aria-hidden="true">${ICON.no}</i><b>Non la sapevo</b><small>${lbl(0)}</small></button>
-          <button type="button" class="fc-g mid" data-g="1"><i aria-hidden="true">${ICON.mid}</i><b>Così così</b><small>${lbl(1)}</small></button>
-          <button type="button" class="fc-g ok" data-g="2"><i aria-hidden="true">${ICON.ok}</i><b>La sapevo</b><small>${lbl(2)}</small></button>
-        </div>`;
+        `<div class="fc-grades" role="group" aria-label="Com’è andata?">${[0, 1, 2]
+          .map(
+            g =>
+              `<button type="button" class="fc-g ${cls[g]}${r && r.g === g ? " was" : ""}" data-g="${g}"><i aria-hidden="true">${ICON[cls[g]]}</i><b>${VOTI[g]}</b><small>${lbl(g)}</small></button>`
+          )
+          .join("")}</div>`;
       box.querySelectorAll(".fc-g").forEach(b => (b.onclick = () => grade(Number(b.dataset.g))));
+    }
+    // annulla il voto dato in questa posizione (se c'era): stato di prima e copia rimessa più avanti
+    function undo(st) {
+      const r = res[pos];
+      if (!r) return;
+      if (r.prima) st.c[cur.id] = r.prima;
+      else delete st.c[cur.id];
+      const i = r.copy ? queue.indexOf(r.copy) : -1;
+      if (i > pos && !res[i]) {
+        queue.splice(i, 1);
+        res.splice(i, 1);
+        again[cur.id]--;
+      }
+      res[pos] = null;
     }
     function grade(g) {
       const m = cur.m,
         st = load(m),
         t = today();
+      undo(st);
+      const prima = st.c[cur.id] ? { ...st.c[cur.id] } : null,
+        rec = { g, prima };
       st.c[cur.id] = next(st.c[cur.id], g, t);
       save(m, st);
-      tally[g]++;
       // non saputa: torna 3 carte più avanti (al massimo RIPETI volte in un giro)
       if (g === 0 && (again[cur.id] || 0) < RIPETI) {
         again[cur.id] = (again[cur.id] || 0) + 1;
-        queue.splice(Math.min(queue.length, pos + 4), 0, cur);
-      } else done++;
-      pos++;
-      if (pos < queue.length) draw();
-      else end();
+        const at = Math.min(queue.length, pos + 4);
+        rec.copy = { k: cur };
+        queue.splice(at, 0, rec.copy);
+        res.splice(at, 0, null);
+      }
+      res[pos] = rec;
+      go(1);
     }
-    // la fine del giro resta "dentro" il giro (niente selettore e testo del quiz) finché non si esce
+    // passa alla carta dopo (d = 1) o a quella prima (d = -1); dopo l'ultima, la fine del giro
+    function go(d) {
+      if (pos + d < 0) return false;
+      pos += d;
+      if (pos < queue.length) draw(d);
+      else end();
+      return true;
+    }
+    /* scorrere col dito (o trascinare col mouse): la carta segue il dito e, oltre una certa distanza, vola via
+       e arriva la carta dopo (verso sinistra) o quella prima (verso destra). In verticale la pagina scorre. */
+    function swipe(card) {
+      let x0 = null,
+        y0 = 0,
+        dx = 0,
+        drag = false,
+        pid = null;
+      const reset = () => {
+        card.style.transition = "transform 0.25s var(--ua-ease, ease)";
+        card.style.transform = "";
+        setTimeout(() => (card.style.transition = ""), 260);
+      };
+      card.addEventListener("pointerdown", e => {
+        if (e.button > 0 || e.target.closest("a")) return;
+        x0 = e.clientX;
+        y0 = e.clientY;
+        dx = 0;
+        drag = false;
+        pid = e.pointerId;
+      });
+      card.addEventListener("pointermove", e => {
+        if (x0 === null || e.pointerId !== pid) return;
+        dx = e.clientX - x0;
+        const dy = e.clientY - y0;
+        if (!drag) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            drag = true;
+            card.setPointerCapture(pid);
+            card.classList.add("drag");
+          } else {
+            if (Math.abs(dy) > 10) x0 = null;
+            return;
+          }
+        }
+        // prima della prima carta la carta resiste
+        const ddx = pos === 0 && dx > 0 ? dx / 3 : dx;
+        card.style.transform = `translateX(${ddx}px) rotate(${ddx / 24}deg)`;
+      });
+      const up = e => {
+        if (x0 === null || e.pointerId !== pid) return;
+        x0 = null;
+        if (!drag) return;
+        card.classList.remove("drag");
+        // il clic che segue il trascinamento non deve girare la carta
+        card.dataset.dragged = "1";
+        setTimeout(() => delete card.dataset.dragged, 0);
+        const d = dx < 0 ? 1 : -1;
+        if (Math.abs(dx) < Math.min(110, card.offsetWidth * 0.28) || pos + d < 0) return reset();
+        card.style.transition = "transform 0.22s ease-in, opacity 0.22s ease-in";
+        card.style.transform = `translateX(${dx < 0 ? -120 : 120}%) rotate(${dx < 0 ? -10 : 10}deg)`;
+        card.style.opacity = "0";
+        setTimeout(() => go(d), 190);
+      };
+      card.addEventListener("pointerup", up);
+      card.addEventListener("pointercancel", up);
+    }
+    // la fine del giro resta "dentro" il giro (niente selettore e testo del quiz) finché non si esce;
+    // per ogni carta conta l'ultimo voto
     function end() {
       cur = null;
+      const last = new Map();
+      queue.forEach((q, i) => {
+        if (res[i]) last.set(q.k.id, res[i].g);
+        else if (!last.has(q.k.id)) last.set(q.k.id, -1);
+      });
+      const tally = [0, 0, 0],
+        voted = [...last.values()].filter(g => g >= 0);
+      voted.forEach(g => tally[g]++);
+      const skipped = last.size - voted.length;
       const tom = addDays(today(), 1);
       const decks = [...new Set(opt.items.map(k => k.m))];
       const domani = decks.reduce((a, m) => a + dueOn(m, tom), 0);
       const row = (n, cls, t) => (n ? `<span class="fc-sum-${cls}"><b>${n}</b> ${t}</span>` : "");
       box.innerHTML = `<div class="fc-end">
           <p class="fc-tag">Giro finito</p>
-          <h2>${carte(total)} ${total === 1 ? "ripassata" : "ripassate"}</h2>
-          <div class="fc-sum">${row(tally[2], "ok", "la sapevi")}${row(tally[1], "mid", "così così")}${row(tally[0], "no", "da rivedere")}</div>
+          <h2>${carte(voted.length)} ${voted.length === 1 ? "ripassata" : "ripassate"}</h2>
+          <div class="fc-sum">${row(tally[2], "ok", "la sapevi")}${row(tally[1], "mid", "così così")}${row(tally[0], "no", "da rivedere")}${row(skipped, "skip", skipped === 1 ? "saltata" : "saltate")}</div>
           <p class="fc-end-p">${domani ? `Domani ${domani === 1 ? "c’è" : "ci sono"} <b>${carte(domani)}</b> da ripassare.` : "Domani non ci sono carte da ripassare."} Le carte che sai tornano tra qualche giorno, poi tra settimane.</p>
           <div class="fc-end-act"><button type="button" class="fc-show fc-done">${opt.doneLabel}</button></div>
         </div>`;
@@ -308,13 +428,15 @@
     function key(e) {
       if (!box.isConnected) return document.removeEventListener("keydown", key);
       if (!cur || e.target.closest("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (!shown && (e.key === " " || e.key === "Enter")) {
+      if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
-        reveal();
-      } else if (shown && /^[123]$/.test(e.key)) grade(Number(e.key) - 1);
+        flip();
+      } else if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (seen && /^[123]$/.test(e.key)) grade(Number(e.key) - 1);
     }
     document.addEventListener("keydown", key);
-    draw();
+    draw(0);
   }
 
   /* ---------------- scheda Flashcard nella pagina Quiz ----------------
