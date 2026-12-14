@@ -1286,6 +1286,43 @@ a.ua-ni:hover {
     padding: 0 4px;
   }
 }
+@media (min-width: 641px) and (hover: none) and (pointer: coarse) {
+  /* tablet (schermo grande e touch, in verticale e in orizzontale): barra al centro, un po' più grande e più lunga.
+     Il PC (mouse) la tiene a destra, come prima. */
+  .ua-dock {
+    left: 0;
+    right: 0;
+    width: fit-content;
+    margin-inline: auto;
+    bottom: max(20px, env(safe-area-inset-bottom, 0px));
+    font-size: 12.5px;
+  }
+  .ua-tabs {
+    gap: 4px;
+    padding: 6px;
+  }
+  .ua-lens {
+    top: 6px;
+    bottom: 6px;
+  }
+  .ua-tab {
+    min-width: 96px;
+    height: 62px;
+    padding: 0 16px;
+    gap: 6px;
+  }
+  .ua-tab-ic {
+    height: 26px;
+  }
+  .ua-tab-ic svg {
+    width: 25px;
+    height: 25px;
+  }
+  .ua-tab-ic .ua-avatar-sm {
+    width: 27px;
+    height: 27px;
+  }
+}
 @media print {
   .ua-dock,
   .ua-bar {
