@@ -275,7 +275,7 @@
        gli script di GitHub le leggono da utenti/<id>.progressi (segnalazioni) e da notifiche/<codice>.news (news).
      - i promemoria della Sessione sono cfg.notify dentro "ua-sessione" (gli orari restano nella pagina Sessione)
      Nelle pagine (News, Segnalazioni, Sessione) resta solo un collegamento a questa sezione. */
-  const NOTIF_DEF = { news: true, segn: true, admin: true };
+  const NOTIF_DEF = { news: true, segn: true, admin: true, conc: true };
   function getNotifPref() {
     const p = lsGet(NOTIF_PREF, null);
     return Object.assign({}, NOTIF_DEF, p && typeof p === "object" ? p : {});
@@ -383,6 +383,7 @@
       ${row("segn", "Le mie segnalazioni", u ? "Cambi di stato e risposte alle segnalazioni che hai inviato." : login, p.segn, !u)}
       ${isNewsAdmin(u) ? row("admin", "Segnalazioni nuove", "Solo admin: segnalazioni nuove e risposte degli utenti.", p.admin) : ""}
       ${sess}
+      ${row("conc", "Fine dei blocchi di concentrazione", "Quando finisce un blocco di studio o una pausa. Su iPhone arriva solo con il sito aperto.", p.conc)}
     </ul>`;
   }
   // sezione completa della tendina Profilo

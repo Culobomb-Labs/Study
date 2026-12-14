@@ -35,6 +35,7 @@
       ap && !ap.hidden && apTrigger === b ? closeAccount() : openAccount(b);
     else openSearch();
   });
+  concBoot();
   paintAccount();
   startCloud();
   pushRefresh();

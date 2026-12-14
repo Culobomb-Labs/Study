@@ -1,0 +1,375 @@
+  /* site.js · parte 09b: modalità concentrazione (timer di studio a blocchi, tipo Pomodoro).
+     - Si avvia dalla Sessione ("Inizia" sulle attività di oggi) e dal pulsante "Concentrati" di quaderni e quiz
+       (flashcard comprese): UaConc.avvia({ corso, cosa, link }).
+     - Mentre è attiva c'è una barra piccola in alto, sotto la barra del sito, in tutte le pagine: corso, cosa stai
+       studiando, tempo che resta, pausa e stop. Resta attaccata in cima quando scorri.
+     - Blocchi: studio, pausa e ogni 4 blocchi una pausa lunga; le durate si scelgono dal Profilo (CONC_IMP).
+     - A fine blocco il timer si ferma e aspetta: notifica (se attive e scelte nel Profilo) e vibrazione (Android).
+       Su iPhone, con il sito chiuso, iOS non lascia avvisare all'ora giusta: quando si riapre il sito la barra dice
+       "Pausa finita da 3 min".
+     - Il tempo di studio fatto davvero va nelle statistiche (CONC_LOG, sincronizzate con l'account) e si vede in
+       Home e nella Sessione ("Oggi hai studiato 1 h 40 min"); il piano della Sessione non cambia.
+     Il timer in corso sta in localStorage "ua-conc" (solo su questo dispositivo), così passa da una pagina all'altra. */
+  const CONC_KEY = "ua-conc";
+  // durate tra cui scegliere nel Profilo (minuti) e quelle di partenza
+  const CONC_SCELTE = {
+    studio: [25, 30, 45, 50, 60],
+    pausa: [5, 10, 15],
+    lunga: [15, 20, 30]
+  };
+  const CONC_DEF = { studio: 25, pausa: 5, lunga: 15 };
+  const CONC_OGNI = 4; // una pausa lunga ogni 4 blocchi di studio
+  const CONC_FASI = { studio: "Studio", pausa: "Pausa", lunga: "Pausa lunga" };
+  const MIN = 60000;
+
+  function concImp() {
+    const x = lsGet(CONC_IMP, null) || {},
+      out = {};
+    for (const k in CONC_DEF) out[k] = CONC_SCELTE[k].includes(x[k]) ? x[k] : CONC_DEF[k];
+    return out;
+  }
+  function setConcImp(k, v) {
+    lsSet(CONC_IMP, Object.assign(concImp(), { [k]: v }));
+  }
+  function concSummary() {
+    const i = concImp();
+    return `Studio ${i.studio} min · pausa ${i.pausa} · lunga ${i.lunga}`;
+  }
+  // sezione "Concentrazione" del Profilo
+  function concSection() {
+    const i = concImp();
+    const seg = (k, t) =>
+      `<span class="ua-ap-look-l" id="ua-conc-${k}-t">${t}</span>
+        <div class="ua-seg ua-conc-seg" role="radiogroup" aria-labelledby="ua-conc-${k}-t">${CONC_SCELTE[k]
+          .map(
+            v =>
+              `<button type="button" role="radio" data-k="${k}" data-v="${v}" aria-checked="${i[k] === v}">${v} min</button>`
+          )
+          .join("")}</div>`;
+    return `${seg("studio", "Blocco di studio")}${seg("pausa", "Pausa")}${seg("lunga", `Pausa lunga (ogni ${CONC_OGNI} blocchi)`)}
+      <p class="ua-ap-note">La modalità concentrazione parte dalla Sessione o dal pulsante «Concentrati» di quaderni e quiz. ${cloudUser ? "Salvate sul tuo account." : "Salvate su questo dispositivo."}</p>`;
+  }
+
+  const concGet = () => lsGet(CONC_KEY, null);
+  function concPut(s) {
+    if (s) lsSet(CONC_KEY, s);
+    else
+      try {
+        localStorage.removeItem(CONC_KEY);
+      } catch (e) {}
+    concPaint();
+  }
+  const concDay = (d = new Date()) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const concCourse = code => CORSI.find(c => c.code === code);
+  const concColor = code => {
+    const c = concCourse(code);
+    return c ? `var(--ua-c-${c.color})` : "var(--ua-b1)";
+  };
+
+  // statistiche: minuti di studio per giorno e corso, ultimi 60 giorni
+  function concLog(corso, ms) {
+    const min = Math.round(ms / MIN);
+    if (min < 1) return;
+    const log = lsGet(CONC_LOG, {}) || {},
+      day = concDay(),
+      k = corso || "altro";
+    log[day] = log[day] || {};
+    log[day][k] = (log[day][k] || 0) + min;
+    const old = concDay(new Date(Date.now() - 60 * 864e5));
+    Object.keys(log).forEach(d => {
+      if (d < old) delete log[d];
+    });
+    lsSet(CONC_LOG, log);
+    concPaintOggi();
+  }
+  const concFmt = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
+  // "Oggi hai studiato …": negli elementi [data-conc-oggi] (Home) e in quelli passati da UaConc.oggi (Sessione)
+  function concPaintOggi(box) {
+    const day = (lsGet(CONC_LOG, {}) || {})[concDay()] || {},
+      tot = Object.values(day).reduce((a, b) => a + b, 0);
+    const boxes = box ? [box] : document.querySelectorAll("[data-conc-oggi]");
+    boxes.forEach(b => {
+      b.hidden = !tot;
+      if (!tot) return (b.innerHTML = "");
+      const chips = Object.entries(day)
+        .sort((a, c) => c[1] - a[1])
+        .map(
+          ([k, m]) =>
+            `<span class="ua-conc-chip" style="--c:${concColor(k)}"><i></i>${esc(k === "altro" ? "Altro" : k)} ${concFmt(m)}</span>`
+        )
+        .join("");
+      b.innerHTML = `<div class="ua-conc-oggi"><span class="ua-conc-oggi-ic">${ICON.timer}</span><div><span class="ua-conc-oggi-k">Concentrazione · oggi</span><p>Hai studiato <b>${concFmt(tot)}</b></p><div class="ua-conc-chips">${chips}</div></div></div>`;
+    });
+  }
+
+  /* ---------------- il timer ----------------
+     Stato: { corso, cosa, link, fase: studio|pausa|lunga, dur (ms), stato: via|ferma|finita,
+              fine (ms, se via), resto (ms, se ferma), finitaAlle (ms, se finita), n (blocchi di studio fatti) } */
+  function concDur(fase) {
+    return concImp()[fase] * MIN;
+  }
+  function concStart(fase, base) {
+    const dur = concDur(fase);
+    concPut(Object.assign({}, base, { fase, dur, stato: "via", fine: Date.now() + dur }));
+    concSchedule();
+  }
+  function avvia(o) {
+    const s = concGet();
+    if (s && s.stato !== "finita" && s.corso === o.corso) {
+      // stesso corso: aggiorno solo cosa stai studiando
+      concPut(Object.assign(s, { cosa: o.cosa || s.cosa, link: o.link || s.link }));
+      concFlash();
+      return;
+    }
+    if (s && s.stato !== "finita") {
+      const c = concCourse(s.corso);
+      if (!confirm(`Stai già studiando ${c ? c.name : s.cosa}. Vuoi passare a ${o.cosa || o.corso}?`)) return;
+      concStop();
+    }
+    concStart("studio", { corso: o.corso || "", cosa: o.cosa || "", link: o.link || "", n: 0 });
+  }
+  // tempo di studio fatto nel blocco in corso (per fermarlo a metà)
+  function concDone(s) {
+    if (!s || s.fase !== "studio") return 0;
+    if (s.stato === "via") return s.dur - Math.max(0, s.fine - Date.now());
+    if (s.stato === "ferma") return s.dur - s.resto;
+    return 0;
+  }
+  function concStop() {
+    const s = concGet();
+    if (s) concLog(s.corso, concDone(s));
+    concPut(null);
+  }
+  function concPause() {
+    const s = concGet();
+    if (!s || s.stato !== "via") return;
+    concPut(Object.assign(s, { stato: "ferma", resto: Math.max(0, s.fine - Date.now()) }));
+  }
+  function concResume() {
+    const s = concGet();
+    if (!s || s.stato !== "ferma") return;
+    concPut(Object.assign(s, { stato: "via", fine: Date.now() + s.resto }));
+    concSchedule();
+  }
+  // dopo un blocco finito: la fase che viene dopo
+  function concNext(s) {
+    if (s.fase !== "studio") return "studio";
+    return s.n % CONC_OGNI === 0 ? "lunga" : "pausa";
+  }
+  function concGoNext() {
+    const s = concGet();
+    if (!s || s.stato !== "finita") return;
+    concStart(concNext(s), { corso: s.corso, cosa: s.cosa, link: s.link, n: s.n });
+  }
+  // il blocco è finito: lo segno (una volta sola, anche con più schede aperte) e avviso
+  function concCheck() {
+    const s = concGet();
+    if (!s || s.stato !== "via" || Date.now() < s.fine) return;
+    const studio = s.fase === "studio";
+    if (studio) concLog(s.corso, s.dur);
+    concPut(Object.assign(s, { stato: "finita", finitaAlle: s.fine, n: s.n + (studio ? 1 : 0) }));
+    concAlert(s, studio);
+  }
+  function concAlert(s, studio) {
+    // vibrazione: solo con la pagina davanti (Android; iPhone non la permette ai siti)
+    if (!document.hidden && navigator.vibrate)
+      try {
+        navigator.vibrate([200, 100, 200]);
+      } catch (e) {}
+    const p = getNotifPref();
+    if (!notifSupported() || Notification.permission !== "granted" || !lsGet(NEWS_ON, false) || p.conc === false) return;
+    const nx = concNext(Object.assign({}, s, { n: s.n + (studio ? 1 : 0) })),
+      c = concCourse(s.corso);
+    const title = studio ? "Blocco di studio finito" : "Pausa finita";
+    const body = studio
+      ? `${c ? c.code + " · " : ""}Ora ${nx === "lunga" ? "una pausa lunga" : "una pausa"} di ${concImp()[nx]} minuti.`
+      : `Si riprende: ${s.cosa || (c ? c.name : "studio")}.`;
+    navigator.serviceWorker.ready
+      .then(reg =>
+        reg.showNotification(title, {
+          body,
+          tag: "ua-conc",
+          renotify: true,
+          icon: ROOT + "icon-192.png",
+          badge: ROOT + "icon-192.png",
+          data: { url: location.href }
+        })
+      )
+      .catch(() => {});
+  }
+  // un controllo alla fine del blocco (le schede in secondo piano possono ritardare fino a circa un minuto)
+  let concTo = null;
+  function concSchedule() {
+    clearTimeout(concTo);
+    const s = concGet();
+    if (s && s.stato === "via") concTo = setTimeout(concCheck, Math.max(0, s.fine - Date.now()) + 50);
+  }
+  // ogni secondo, solo quando la barra c'è
+  let concIv = null;
+  function concTimer() {
+    const s = concGet();
+    const need = s && s.stato === "via";
+    if (need && !concIv) concIv = setInterval(concTick, 1000);
+    if (!need && concIv) {
+      clearInterval(concIv);
+      concIv = null;
+    }
+  }
+  function concTick() {
+    concCheck();
+    const s = concGet();
+    if (!s || s.stato !== "via") return concPaint();
+    const b = document.querySelector(".ua-conc");
+    if (!b) return concPaint();
+    const left = Math.max(0, s.fine - Date.now());
+    b.querySelector(".ua-conc-time").textContent = concClock(left);
+    b.style.setProperty("--p", String(1 - left / s.dur));
+  }
+  const concClock = ms => {
+    const t = Math.ceil(ms / 1000);
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+  };
+  const concAgo = ms => {
+    const m = Math.floor(ms / MIN);
+    return m < 1 ? "adesso" : `da ${concFmt(m)}`;
+  };
+
+  /* ---------------- la barra in alto ---------------- */
+  let concBar = null,
+    concSentinel = null;
+  function concPaint() {
+    concTimer();
+    concButtons();
+    const s = concGet();
+    if (!s) {
+      if (concBar) concBar.hidden = true;
+      document.documentElement.classList.remove("ua-conc-on");
+      return;
+    }
+    if (!concBar) {
+      concSentinel = el("div", { class: "ua-conc-sent", "aria-hidden": "true" });
+      concBar = el("div", { class: "ua-conc", role: "region", "aria-label": "Modalità concentrazione" });
+      const top = document.getElementById("ua-bar");
+      if (top) top.after(concSentinel, concBar);
+      else document.body.prepend(concSentinel, concBar);
+      // larga quanto la barra del sito (in alcune pagine esce dai margini del corpo della pagina)
+      const fit = () => {
+        if (!top) return;
+        const cs = getComputedStyle(top);
+        for (const k of ["marginLeft", "marginRight", "width"]) concBar.style[k] = cs[k];
+      };
+      fit();
+      window.addEventListener("resize", fit);
+      // in cima allo schermo la barra lascia lo spazio della tacca dell'iPhone (app installata)
+      if ("IntersectionObserver" in window)
+        new IntersectionObserver(([e]) => concBar.classList.toggle("stuck", !e.isIntersecting)).observe(
+          concSentinel
+        );
+      concBar.addEventListener("click", e => {
+        const b = e.target.closest("[data-conc]");
+        if (!b) return;
+        const a = b.dataset.conc;
+        if (a === "pausa") concPause();
+        else if (a === "riprendi") concResume();
+        else if (a === "stop") concStop();
+        else if (a === "via") concGoNext();
+      });
+    }
+    concBar.hidden = false;
+    document.documentElement.classList.add("ua-conc-on");
+    const c = concCourse(s.corso),
+      fase = CONC_FASI[s.fase],
+      pausa = s.fase !== "studio";
+    concBar.classList.toggle("relax", pausa);
+    concBar.style.setProperty("--c", pausa ? "var(--ua-conc-relax)" : concColor(s.corso));
+    const what = `${c ? `<em>${esc(c.code)}</em>` : ""}${esc(s.cosa || (c ? c.name : ""))}`;
+    const label = s.link
+      ? `<a class="ua-conc-t" href="${esc(s.link)}">`
+      : `<span class="ua-conc-t">`;
+    const labelEnd = s.link ? "</a>" : "</span>";
+    const btn = (a, ic, t, cls = "") =>
+      `<button type="button" class="ua-conc-b${cls}" data-conc="${a}" aria-label="${t}" title="${t}">${ic}</button>`;
+    let left, right;
+    if (s.stato === "finita") {
+      const nx = concNext(s),
+        ago = concAgo(Date.now() - s.finitaAlle);
+      concBar.style.setProperty("--p", "1");
+      left = `${label}<b>${s.fase === "studio" ? "Studio finito" : `${fase} finita`} · ${ago}</b><span>${what}</span>${labelEnd}`;
+      right = `<button type="button" class="ua-conc-next" data-conc="via">${nx === "studio" ? "Riprendi lo studio" : `${CONC_FASI[nx]} ${concImp()[nx]} min`}</button>${btn("stop", ICON.stop, "Ferma la concentrazione")}`;
+    } else {
+      const ms = s.stato === "via" ? Math.max(0, s.fine - Date.now()) : s.resto;
+      concBar.style.setProperty("--p", String(1 - ms / s.dur));
+      left = `${label}<b>${fase}${s.stato === "ferma" ? " · in pausa" : ""}</b><span>${what}</span>${labelEnd}`;
+      right = `<span class="ua-conc-time">${concClock(ms)}</span>${
+        s.stato === "via"
+          ? btn("pausa", ICON.pause, "Metti in pausa il timer")
+          : btn("riprendi", ICON.play, "Riprendi il timer", " on")
+      }${btn("stop", ICON.stop, "Ferma la concentrazione")}`;
+    }
+    concBar.innerHTML = `<div class="ua-conc-in${s.stato === "finita" ? " done" : ""}">
+        <span class="ua-conc-ring" aria-hidden="true">${pausa ? ICON.coffee : ICON.timer}</span>
+        ${left}
+        <div class="ua-conc-r">${right}</div>
+      </div>`;
+  }
+  function concFlash() {
+    if (!concBar) return;
+    concBar.classList.remove("flash");
+    void concBar.offsetWidth;
+    concBar.classList.add("flash");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ---------------- pulsante "Concentrati" in quaderni e quiz ---------------- */
+  function concButtons() {
+    document.querySelectorAll(".ua-conc-go").forEach(b => {
+      const s = concGet(),
+        on = s && s.corso === b.dataset.corso;
+      b.classList.toggle("on", !!on);
+      b.querySelector("span").textContent = on ? "Concentrazione in corso" : "Concentrati";
+    });
+  }
+  function concButton() {
+    if (!here || !(IS_QUADERNO || IS_QUIZ)) return;
+    const h = document.querySelector("main h1") || document.querySelector("h1");
+    if (!h) return;
+    const b = el(
+      "button",
+      { type: "button", class: "ua-conc-go", "data-corso": here.c.code, style: `--c:var(--ua-c-${here.c.color})` },
+      `${ICON.timer}<span>Concentrati</span>`
+    );
+    b.addEventListener("click", () =>
+      avvia({ corso: here.c.code, cosa: here.d.name, link: url(PAGE) })
+    );
+    h.after(b);
+  }
+
+  function concBoot() {
+    concButton();
+    concCheck();
+    concPaint();
+    concSchedule();
+    concPaintOggi();
+    // al ritorno sulla pagina (iPhone: timer fermi in secondo piano) e da altre schede
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      concCheck();
+      concPaint();
+      concSchedule();
+    });
+    window.addEventListener("storage", e => {
+      if (e.key === CONC_KEY) {
+        concPaint();
+        concSchedule();
+      }
+      if (e.key === CONC_LOG) concPaintOggi();
+    });
+    window.addEventListener("ua-cloud-changed", () => concPaintOggi());
+    // nella barra "finita da …" si aggiorna ogni minuto
+    setInterval(() => {
+      const s = concGet();
+      if (s && s.stato === "finita") concPaint();
+    }, 30000);
+    window.UaConc = { avvia, oggi: box => concPaintOggi(box) };
+  }

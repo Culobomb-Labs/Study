@@ -51,6 +51,8 @@
     (PROGRESS_KEYS.has(k) ||
       k.startsWith("quiz-") ||
       k === SESS_KEY ||
+      k === CONC_IMP ||
+      k === CONC_LOG ||
       AL_KEYS.includes(k) ||
       isPref(k) ||
       isNote(k));
@@ -825,6 +827,7 @@
     set("corsi", mineSummary());
     set("lettura", readSummary());
     set("notifiche", notifSummary());
+    set("conc", concSummary());
   }
   function openSection(id, scroll) {
     const sec = ap && ap.querySelector(`[data-sec="${id}"]`);
@@ -946,6 +949,7 @@
         ).join("")}</div>
         <p class="ua-ap-note">Valgono nei quaderni. ${u ? "Salvate sul tuo account." : "Salvate su questo dispositivo."}</p>`
       )}
+      ${apSection("conc", ICON.timer, "Concentrazione", concSummary(), concSection())}
       ${apSection("notifiche", ICON.bell, "Notifiche", notifSummary(), `<div data-ua-nt-full>${notifSection()}</div>`)}
       ${
         u
@@ -995,6 +999,16 @@
         b.setAttribute("aria-pressed", String(on));
         // nell'ordine di corsi.js, come nel resto del sito
         setMine(CORSI.map(c => c.code).filter(c => (c === b.dataset.mine ? on : getMine().includes(c))));
+        paintSummaries();
+      })
+    );
+    // durate della modalità concentrazione (parte 09b)
+    ap.querySelectorAll(".ua-conc-seg button").forEach(b =>
+      b.addEventListener("click", () => {
+        setConcImp(b.dataset.k, Number(b.dataset.v));
+        b.parentElement
+          .querySelectorAll("button")
+          .forEach(x => x.setAttribute("aria-checked", String(x === b)));
         paintSummaries();
       })
     );

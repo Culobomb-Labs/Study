@@ -845,6 +845,36 @@
         color: var(--ua-ink);
         background: color-mix(in srgb, var(--ua-muted) 14%, transparent);
       }
+      /* "Inizia" (modalità concentrazione): solo sulle attività di oggi, col colore del corso */
+      .ss-conc {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-right: 6px;
+        padding: 1px 9px 1px 7px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, var(--ua-line));
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--c) 10%, transparent);
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--c);
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      .ss-conc svg {
+        width: 9px;
+        height: 9px;
+        fill: currentColor;
+      }
+      .ss-conc:hover,
+      .ss-conc:focus-visible {
+        border-color: var(--c);
+        background: color-mix(in srgb, var(--c) 18%, transparent);
+      }
       .ss-task.done .ss-tx b {
         text-decoration: line-through;
         color: var(--ua-muted);
@@ -2101,7 +2131,7 @@
           return `<li class="ss-task${it.done ? " done" : ""}" style="--c:${c.color || "var(--ua-muted)"}"><label>
             <input type="checkbox" data-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
             <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")} · ${sub}</small></span>
-            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
+            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done || date !== S.today() ? "" : `<button type="button" class="ss-conc" data-c="${esc(c.code || "")}" data-t="${esc(it.t)}" data-href="${esc(it.href || "")}" aria-label="Inizia con la modalità concentrazione: ${esc(it.t)}" title="Inizia con la modalità concentrazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>Inizia</button>`}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
         }
         // etichette "Consegna progetto" (segni a parte nel piano: vedi sessione.js) e "Arriva la traccia" per un giorno
         const dueTags = (st, date) =>
@@ -2266,6 +2296,7 @@
             ${introTip(st)}
             ${notice || planNote(st.plan)}
             ${examCards(st)}
+            <div class="ss-carte" id="ss-conc" data-conc-oggi hidden></div>
             <div class="ss-carte" id="ss-carte" hidden></div>
             <h2>Oggi</h2>
             ${todayDays.length ? todayDays.map(d => dayCard(st, d)).join("") : `<p class="ss-empty">Oggi niente in programma: goditi il giorno libero.</p>`}
@@ -2276,6 +2307,8 @@
             ${notifBox(st.cfg)}`;
           // flashcard da ripassare oggi in tutti i corsi (assets/carte.js): compare solo a chi le usa
           if (window.UaCarte) UaCarte.riquadro(document.getElementById("ss-carte"));
+          // tempo studiato oggi con la modalità concentrazione (assets/site/09b-concentrazione.js)
+          if (window.UaConc) UaConc.oggi(document.getElementById("ss-conc"));
           app.querySelectorAll('.ss-task input[type="checkbox"]').forEach(cb =>
             cb.addEventListener("change", () => {
               const cur = S.load() || st;
@@ -2284,6 +2317,15 @@
               const y = window.scrollY;
               render();
               window.scrollTo(0, y);
+            })
+          );
+          // "Inizia": modalità concentrazione su questa attività (assets/site/09b-concentrazione.js)
+          app.querySelectorAll(".ss-conc").forEach(b =>
+            b.addEventListener("click", e => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (window.UaConc)
+                UaConc.avvia({ corso: b.dataset.c, cosa: b.dataset.t, link: b.dataset.href || location.href });
             })
           );
           // "Sposta" (era "Togli"): l'attività lascia quel giorno e va nei prossimi
