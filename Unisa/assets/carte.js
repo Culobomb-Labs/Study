@@ -106,9 +106,13 @@
      - Non la sapevo: torna ancora oggi (nello stesso giro) e la facilità scende;
      - Così così: torna presto (intervallo × 1,2, almeno domani);
      - La sapevo: l'intervallo si moltiplica per la facilità (nuova: tra 2 giorni).
-     Ripassata prima del giorno previsto (giro in più) cambia solo se non la sapevi. */
-  function next(s, g, t) {
-    if (s && s.d > t) {
+     Ripassata prima del giorno previsto (giro in più) cambia solo se non la sapevi.
+     Con l'esame del corso nella Sessione (dal 14 dicembre 2026, scelta dell'utente): nessuna carta torna dopo il
+     giorno prima dell'esame (la "vigilia"), e alla vigilia tornano tutte le carte già viste per il ripasso finale
+     (vf = giorno in cui è stata ripassata alla vigilia). */
+  function next(s, g, t, m) {
+    const v = m ? vigilia(m) : null;
+    if (s && !isDue(s, t, m)) {
       if (g > 0) return s;
       return { i: 1, e: Math.max(1.3, s.e - 0.2), d: addDays(t, 1), n: s.n + 1, l: s.l + 1 };
     }
@@ -125,9 +129,49 @@
     } else i = Math.max(s.i + 1, Math.round(s.i * e));
     e = Math.round(Math.max(1.3, e) * 100) / 100;
     i = Math.min(i, 180);
-    return { i, e, d: addDays(t, i), n: (s ? s.n : 0) + 1, l: (s ? s.l : 0) + (g === 0 ? 1 : 0) };
+    // esame vicino: al massimo fino alla vigilia
+    if (v && v > t) i = Math.min(i, dayDiff(t, v));
+    const out = { i, e, d: addDays(t, i), n: (s ? s.n : 0) + 1, l: (s ? s.l : 0) + (g === 0 ? 1 : 0) };
+    if (v === t) out.vf = t;
+    return out;
   }
-  const isDue = (s, t) => !!s && s.d <= t;
+  // da ripassare il giorno t: arrivata la sua data, oppure è la vigilia dell'esame e non l'hai ancora ripassata
+  const isDue = (s, t, m) => !!s && (s.d <= t || (!!m && vigilia(m) === t && s.vf !== t));
+
+  /* Esame del corso: il primo dopo oggi tra quelli della Sessione ("ua-sessione", cfg.exams: code e date).
+     La Sessione si legge al massimo una volta ogni 2 secondi (le funzioni qui sopra la chiedono per ogni carta). */
+  let examCache = { at: 0, map: {} };
+  function exam(m) {
+    if (Date.now() - examCache.at > 2000) {
+      const map = {},
+        t = today();
+      try {
+        const st = JSON.parse(localStorage.getItem("ua-sessione"));
+        ((st && st.cfg && st.cfg.exams) || []).forEach(x => {
+          if (x && x.code && x.date && x.date > t && (!map[x.code] || x.date < map[x.code]))
+            map[x.code] = x.date;
+        });
+      } catch (e) {}
+      examCache = { at: Date.now(), map };
+    }
+    return examCache.map[m.corso] || null;
+  }
+  const vigilia = m => {
+    const x = exam(m);
+    return x ? addDays(x, -1) : null;
+  };
+  const dayDiff = (a, b) => {
+    const p = s => {
+      const [y, mo, d] = s.split("-").map(Number);
+      return Date.UTC(y, mo - 1, d);
+    };
+    return Math.round((p(b) - p(a)) / 864e5);
+  };
+  const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+  const giorno = s => {
+    const [, mo, d] = s.split("-").map(Number);
+    return `${d} ${MESI[mo - 1]}`;
+  };
   const known = s => !!s && s.i >= SAI;
 
   // unità: un capitolo intero ("er") o una sua parte ("er-2")
@@ -142,7 +186,7 @@
     list.forEach(k => {
       const s = st.c[k.id];
       if (!s) nuove++;
-      else if (isDue(s, t)) due++;
+      else if (isDue(s, t, k.m)) due++;
       if (known(s)) sai++;
     });
     return { n: list.length, due, nuove, sai };
@@ -153,7 +197,7 @@
     const st = load(m),
       t = today(),
       list = unitCards(m, uid);
-    const due = shuffle(list.filter(k => isDue(st.c[k.id], t)));
+    const due = shuffle(list.filter(k => isDue(st.c[k.id], t, m)));
     const nuove = list.filter(k => !st.c[k.id]);
     let out = due.slice(0, GIRO * 2);
     if (out.length < GIRO) out = out.concat(nuove.slice(0, GIRO - out.length));
@@ -167,17 +211,17 @@
     let out = [];
     Object.values(MAZZI).forEach(m => {
       const st = load(m);
-      out = out.concat(m.carte.filter(k => isDue(st.c[k.id], t)));
+      out = out.concat(m.carte.filter(k => isDue(st.c[k.id], t, m)));
     });
     return shuffle(out).slice(0, OGGI_MAX);
   }
   function dueOn(m, day) {
     const st = load(m);
-    return m.carte.filter(k => isDue(st.c[k.id], day)).length;
+    return m.carte.filter(k => isDue(st.c[k.id], day, m)).length;
   }
 
   /* ---------------- un giro di carte ----------------
-     Si vede il fronte. Un tocco sulla carta (o "Mostra la risposta", o Spazio) la gira; un altro tocco la rigira
+     Si vede il fronte. Un tocco sulla carta (o Spazio) la gira; un altro tocco la rigira
      e nasconde di nuovo la risposta. Dopo averla girata la prima volta si sceglie com'è andata (anche con i
      tasti 1, 2, 3). Scorrendo col dito (o trascinando, o con le frecce ← →) si passa alla carta dopo o si torna
      a quella prima senza votarla. Una carta già votata si può rivotare: il voto di prima viene annullato.
@@ -232,7 +276,7 @@
               <div class="fc-face fc-fr">
                 <p class="fc-tag">${tag}${badge}</p>
                 <h2 class="fc-f">${fmt(cur.f)}</h2>
-                <p class="fc-hint">${ICON.gira}<span class="fc-touch">Tocca per girarla, scorri per cambiarla</span><span class="fc-mouse">Clicca per girarla, usa ‹ › o le frecce per cambiarla</span></p>
+                <p class="fc-hint">${ICON.gira}<span class="fc-touch">Tocca per girarla e vedere la risposta · scorri per cambiarla</span><span class="fc-mouse">Clicca per girarla e vedere la risposta · ‹ › o le frecce per cambiarla</span></p>
               </div>
               <div class="fc-face fc-bk" aria-hidden="true">
                 <p class="fc-tag"><span class="fc-ans">Risposta</span>${c.n} · ${esc(c.t)}${part}</p>
@@ -245,11 +289,8 @@
           <button type="button" class="fc-nav fc-prev" aria-label="Carta precedente"${pos === 0 ? " disabled" : ""}>${ICON.prev}</button>
           <button type="button" class="fc-nav fc-next" aria-label="Carta successiva">${ICON.next}</button>
         </div>
-        <div class="fc-act">
-          <button type="button" class="fc-show">Mostra la risposta</button>
-        </div>`;
+        <div class="fc-act"></div>`;
       box.querySelector(".fc-back").onclick = exit;
-      box.querySelector(".fc-show").onclick = flip;
       box.querySelector(".fc-nav.fc-prev").onclick = () => go(-1);
       box.querySelector(".fc-nav.fc-next").onclick = () => go(1);
       const card = box.querySelector(".fc-card");
@@ -276,10 +317,15 @@
         t = today(),
         r = res[pos],
         s = r ? r.prima : load(m).c[cur.id],
-        early = s && s.d > t;
+        early = s && !isDue(s, t, m),
+        v = vigilia(m);
       const lbl = g => {
-        const n = next(s, g, t);
-        return early && g > 0 ? "resta com’è" : quando(n.d === t ? 0 : n.i);
+        const n = next(s, g, t, m);
+        if (early && g > 0) return "resta com’è";
+        if (n.d === t) return quando(0);
+        // tornerà proprio alla vigilia dell'esame (se non è domani, che si capisce già)
+        if (v && v > t && n.d === v && n.i > 1) return "prima dell’esame";
+        return quando(n.i);
       };
       const cls = ["no", "mid", "ok"];
       box.querySelector(".fc-act").innerHTML =
@@ -312,7 +358,7 @@
       undo(st);
       const prima = st.c[cur.id] ? { ...st.c[cur.id] } : null,
         rec = { g, prima };
-      st.c[cur.id] = next(st.c[cur.id], g, t);
+      st.c[cur.id] = next(st.c[cur.id], g, t, m);
       save(m, st);
       // non saputa: torna 3 carte più avanti (al massimo RIPETI volte in un giro)
       if (g === 0 && (again[cur.id] || 0) < RIPETI) {
@@ -491,7 +537,15 @@
     function home() {
       const st = load(m),
         t = today(),
-        due = m.carte.filter(k => isDue(st.c[k.id], t)).length;
+        due = m.carte.filter(k => isDue(st.c[k.id], t, m)).length,
+        ex = exam(m),
+        v = vigilia(m);
+      // con l'esame nella Sessione: quando tornano le carte e il ripasso finale alla vigilia
+      const exNote = !ex
+        ? ""
+        : v === t
+          ? `<p class="fc-exam" style="--c:${m.colore}"><b>Domani c’è l’esame.</b> Oggi è il ripasso finale: tornano tutte le carte che hai già visto.</p>`
+          : `<p class="fc-exam" style="--c:${m.colore}"><b>Esame il ${giorno(ex)}.</b> Le carte tornano al massimo entro il ${giorno(v)}, e quel giorno c’è il ripasso finale di tutte quelle che hai già visto.</p>`;
       const list = m.capitoli
         .map(c => {
           const head = chip(c.id, c.t, c.n, st, t);
@@ -505,6 +559,7 @@
         .join("");
       fc.innerHTML = `
         ${due ? `<div class="fc-today" style="--c:${m.colore}"><p><b>Ripasso di oggi</b> · ${carte(due)} di ${esc(m.nome)} da ripassare.</p><button class="btn" type="button" id="fc-go-due">Ripassa →</button></div>` : ""}
+        ${exNote}
         <p class="label">Un capitolo alla volta</p>
         <div class="chaps">${list}</div>
         <p class="note">Come funzionano: leggi la domanda, rispondi a mente e gira la carta. Poi di’ com’è andata: le carte che non sapevi tornano presto, quelle che sai tornano dopo qualche giorno e poi dopo settimane. Ogni giro di un capitolo ha fino a ${GIRO} carte, prima quelle da ripassare e poi le nuove.<br>Le carte da ripassare di tutti i corsi le trovi ogni giorno anche in Home e nella Sessione.</p>`;
@@ -512,7 +567,7 @@
       const go = fc.querySelector("#fc-go-due");
       if (go)
         go.onclick = () => {
-          const items = shuffle(m.carte.filter(k => isDue(load(m).c[k.id], today())));
+          const items = shuffle(m.carte.filter(k => isDue(load(m).c[k.id], today(), m)));
           run({ items, extra: false }, home);
         };
     }

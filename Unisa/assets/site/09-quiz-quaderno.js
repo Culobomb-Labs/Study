@@ -26,6 +26,10 @@
       "p, li, tr, dt, dd, pre, figcaption, blockquote, summary, h3, h4, .def, .note, .exam, .levels > div, .vs > div, .flow > *, " +
       "div:not(:has(div, p, ul, ol, table, pre, h3, h4))"; // più le "schede" fatte solo di testo (es. la linea del tempo delle versioni)
     let blocks = [...sec.querySelectorAll(SEL)].filter(b => !b.closest(".ch-head"));
+    // le "Domande lampo" a fine capitolo ripetono domande e risposte: il punto da ripassare è la spiegazione,
+    // quindi si usano solo se nel capitolo non c'è altro (dal 14 dicembre 2026, per quiz e flashcard)
+    const spiegazione = blocks.filter(b => !b.closest(".quiz"));
+    if (spiegazione.length) blocks = spiegazione;
     blocks = blocks.filter(
       b => !blocks.some(o => o !== b && b.contains(o) && o.textContent.trim().length > 20)
     ); // solo i più interni

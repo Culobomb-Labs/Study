@@ -2296,7 +2296,7 @@
             ${introTip(st)}
             ${notice || planNote(st.plan)}
             ${examCards(st)}
-            <div class="ss-carte" id="ss-conc" data-conc-oggi hidden></div>
+            <div class="ss-carte" id="ss-conc" data-conc-oggi="argomenti" hidden></div>
             <div class="ss-carte" id="ss-carte" hidden></div>
             <h2>Oggi</h2>
             ${todayDays.length ? todayDays.map(d => dayCard(st, d)).join("") : `<p class="ss-empty">Oggi niente in programma: goditi il giorno libero.</p>`}

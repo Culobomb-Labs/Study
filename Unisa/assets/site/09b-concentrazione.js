@@ -67,8 +67,11 @@
     return c ? `var(--ua-c-${c.color})` : "var(--ua-b1)";
   };
 
-  // statistiche: minuti di studio per giorno e corso, ultimi 60 giorni
-  function concLog(corso, ms) {
+  /* statistiche: minuti di studio per giorno e corso, ultimi 60 giorni. In ogni giorno, accanto ai totali per corso
+     ({ BD: 75, IS: 25 }), "_a" tiene i minuti per argomento (corso + cosa si studiava), per il riepilogo della
+     Sessione: { "_a": { "BD␁Rileggi: …": 50 } }. */
+  const CONC_SEP = "\u0001";
+  function concLog(corso, ms, cosa) {
     const min = Math.round(ms / MIN);
     if (min < 1) return;
     const log = lsGet(CONC_LOG, {}) || {},
@@ -76,6 +79,9 @@
       k = corso || "altro";
     log[day] = log[day] || {};
     log[day][k] = (log[day][k] || 0) + min;
+    const a = (log[day]._a = log[day]._a || {}),
+      ka = k + CONC_SEP + (cosa || "");
+    a[ka] = (a[ka] || 0) + min;
     const old = concDay(new Date(Date.now() - 60 * 864e5));
     Object.keys(log).forEach(d => {
       if (d < old) delete log[d];
@@ -84,22 +90,37 @@
     concPaintOggi();
   }
   const concFmt = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
-  // "Oggi hai studiato …": negli elementi [data-conc-oggi] (Home) e in quelli passati da UaConc.oggi (Sessione)
+  /* "Oggi hai studiato …" negli elementi [data-conc-oggi]: in Home per corso; nella Sessione
+     (data-conc-oggi="argomenti") anche il riepilogo per argomento, cioè cosa hai studiato e per quanto. */
   function concPaintOggi(box) {
     const day = (lsGet(CONC_LOG, {}) || {})[concDay()] || {},
-      tot = Object.values(day).reduce((a, b) => a + b, 0);
+      corsi = Object.entries(day).filter(([k]) => k !== "_a"),
+      tot = corsi.reduce((a, [, m]) => a + m, 0);
     const boxes = box ? [box] : document.querySelectorAll("[data-conc-oggi]");
     boxes.forEach(b => {
       b.hidden = !tot;
       if (!tot) return (b.innerHTML = "");
-      const chips = Object.entries(day)
+      const chips = corsi
         .sort((a, c) => c[1] - a[1])
         .map(
           ([k, m]) =>
             `<span class="ua-conc-chip" style="--c:${concColor(k)}"><i></i>${esc(k === "altro" ? "Altro" : k)} ${concFmt(m)}</span>`
         )
         .join("");
-      b.innerHTML = `<div class="ua-conc-oggi"><span class="ua-conc-oggi-ic">${ICON.timer}</span><div><span class="ua-conc-oggi-k">Concentrazione · oggi</span><p>Hai studiato <b>${concFmt(tot)}</b></p><div class="ua-conc-chips">${chips}</div></div></div>`;
+      let rows = "";
+      if (b.dataset.concOggi === "argomenti") {
+        const arg = Object.entries(day._a || {}).sort((a, c) => c[1] - a[1]);
+        rows = arg.length
+          ? `<ul class="ua-conc-arg">${arg
+              .map(([k, m]) => {
+                const [c, cosa] = k.split(CONC_SEP),
+                  co = concCourse(c);
+                return `<li style="--c:${concColor(c)}"><em>${esc(c === "altro" ? "Altro" : c)}</em><span>${esc(cosa || (co ? co.name : "Studio libero"))}</span><b>${concFmt(m)}</b></li>`;
+              })
+              .join("")}</ul>`
+          : "";
+      }
+      b.innerHTML = `<div class="ua-conc-oggi"><span class="ua-conc-oggi-ic">${ICON.timer}</span><div><span class="ua-conc-oggi-k">Concentrazione · oggi</span><p>Hai studiato <b>${concFmt(tot)}</b></p>${rows ? rows : `<div class="ua-conc-chips">${chips}</div>`}</div></div>`;
     });
   }
 
@@ -138,7 +159,7 @@
   }
   function concStop() {
     const s = concGet();
-    if (s) concLog(s.corso, concDone(s));
+    if (s) concLog(s.corso, concDone(s), s.cosa);
     concPut(null);
   }
   function concPause() {
@@ -167,7 +188,7 @@
     const s = concGet();
     if (!s || s.stato !== "via" || Date.now() < s.fine) return;
     const studio = s.fase === "studio";
-    if (studio) concLog(s.corso, s.dur);
+    if (studio) concLog(s.corso, s.dur, s.cosa);
     concPut(Object.assign(s, { stato: "finita", finitaAlle: s.fine, n: s.n + (studio ? 1 : 0) }));
     concAlert(s, studio);
   }

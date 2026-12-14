@@ -3051,6 +3051,42 @@ body.fc-running .ua-conc-go {
   font: 400 12px/1.4 var(--ua-mono);
   white-space: nowrap;
 }
+/* riepilogo per argomento (solo nella Sessione) */
+.ua-conc-oggi > div {
+  flex: 1;
+  min-width: 0;
+}
+.ua-conc-arg {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+}
+.ua-conc-arg li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px dashed var(--ua-line);
+  font-size: 14px;
+}
+.ua-conc-arg em {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font: 600 11px/1.4 var(--ua-mono);
+  font-style: normal;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+}
+.ua-conc-arg span {
+  flex: 1;
+  min-width: 0;
+}
+.ua-conc-arg b {
+  flex: none;
+  font: 500 12.5px/1.4 var(--ua-mono);
+  color: var(--ua-muted);
+}
 .ua-conc-chip i {
   width: 7px;
   height: 7px;
