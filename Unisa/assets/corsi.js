@@ -21,7 +21,7 @@ window.CORSI =
     "docs": [
       { "name": "Quaderno di Ingegneria del Software", "kind": "Quaderno", "path": "Ingenieria del Software/Quaderno di Ingegneria del Software.html", "progressKey": "quaderno-ingsw-done" },
       { "name": "Programma d'esame di Ingegneria del Software", "kind": "Programma d'esame", "path": "Ingenieria del Software/Piano di studio IS.html", "progressKey": "piano-intercorso-ingsw" },
-      { "name": "Quiz, capitoli 02–20", "kind": "Quiz", "path": "Ingenieria del Software/Quiz IS.html" },
+      { "name": "Quiz e flashcard, capitoli 02–20", "kind": "Quiz", "label": "Quiz e flashcard", "path": "Ingenieria del Software/Quiz IS.html" },
       { "name": "Formulario di Ingegneria del Software", "kind": "Formulario", "path": "Ingenieria del Software/Formulario IS.html" }
     ]
   },
@@ -47,7 +47,7 @@ window.CORSI =
     "docs": [
       { "name": "Quaderno di Programmazione Distribuita", "kind": "Quaderno", "path": "Programmazione-Distribuita/Quaderno di Programmazione Distribuita/index.html", "progressKey": "quaderno-distribuita-done" },
       { "name": "Programma d'esame di Programmazione Distribuita", "kind": "Programma d'esame", "path": "Programmazione-Distribuita/Piano di studio PD.html", "progressKey": "piano-esame-pd" },
-      { "name": "Quiz, capitoli 02–32", "kind": "Quiz", "path": "Programmazione-Distribuita/Quiz PD.html" },
+      { "name": "Quiz e flashcard, capitoli 02–32", "kind": "Quiz", "label": "Quiz e flashcard", "path": "Programmazione-Distribuita/Quiz PD.html" },
       { "name": "Formulario di Programmazione Distribuita", "kind": "Formulario", "path": "Programmazione-Distribuita/Formulario PD.html" }
     ]
   },
@@ -61,7 +61,7 @@ window.CORSI =
     "docs": [
         { "name": "Quaderno di Sistemi Operativi", "kind": "Quaderno", "path": "Sistemi Operativi/Quaderno di Sistemi Operativi.html", "progressKey": "quaderno-so-cap3-15-v1" },
         { "name": "Programma d'esame di Sistemi Operativi", "kind": "Programma d'esame", "path": "Sistemi Operativi/Piano di studio SO.html", "progressKey": "piano-esame-so" },
-        { "name": "Quiz, capitoli 03–15", "kind": "Quiz", "path": "Sistemi Operativi/Quiz SO.html" },
+        { "name": "Quiz e flashcard, capitoli 03–15", "kind": "Quiz", "label": "Quiz e flashcard", "path": "Sistemi Operativi/Quiz SO.html" },
         { "name": "Formulario di Sistemi Operativi", "kind": "Formulario", "path": "Sistemi Operativi/Formulario SO.html" }
     ]
   },
@@ -75,7 +75,7 @@ window.CORSI =
     "docs": [
       { "name": "Quaderno di Basi di Dati", "kind": "Quaderno", "path": "Basi di Dati/Quaderno di Basi di Dati.html", "progressKey": "quaderno-basi-done" },
       { "name": "Programma d'esame di Basi di Dati", "kind": "Programma d'esame", "path": "Basi di Dati/Piano di studio BD.html", "progressKey": "piano-esame-bd" },
-      { "name": "Quiz, capitoli 03–10", "kind": "Quiz", "path": "Basi di Dati/Quiz BD.html" },
+      { "name": "Quiz e flashcard, capitoli 03–10", "kind": "Quiz", "label": "Quiz e flashcard", "path": "Basi di Dati/Quiz BD.html" },
       { "name": "Formulario di Basi di Dati", "kind": "Formulario", "path": "Basi di Dati/Formulario BD.html" }
     ]
   },

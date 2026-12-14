@@ -146,8 +146,9 @@
     const docs = [];
     for (const c of CORSI)
       for (const d of c.docs) {
+        const tipo = d.label || d.kind; // "label": nome mostrato al posto del tipo (es. "Quiz e flashcard")
         const hay = norm(
-          c.name + " " + c.code + " " + d.name + " " + d.kind + (c.resto ? " resto " + c.resto : "")
+          c.name + " " + c.code + " " + d.name + " " + tipo + (c.resto ? " resto " + c.resto : "")
         );
         if (!terms.length || terms.every(t => hay.includes(t)))
           docs.push({
@@ -156,7 +157,7 @@
             color: c.color,
             title: esc(d.name),
             tag: c.code,
-            text: esc(c.name + " · " + d.kind + (c.resto ? " · Resto " + c.resto : ""))
+            text: esc(c.name + " · " + tipo + (c.resto ? " · Resto " + c.resto : ""))
           });
       }
 

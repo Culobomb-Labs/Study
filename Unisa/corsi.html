@@ -412,7 +412,7 @@
             const i = document.createElement("span");
             i.className = "dinfo";
             i.dataset.path = d.path;
-            i.dataset.kind = d.kind;
+            i.dataset.kind = d.label || d.kind;
             if (d.progressKey) i.dataset.key = d.progressKey;
             const ar = document.createElement("span");
             ar.className = "arrow";
