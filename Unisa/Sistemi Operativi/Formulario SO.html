@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Formulario di Sistemi Operativi</title>
+<meta name="description" content="Formulario di Sistemi Operativi: formule, sintassi e definizioni chiave, capitolo per capitolo, con la ricerca.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/formulario.css">
+<style>
+  /* colore del corso; tutto il resto dello stile è in assets/quiz.css e assets/formulario.css */
+  :root {
+    --c: var(--ua-c-so, #bd4f1e);
+    --c-soft: #fff0e9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --c-soft: #352517;
+    }
+  }
+  :root[data-theme="dark"] {
+    --c-soft: #352517;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Sistemi Operativi · capitoli 03–15</div>
+  <h1>Formulario di Sistemi Operativi</h1>
+  <p class="lede">Le formule per gli esercizi di calcolo e le definizioni da sapere per le domande aperte, capitolo per capitolo, con la numerazione del quaderno. Cerca una parola o filtra per tipo; «Quaderno →» apre il capitolo.</p>
+  <div class="fo-tools">
+    <label class="fo-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="fo-q" type="search" placeholder="Cerca: turnaround, offset, LRU, RAID…" aria-label="Cerca nel formulario" autocomplete="off"></label>
+    <div class="fo-filters" role="group" aria-label="Tipo di scheda">
+      <button type="button" data-tipo="tutto" aria-pressed="true">Tutto</button>
+      <button type="button" data-tipo="formula" aria-pressed="false">Formule</button>
+      <button type="button" data-tipo="sintassi" aria-pressed="false">Sintassi</button>
+      <button type="button" data-tipo="definizione" aria-pressed="false">Definizioni</button>
+    </div>
+  </div>
+  <nav class="fo-toc" aria-label="Capitoli">
+    <a href="#processi"><b>03</b>Processi</a>
+    <a href="#thread"><b>04</b>Thread e concorrenza</a>
+    <a href="#scheduling"><b>05</b>Scheduling della CPU</a>
+    <a href="#sincronizzazione"><b>06</b>Strumenti di sincronizzazione</a>
+    <a href="#problemi"><b>07</b>Esempi di sincronizzazione</a>
+    <a href="#deadlock"><b>08</b>Stallo dei processi</a>
+    <a href="#centrale"><b>09</b>Memoria centrale</a>
+    <a href="#virtuale"><b>10</b>Memoria virtuale</a>
+    <a href="#massa"><b>11</b>Memoria di massa</a>
+    <a href="#io"><b>12</b>Sistemi di I/O</a>
+    <a href="#file"><b>13</b>Interfaccia del file system</a>
+    <a href="#implementazione"><b>14</b>Realizzazione del file system</a>
+    <a href="#dettagli"><b>15</b>Dettagli interni del file system</a>
+  </nav>
+  <main>
+    <section class="ch fo-ch" id="processi" data-t="Processi">
+      <div class="fo-head"><span class="ch-num">03</span><h2>Processi</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#processi">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Stati di un processo<span class="fo-tag">Definizione</span></h3>
+          <p>Nuovo → pronto → in esecuzione → (in attesa) → terminato. Il PCB tiene PID, stato, program counter, registri, scheduling, memoria, accounting e I/O.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>fork, exec, wait<span class="fo-tag">Definizione</span></h3>
+          <p>fork() crea un figlio (copy-on-write), exec() sostituisce l'immagine, wait() raccoglie l'uscita del figlio. Zombie: terminato e non raccolto; orfano: padre terminato.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>IPC<span class="fo-tag">Definizione</span></h3>
+          <p>Memoria condivisa: veloce, la sincronizzazione è a carico dei processi. Scambio di messaggi: send/receive tramite il SO, più isolato, costa copie.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="thread" data-t="Thread e concorrenza">
+      <div class="fo-head"><span class="ch-num">04</span><h2>Thread e concorrenza</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#thread">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Cosa condividono<span class="fo-tag">Definizione</span></h3>
+          <p>Propri del thread: ID, program counter, registri, stack. Condivisi: codice, dati, heap, risorse del processo.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Modelli<span class="fo-tag">Definizione</span></h3>
+          <p>Molti a uno: una chiamata bloccante blocca tutti, niente multicore. Uno a uno: parallelismo reale, costo per thread.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="scheduling" data-t="Scheduling della CPU">
+      <div class="fo-head"><span class="ch-num">05</span><h2>Scheduling della CPU</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#scheduling">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Le metriche<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>turnaround = fine − arrivo</span><span>attesa = turnaround − CPU   (senza altre attese)</span><span>risposta = prima esecuzione − arrivo</span><span>media = somma / numero di processi</span></div>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Algoritmi<span class="fo-tag">Definizione</span></h3>
+          <p>FCFS: in ordine di arrivo (effetto convoglio). SJF / SRTF: burst più corto (SRTF con prelazione). Priorità: rischio starvation, rimedio aging. Round Robin: quanto di tempo; troppo piccolo = overhead, troppo grande = FCFS.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Tempo reale<span class="fo-tag">Definizione</span></h3>
+          <p>Rate Monotonic: priorità fissa, più alta al periodo più breve. EDF: prima la deadline più vicina.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Per gli esercizi<span class="fo-tag">Definizione</span></h3>
+          <p>Disegna il diagramma di Gantt, segna arrivi e fine di ogni processo, poi calcola attesa media e turnaround.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="sincronizzazione" data-t="Strumenti di sincronizzazione">
+      <div class="fo-head"><span class="ch-num">06</span><h2>Strumenti di sincronizzazione</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#sincronizzazione">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Sezione critica<span class="fo-tag">Definizione</span></h3>
+          <p>Una soluzione deve garantire mutua esclusione, progresso e attesa limitata.</p>
+        </article>
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Semaforo<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>wait(S):   S--; se S &lt; 0 il processo si blocca
+signal(S): S++; se qualcuno aspetta, lo risveglia</code></pre></div>
+          <p class="fo-note">Counting per risorse multiple, binary per mutua esclusione.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Monitor e condition<span class="fo-tag">Definizione</span></h3>
+          <p>Dopo il risveglio il predicato si ricontrolla con un while. Inversione di priorità → priority inheritance.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="problemi" data-t="Esempi di sincronizzazione">
+      <div class="fo-head"><span class="ch-num">07</span><h2>Esempi di sincronizzazione</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#problemi">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Produttore–consumatore (N slot)<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>mutex = 1, empty = N, full = 0
+
+produttore:            consumatore:
+  wait(empty)            wait(full)
+  wait(mutex)            wait(mutex)
+  inserisci              preleva
+  signal(mutex)          signal(mutex)
+  signal(full)           signal(empty)</code></pre></div>
+          <p class="fo-note">Prima empty/full, poi il mutex: così nessuno dorme tenendo il mutex.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Lettori–scrittori e filosofi<span class="fo-tag">Definizione</span></h3>
+          <p>Lettori insieme, scrittore da solo (rischio starvation degli scrittori). Filosofi: attesa circolare se tutti prendono la forchetta sinistra; si evita con un ordine globale o al massimo quattro a tavola.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="deadlock" data-t="Stallo dei processi">
+      <div class="fo-head"><span class="ch-num">08</span><h2>Stallo dei processi</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#deadlock">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Le quattro condizioni<span class="fo-tag">Definizione</span></h3>
+          <p>Mutua esclusione, possesso e attesa, assenza di prelazione, attesa circolare: servono tutte.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Banchiere<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>Need = Max − Allocation</span><span>se Need_i ≤ Work → P_i può finire: Work = Work + Allocation_i</span><span>stato sicuro = esiste un ordine in cui finiscono tutti</span></div>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Grafo delle risorse<span class="fo-tag">Definizione</span></h3>
+          <p>Ciclo con una sola istanza per tipo = deadlock; con più istanze è solo un indizio. Uno stato non sicuro non è ancora un deadlock.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="centrale" data-t="Memoria centrale">
+      <div class="fo-head"><span class="ch-num">09</span><h2>Memoria centrale</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#centrale">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Pagina e offset<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>pagine da 2ⁿ byte → offset di n bit</span><span>numero di pagina = indirizzo / dimensione pagina</span><span>offset = indirizzo mod dimensione pagina</span><span>fisico = frame × dimensione + offset</span></div>
+          <p class="fo-note">Esempio: pagine da 4 KiB → 12 bit di offset; con indirizzi a 32 bit restano 20 bit di pagina.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Base e limite, TLB<span class="fo-tag">Definizione</span></h3>
+          <p>La MMU somma il registro base e controlla il limite. Il TLB è una cache delle traduzioni pagina → frame; l'ASID distingue i processi.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Frammentazione<span class="fo-tag">Definizione</span></h3>
+          <p>La paginazione elimina quella esterna; resta quella interna (ultima pagina).</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="virtuale" data-t="Memoria virtuale">
+      <div class="fo-head"><span class="ch-num">10</span><h2>Memoria virtuale</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#virtuale">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Tempo effettivo di accesso<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>EAT ≈ (1 − p) · accesso_RAM + p · costo_fault</span></div>
+          <p class="fo-note">p = probabilità di page fault: anche un p piccolo pesa, perché il fault include I/O.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Sostituzione delle pagine<span class="fo-tag">Definizione</span></h3>
+          <p>FIFO: la più vecchia (anomalia di Belady). Ottimo: quella usata più lontano nel futuro (solo teorico). LRU: la meno usata di recente. Clock: FIFO con bit di riferimento.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Per gli esercizi<span class="fo-tag">Definizione</span></h3>
+          <p>Simula in tabella frame per frame e marca ogni fault; in LRU aggiorna la recenza a ogni riferimento.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Thrashing<span class="fo-tag">Definizione</span></h3>
+          <p>Più tempo a caricare pagine che a eseguire. Si controlla con working set e page-fault frequency.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="massa" data-t="Memoria di massa">
+      <div class="fo-head"><span class="ch-num">11</span><h2>Memoria di massa</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#massa">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Tempo di accesso di un HDD<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>accesso = seek + latenza rotazionale + trasferimento</span></div>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Scheduling del disco<span class="fo-tag">Definizione</span></h3>
+          <p>FCFS: in ordine. SCAN: va in una direzione e poi torna (ascensore). C-SCAN: serve in una direzione sola e riparte dall'inizio, attesa più uniforme.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>RAID: capacità utile con n dischi da C<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>RAID 0 (striping):        n × C</span><span>RAID 1 (mirroring):       metà circa</span><span>RAID 5 (parità):          (n − 1) × C, regge 1 guasto</span><span>RAID 6 (doppia parità):   (n − 2) × C, regge 2 guasti</span></div>
+          <p class="fo-note">Il RAID non è un backup.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>SSD<span class="fo-tag">Definizione</span></h3>
+          <p>Si scrive a pagine e si cancella a blocchi: garbage collection, wear leveling, TRIM.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="io" data-t="Sistemi di I/O">
+      <div class="fo-head"><span class="ch-num">12</span><h2>Sistemi di I/O</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#io">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Polling, interrupt, DMA<span class="fo-tag">Definizione</span></h3>
+          <p>Polling: la CPU controlla. Interrupt: il dispositivo avvisa. DMA: il controller copia i blocchi, la CPU prepara e gestisce l'interrupt finale.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Tipi di I/O<span class="fo-tag">Definizione</span></h3>
+          <p>Bloccante: sospende. Non bloccante: restituisce quello che c'è. Asincrono: restituisce subito e avvisa al completamento.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="file" data-t="Interfaccia del file system">
+      <div class="fo-head"><span class="ch-num">13</span><h2>Interfaccia del file system</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#file">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>File aperto<span class="fo-tag">Definizione</span></h3>
+          <p>Il file descriptor è il riferimento del processo; la tabella open-file tiene posizione e modalità.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Directory e protezione<span class="fo-tag">Definizione</span></h3>
+          <p>A un livello, a due livelli, ad albero (percorsi assoluti e relativi), a grafo. Permessi r, w, x per owner, group, others, oppure ACL.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="implementazione" data-t="Realizzazione del file system">
+      <div class="fo-head"><span class="ch-num">14</span><h2>Realizzazione del file system</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#implementazione">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Allocazione<span class="fo-tag">Definizione</span></h3>
+          <p>Contigua: veloce, frammentazione esterna. Concatenata: niente frammentazione, accesso casuale lento. FAT: catena in tabella. Indicizzata: accesso diretto, overhead dell'indice.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Spazio libero e journaling<span class="fo-tag">Definizione</span></h3>
+          <p>Bitmap (un bit per blocco), lista, grouping, counting. Il journal mantiene coerenti i metadati dopo un crash; non sostituisce il backup.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="dettagli" data-t="Dettagli interni del file system">
+      <div class="fo-head"><span class="ch-num">15</span><h2>Dettagli interni del file system</h2><a href="Quaderno%20di%20Sistemi%20Operativi.html#dettagli">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Mount, VFS, link<span class="fo-tag">Definizione</span></h3>
+          <p>Mount innesta un file system nel namespace. Il VFS dà un'interfaccia comune. Hard link: stesso inode; symlink: un percorso da risolvere.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>NFS<span class="fo-tag">Definizione</span></h3>
+          <p>Directory remote con file handle e RPC; timeout, ritrasmissioni e cache che possono dare dati stale.</p>
+        </article>
+      </div>
+    </section>
+    <p class="fo-empty" id="fo-empty" hidden>Nessuna scheda trovata. Prova con un'altra parola o con «Tutto».</p>
+  </main>
+</div>
+
+<script src="../assets/formulario.js"></script>
+</body>
+</html>

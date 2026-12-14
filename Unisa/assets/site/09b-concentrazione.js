@@ -1,6 +1,6 @@
   /* site.js · parte 09b: modalità concentrazione (timer di studio a blocchi, tipo Pomodoro).
-     - Si avvia dalla Sessione ("Inizia" sulle attività di oggi) e dal pulsante "Concentrati" di quaderni e quiz
-       (flashcard comprese): UaConc.avvia({ corso, cosa, link }).
+     - Si avvia dalla Sessione ("Inizia" sulle attività di oggi) e dal pulsante "Concentrati" di quaderni, quiz
+       (flashcard comprese) e formulari: UaConc.avvia({ corso, cosa, link }).
      - Mentre è attiva c'è una barra piccola in alto, sotto la barra del sito, in tutte le pagine: corso, cosa stai
        studiando, tempo che resta, pausa e stop. Resta attaccata in cima quando scorri.
      - Blocchi: studio, pausa e ogni 4 blocchi una pausa lunga; le durate si scelgono dal Profilo (CONC_IMP).
@@ -352,7 +352,7 @@
     });
   }
   function concButton() {
-    if (!here || !(IS_QUADERNO || IS_QUIZ)) return;
+    if (!here || !(IS_QUADERNO || IS_QUIZ || here.d.kind === "Formulario")) return;
     const h = document.querySelector("main h1") || document.querySelector("h1");
     if (!h) return;
     const b = el(

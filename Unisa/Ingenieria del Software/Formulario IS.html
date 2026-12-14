@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Formulario di Ingegneria del Software</title>
+<meta name="description" content="Formulario di Ingegneria del Software: formule, sintassi e definizioni chiave, capitolo per capitolo, con la ricerca.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/formulario.css">
+<style>
+  /* colore del corso; tutto il resto dello stile è in assets/quiz.css e assets/formulario.css */
+  :root {
+    --c: var(--ua-c-is, #6b4fd8);
+    --c-soft: #ece7f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --c-soft: #251f38;
+    }
+  }
+  :root[data-theme="dark"] {
+    --c-soft: #251f38;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Ingegneria del Software · capitoli 02–20</div>
+  <h1>Formulario di Ingegneria del Software</h1>
+  <p class="lede">Formule dei test, notazioni e definizioni da avere sotto mano, capitolo per capitolo, con la numerazione del quaderno. Il capitolo 10 (Agenti e modelli) è fuori programma e non c'è. Cerca una parola o filtra per tipo; «Quaderno →» apre il capitolo.</p>
+  <div class="fo-tools">
+    <label class="fo-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="fo-q" type="search" placeholder="Cerca: BVA, McCabe, FURPS, Observer…" aria-label="Cerca nel formulario" autocomplete="off"></label>
+    <div class="fo-filters" role="group" aria-label="Tipo di scheda">
+      <button type="button" data-tipo="tutto" aria-pressed="true">Tutto</button>
+      <button type="button" data-tipo="formula" aria-pressed="false">Formule</button>
+      <button type="button" data-tipo="sintassi" aria-pressed="false">Sintassi</button>
+      <button type="button" data-tipo="definizione" aria-pressed="false">Definizioni</button>
+    </div>
+  </div>
+  <nav class="fo-toc" aria-label="Capitoli">
+    <a href="#req"><b>02</b>Requisiti ed elicitation</a>
+    <a href="#uc"><b>03</b>Scenari e casi d&#x27;uso</a>
+    <a href="#reqq"><b>04</b>Scrivere buoni requisiti</a>
+    <a href="#cvs"><b>05</b>Ciclo di vita del software</a>
+    <a href="#uml"><b>06</b>UML: use case e classi</a>
+    <a href="#state"><b>07</b>Statechart, activity e package</a>
+    <a href="#dyn"><b>08</b>Modello dinamico e sequence</a>
+    <a href="#sd"><b>09</b>System design</a>
+    <a href="#riuso"><b>11</b>Riuso: ereditarietà e delega</a>
+    <a href="#dp"><b>12</b>Design pattern</a>
+    <a href="#map"><b>13</b>Mapping models to code</a>
+    <a href="#test"><b>14</b>Testing: i concetti</a>
+    <a href="#bb"><b>15</b>Black-box testing</a>
+    <a href="#cp"><b>16</b>Category-partition</a>
+    <a href="#wb"><b>17</b>White-box testing</a>
+    <a href="#its"><b>18</b>Integrazione e sistema</a>
+    <a href="#scrum"><b>19</b>Scrum</a>
+    <a href="#review"><b>20</b>Pull-based e code review</a>
+  </nav>
+  <main>
+    <section class="ch fo-ch" id="req" data-t="Requisiti ed elicitation">
+      <div class="fo-head"><span class="ch-num">02</span><h2>Requisiti ed elicitation</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#req">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Funzionali e non funzionali<span class="fo-tag">Definizione</span></h3>
+          <p>Funzionali: interazioni tra sistema e ambiente (cosa fa). Non funzionali: proprietà misurabili e visibili all'utente (quanto veloce, quanto sicuro, quanto disponibile).</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>FURPS+<span class="fo-tag">Definizione</span></h3>
+          <p>Functionality, Usability, Reliability, Performance, Supportability, più vincoli (implementazione, interfaccia, operazioni, packaging, legali). La portabilità non è una lettera di FURPS.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="uc" data-t="Scenari e casi d&#x27;uso">
+      <div class="fo-head"><span class="ch-num">03</span><h2>Scenari e casi d&#x27;uso</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#uc">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>include ed extend<span class="fo-tag">Definizione</span></h3>
+          <p>«include»: comportamento comune sempre eseguito, freccia verso il caso incluso. «extend»: comportamento eccezionale o facoltativo, freccia dal caso che estende verso il caso base.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Scenario e caso d'uso<span class="fo-tag">Definizione</span></h3>
+          <p>Lo scenario è un'istanza concreta (attori con nome, valori veri); il caso d'uso è la classe di scenari.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="reqq" data-t="Scrivere buoni requisiti">
+      <div class="fo-head"><span class="ch-num">04</span><h2>Scrivere buoni requisiti</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#reqq">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Requisito ben formato<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>[Condizione] [Soggetto] [Azione] [Oggetto] [Vincolo]</span></div>
+          <p class="fo-note">Verificabile, misurabile, una capacità del sistema e non dell'utente.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="cvs" data-t="Ciclo di vita del software">
+      <div class="fo-head"><span class="ch-num">05</span><h2>Ciclo di vita del software</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#cvs">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Verifica e validazione<span class="fo-tag">Definizione</span></h3>
+          <p>Verifica: costruiamo il prodotto nel modo giusto (rispetto alla specifica). Validazione: costruiamo il prodotto giusto (serve all'utente).</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Manutenzione<span class="fo-tag">Definizione</span></h3>
+          <p>Correttiva, adattativa, perfettiva, preventiva.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="uml" data-t="UML: use case e classi">
+      <div class="fo-head"><span class="ch-num">06</span><h2>UML: use case e classi</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#uml">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Attributi e operazioni<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>- nome: String          // privato
++ getNome(): String      // pubblico
+# id: int               // protetto</code></pre></div>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Relazioni tra classi<span class="fo-tag">Definizione</span></h3>
+          <p>Associazione (linea), aggregazione (rombo vuoto: parte che vive da sola), composizione (rombo pieno: la parte muore col tutto), generalizzazione (triangolo vuoto), dipendenza (freccia tratteggiata: uso temporaneo, es. un parametro).</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Molteplicità<span class="fo-tag">Definizione</span></h3>
+          <p>1, 0..1, *, 1..* scritte all'estremo dell'associazione.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="state" data-t="Statechart, activity e package">
+      <div class="fo-head"><span class="ch-num">07</span><h2>Statechart, activity e package</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#state">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Statechart<span class="fo-tag">Definizione</span></h3>
+          <p>Stati, transizioni evento [guardia] / azione, stato iniziale e finale. Gli attori non compaiono mai in uno statechart.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Activity e package<span class="fo-tag">Definizione</span></h3>
+          <p>Activity: fork/join per il parallelismo, swimlane per dire chi fa cosa. Le dipendenze tra package non sono transitive (quelle tra componenti sì).</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="dyn" data-t="Modello dinamico e sequence">
+      <div class="fo-head"><span class="ch-num">08</span><h2>Modello dinamico e sequence</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#dyn">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Boundary, control, entity<span class="fo-tag">Definizione</span></h3>
+          <p>Boundary: l'interfaccia con l'attore. Control: la logica di un caso d'uso. Entity: i dati persistenti. Il control lo crea il boundary che avvia il caso d'uso.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Dal testo al modello (Abbott)<span class="fo-tag">Definizione</span></h3>
+          <p>Nome comune → classe candidata. Nome proprio → oggetto. Verbo d'azione → operazione o associazione. «può essere», «è un tipo di» → generalizzazione. «ha», «contiene», «è parte di» → aggregazione o composizione. Proprietà e quantità → attributo o molteplicità.</p>
+          <p class="fo-note">È un punto di partenza, non un algoritmo: un attore non è per forza una classe.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="sd" data-t="System design">
+      <div class="fo-head"><span class="ch-num">09</span><h2>System design</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#sd">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Coupling e cohesion<span class="fo-tag">Definizione</span></h3>
+          <p>Obiettivo: basso accoppiamento tra sottosistemi, alta coesione dentro ciascuno.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Stili architetturali<span class="fo-tag">Definizione</span></h3>
+          <p>Repository (struttura dati centrale), MVC (le View avvisate dal Model), client/server, peer-to-peer, three-tier / N-tier, pipe and filter, a livelli (ISO/OSI).</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Le attività del system design<span class="fo-tag">Definizione</span></h3>
+          <p>Design goal → decomposizione in sottosistemi e stile → hardware/software → dati persistenti → controllo degli accessi (matrice di accesso) → flusso di controllo → condizioni limite → revisione.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="riuso" data-t="Riuso: ereditarietà e delega">
+      <div class="fo-head"><span class="ch-num">11</span><h2>Riuso: ereditarietà e delega</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#riuso">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Quale usare<span class="fo-tag">Definizione</span></h3>
+          <p>Ereditarietà di specifica per il subtyping; delega per riusare codice. Ereditarietà stretta = rispetta il principio di Liskov (la sottoclasse sostituisce la superclasse).</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="dp" data-t="Design pattern">
+      <div class="fo-head"><span class="ch-num">12</span><h2>Design pattern</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#dp">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Indizi nel testo → pattern<span class="fo-tag">Definizione</span></h3>
+          <p>«indipendente dal produttore», «famiglia di prodotti» → Abstract Factory</p>
+          <p>«interfacciarsi con un oggetto esistente» → Adapter</p>
+          <p>«interfaccia verso più sistemi, alcuni da sviluppare» → Bridge</p>
+          <p>«struttura complessa, profondità e larghezza variabili» → Composite</p>
+          <p>«interfacciarsi con un insieme di oggetti esistenti» → Facade</p>
+          <p>«trasparente rispetto alla posizione» → Proxy</p>
+          <p>«estendibile», «scalabile» → Observer</p>
+          <p>«politica indipendente dal meccanismo» → Strategy</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>MVC<span class="fo-tag">Definizione</span></h3>
+          <p>Model, View, Controller: l'aggiornamento delle View sfrutta Observer.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="map" data-t="Mapping models to code">
+      <div class="fo-head"><span class="ch-num">13</span><h2>Mapping models to code</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#map">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Contratti in OCL<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>context Classe inv: condizione
+context Classe::operazione(p) pre: condizione
+context Classe::operazione(p) post: condizione</code></pre></div>
+          <p class="fo-note">Invariante: sempre vera. Precondizione: prima della chiamata. Postcondizione: dopo.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="test" data-t="Testing: i concetti">
+      <div class="fo-head"><span class="ch-num">14</span><h2>Testing: i concetti</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#test">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Fault, error, failure<span class="fo-tag">Definizione</span></h3>
+          <p>Fault: il difetto nel codice. Error: lo stato sbagliato. Failure: il comportamento osservato che si discosta da quello atteso.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Stub e driver<span class="fo-tag">Definizione</span></h3>
+          <p>Stub: finto componente chiamato dal componente in prova. Driver: componente che chiama quello in prova.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="bb" data-t="Black-box testing">
+      <div class="fo-head"><span class="ch-num">15</span><h2>Black-box testing</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#bb">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Quanti test<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>WECT = numero di classi della variabile che ne ha di più</span><span>SECT = prodotto del numero di classi</span><span>BVA = 4n + 1</span><span>Robustness = 6n + 1</span><span>Worst case = 5ⁿ</span><span>Robust worst case = 7ⁿ</span></div>
+          <p class="fo-note">n = numero di variabili. Es. A 3 classi, B 4, C 2: WECT = 4, SECT = 24.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>I valori della BVA<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>min, min+, nominale, max−, max</span><span>robustness: anche min− e max+</span></div>
+          <p class="fo-note">Una variabile alla volta, le altre al valore nominale (single fault).</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="cp" data-t="Category-partition">
+      <div class="fo-head"><span class="ch-num">16</span><h2>Category-partition</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#cp">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>I passi<span class="fo-tag">Definizione</span></h3>
+          <p>1. Funzioni testabili separatamente. 2. Parametri e oggetti d'ambiente. 3. Categorie di ogni parametro. 4. Scelte (normali, limite, speciali, di errore). 5. Vincoli. 6. Test frame. 7. Test case con dati concreti.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Le annotazioni<span class="fo-tag">Definizione</span></h3>
+          <p>[property X] accende la proprietà X. [if X] si combina solo con frame che hanno X. [error] e [single] generano un solo frame, non combinato con le altre categorie.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="wb" data-t="White-box testing">
+      <div class="fo-head"><span class="ch-num">17</span><h2>White-box testing</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#wb">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Complessità ciclomatica (McCabe)<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>V(G) = archi − nodi + 2</span><span>V(G) = decisioni + 1</span></div>
+          <p class="fo-note">Numero di cammini linearmente indipendenti = test minimi per coprire le decisioni.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Coperture<span class="fo-tag">Definizione</span></h3>
+          <p>Statement: ogni istruzione. Branch: ogni ramo. Path: ogni cammino. La branch coverage non implica la path coverage.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="its" data-t="Integrazione e sistema">
+      <div class="fo-head"><span class="ch-num">18</span><h2>Integrazione e sistema</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#its">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Strategie di integrazione<span class="fo-tag">Definizione</span></h3>
+          <p>Big bang: tutto insieme, failure difficili da localizzare. Bottom-up (driver), top-down (stub), sandwich: sopra top-down e sotto bottom-up verso un layer target (stub e driver). Sandwich modificato: prima i tre layer da soli, poi insieme.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Test di prestazioni<span class="fo-tag">Definizione</span></h3>
+          <p>Si cerca di rompere il sistema: stress (massimo di utenti), volume (tanti dati), configuration, compatibility, security…</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="scrum" data-t="Scrum">
+      <div class="fo-head"><span class="ch-num">19</span><h2>Scrum</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#scrum">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Capacità del team<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>ore = persone × ore al giorno × giorni dello sprint</span><span>capacità reale = ore × focus factor (0,6–0,8)</span></div>
+          <p class="fo-note">Es. 5 × 8 × 10 = 400 ore × 0,6 = 240 ore. Oltre 0,8 è rischioso.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Ruoli, cerimonie, artefatti<span class="fo-tag">Definizione</span></h3>
+          <p>Product Owner, ScrumMaster, Team (5–9). Sprint planning, daily scrum (15 min, 3 domande), sprint review, retrospective. Product backlog, sprint backlog, burndown chart.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="review" data-t="Pull-based e code review">
+      <div class="fo-head"><span class="ch-num">20</span><h2>Pull-based e code review</h2><a href="Quaderno%20di%20Ingegneria%20del%20Software.html#review">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Fagan inspection<span class="fo-tag">Definizione</span></h3>
+          <p>Sei fasi: Planning (moderatore), Overview (autore), Preparation (ogni ispettore da solo), Meeting, Rework (autore), Follow-up (ispettori).</p>
+        </article>
+      </div>
+    </section>
+    <p class="fo-empty" id="fo-empty" hidden>Nessuna scheda trovata. Prova con un'altra parola o con «Tutto».</p>
+  </main>
+</div>
+
+<script src="../assets/formulario.js"></script>
+</body>
+</html>

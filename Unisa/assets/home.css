@@ -625,6 +625,9 @@ Il contorno è doppio perché metà resta sotto il riempimento; in em, così res
 .docs a[data-kind="Quiz"]::before {
   content: "?";
 }
+.docs a[data-kind="Formulario"]::before {
+  content: "∑";
+}
 .dname {
   grid-column: 2;
 }
@@ -1047,6 +1050,9 @@ Il contorno è doppio perché metà resta sotto il riempimento; in em, così res
 }
 .resume-dot[data-kind="Quiz"]::before {
   content: "?";
+}
+.resume-dot[data-kind="Formulario"]::before {
+  content: "∑";
 }
 .resume-k,
 .resume-t {

@@ -1,0 +1,302 @@
+/* Studium · stile dei formulari (Formulario XX.html): ricerca, filtro per tipo, indice dei capitoli e schede.
+   La base della pagina (colori, titolo, testo) è quella dei quiz (assets/quiz.css); --c è il colore del corso.
+   Indice: ricerca e filtri · indice dei capitoli · capitolo · schede (formula, sintassi, definizione) */
+
+/* ---------------- ricerca e filtri ---------------- */
+.fo-tools {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 26px 0 8px;
+  padding: 10px 0;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html.ua-conc-on .fo-tools {
+  top: 50px;
+}
+.fo-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  transition: border-color 0.2s;
+}
+.fo-search:focus-within {
+  border-color: var(--c);
+}
+.fo-search svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+.fo-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 400 16px/1.2 var(--f-body, inherit);
+}
+.fo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.fo-filters button {
+  appearance: none;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 13.5px/1.2 var(--f-body, inherit);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.fo-filters button[aria-pressed="true"] {
+  border-color: var(--c);
+  background: var(--c);
+  color: #fff;
+}
+:root[data-theme="dark"] .fo-filters button[aria-pressed="true"] {
+  color: #0e1012;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fo-filters button[aria-pressed="true"] {
+    color: #0e1012;
+  }
+}
+.fo-filters button:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.fo-empty {
+  margin: 30px 0;
+  color: var(--muted);
+}
+
+/* ---------------- indice dei capitoli ---------------- */
+.fo-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 6px;
+}
+.fo-toc a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--c-soft);
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+.fo-toc a b {
+  font: 600 11.5px/1 var(--f-mono, monospace);
+  color: var(--c);
+}
+.fo-toc a:hover {
+  outline: 1px solid var(--c);
+}
+
+/* ---------------- capitolo ---------------- */
+.fo-ch {
+  margin-top: 34px;
+  scroll-margin-top: 150px;
+}
+.fo-ch[hidden] {
+  display: none;
+}
+.fo-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.fo-head .ch-num {
+  font: 600 13px/1 var(--f-mono, monospace);
+  color: var(--c);
+}
+.fo-head h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.fo-head a {
+  flex: none;
+  font-size: 13.5px;
+  color: var(--c);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fo-head a:hover {
+  text-decoration: underline;
+}
+
+/* ---------------- schede ---------------- */
+.fo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+.fo-item {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.fo-item[hidden] {
+  display: none;
+}
+.fo-item.wide {
+  grid-column: 1 / -1;
+}
+.fo-item h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.fo-tag {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font: 500 10.5px/1.4 var(--f-mono, monospace);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+}
+.fo-f .fo-tag {
+  color: var(--c);
+  background: var(--c-soft);
+}
+.fo-item p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.fo-item p + p,
+.fo-math + p,
+.fo-code + p {
+  margin-top: 8px;
+}
+.fo-item p.fo-note {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.fo-item code {
+  font-family: var(--f-mono, monospace);
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--c-soft);
+}
+/* formula: riga in evidenza */
+.fo-math {
+  padding: 10px 12px;
+  border-left: 3px solid var(--c);
+  border-radius: 0 10px 10px 0;
+  background: var(--c-soft);
+  font: 500 14.5px/1.7 var(--f-mono, monospace);
+  overflow-x: auto;
+}
+/* una riga per formula; se va a capo, il seguito rientra */
+.fo-math span {
+  display: block;
+  padding-left: 1.5em;
+  text-indent: -1.5em;
+}
+/* codice: blocco scorrevole con "Copia" */
+.fo-code {
+  position: relative;
+}
+.fo-code pre {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  border: 1px solid var(--line);
+  font: 400 13px/1.6 var(--f-mono, monospace);
+  overflow-x: auto;
+  white-space: pre;
+}
+.fo-code pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+.fo-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 500 11.5px/1.3 var(--f-body, inherit);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.fo-code:hover .fo-copy,
+.fo-copy:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .fo-copy {
+    opacity: 1;
+  }
+}
+mark.fo-hit {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, #ffd84d 55%, transparent);
+  color: inherit;
+}
+@media (max-width: 520px) {
+  .fo-grid {
+    grid-template-columns: 1fr;
+  }
+  .fo-head h2 {
+    font-size: 19px;
+  }
+  .fo-math {
+    font-size: 13.5px;
+  }
+}
+@media print {
+  .fo-tools,
+  .fo-toc,
+  .fo-copy {
+    display: none;
+  }
+  .fo-item {
+    break-inside: avoid;
+  }
+}

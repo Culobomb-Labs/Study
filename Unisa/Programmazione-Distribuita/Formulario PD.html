@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Formulario di Programmazione Distribuita</title>
+<meta name="description" content="Formulario di Programmazione Distribuita: formule, sintassi e definizioni chiave, capitolo per capitolo, con la ricerca.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/formulario.css">
+<style>
+  /* colore del corso; tutto il resto dello stile è in assets/quiz.css e assets/formulario.css */
+  :root {
+    --c: var(--ua-c-pd, #a06500);
+    --c-soft: #f4ead6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --c-soft: #2e2512;
+    }
+  }
+  :root[data-theme="dark"] {
+    --c-soft: #2e2512;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Programmazione Distribuita · capitoli 02–32</div>
+  <h1>Formulario di Programmazione Distribuita</h1>
+  <p class="lede">La sintassi Java da avere sotto mano per la parte pratica (thread, socket, JPA, EJB, JMS), la legge di Amdahl e le definizioni chiave, capitolo per capitolo, con la numerazione del quaderno. Cerca una parola o filtra per tipo; «Quaderno →» apre il capitolo.</p>
+  <div class="fo-tools">
+    <label class="fo-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="fo-q" type="search" placeholder="Cerca: Amdahl, synchronized, @Entity, JNDI…" aria-label="Cerca nel formulario" autocomplete="off"></label>
+    <div class="fo-filters" role="group" aria-label="Tipo di scheda">
+      <button type="button" data-tipo="tutto" aria-pressed="true">Tutto</button>
+      <button type="button" data-tipo="formula" aria-pressed="false">Formule</button>
+      <button type="button" data-tipo="sintassi" aria-pressed="false">Sintassi</button>
+      <button type="button" data-tipo="definizione" aria-pressed="false">Definizioni</button>
+    </div>
+  </div>
+  <nav class="fo-toc" aria-label="Capitoli">
+    <a href="#trasparenza"><b>03</b>La trasparenza</a>
+    <a href="#middleware"><b>04</b>Middleware a oggetti</a>
+    <a href="#creare"><b>06</b>Creare e avviare thread</a>
+    <a href="#metodi"><b>07</b>sleep, interrupt, join</a>
+    <a href="#errori"><b>08</b>Interferenza e memoria</a>
+    <a href="#amdahl"><b>09</b>Legge di Amdahl</a>
+    <a href="#sync"><b>10</b>Sincronizzazione</a>
+    <a href="#deadlock"><b>11</b>Deadlock, livelock, starvation</a>
+    <a href="#singleton"><b>14</b>Singleton e double-checked locking</a>
+    <a href="#socket"><b>15</b>Socket TCP e stream</a>
+    <a href="#javaee"><b>17</b>Java EE: architettura e container</a>
+    <a href="#cdi1"><b>20</b>CDI 1: dependency injection e contesti</a>
+    <a href="#jpa-entita"><b>22</b>JPA 1: entità e mapping ORM</a>
+    <a href="#jpa-em"><b>23</b>JPA 1: Entity Manager e persistence unit</a>
+    <a href="#jpql"><b>24</b>JPA 2: JPQL e i tipi di query</a>
+    <a href="#jpa-callback"><b>25</b>JPA 2: ciclo di vita, callback e listener</a>
+    <a href="#ejb"><b>26</b>EJB 1: cosa sono e i tre tipi</a>
+    <a href="#ejb-uso"><b>27</b>EJB 1: packaging, JNDI e invocazione</a>
+    <a href="#jms-api"><b>32</b>JMS 1: producer e consumer</a>
+  </nav>
+  <main>
+    <section class="ch fo-ch" id="trasparenza" data-t="La trasparenza">
+      <div class="fo-head"><span class="ch-num">03</span><h2>La trasparenza</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#trasparenza">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Gli 8 tipi su 3 livelli<span class="fo-tag">Definizione</span></h3>
+          <p>Base: accesso, locazione. Funzionalità: migrazione, replica, persistenza, transazioni. Efficienza: scalabilità, prestazioni, malfunzionamenti.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="middleware" data-t="Middleware a oggetti">
+      <div class="fo-head"><span class="ch-num">04</span><h2>Middleware a oggetti</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#middleware">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Da RPC agli oggetti distribuiti<span class="fo-tag">Definizione</span></h3>
+          <p>RPC (1984), poi CORBA (1991, IDL e ORB), .NET Remoting ed Enterprise Java (Java RMI). Middleware esplicito: chiamate al middleware nel codice (RMI, CORBA, DCOM). Implicito: i servizi si dichiarano nel deployment descriptor e li dà il container.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="creare" data-t="Creare e avviare thread">
+      <div class="fo-head"><span class="ch-num">06</span><h2>Creare e avviare thread</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#creare">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Due modi<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>public class HelloThread extends Thread {
+  public void run() { System.out.println("Hello!"); }
+}
+(new HelloThread()).start();
+
+public class HelloRunnable implements Runnable {
+  public void run() { System.out.println("Hello!"); }
+}
+(new Thread(new HelloRunnable())).start();</code></pre></div>
+          <p class="fo-note">Si chiama start(), non run(): run() eseguirebbe il codice nel thread corrente.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="metodi" data-t="sleep, interrupt, join">
+      <div class="fo-head"><span class="ch-num">07</span><h2>sleep, interrupt, join</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#metodi">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>I metodi<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>Thread.sleep(4000);  // pausa di 4 s
+t.interrupt();       // segnale: smetti quello che fai
+t.join();            // aspetta che t finisca
+t.join(1000);        // al massimo 1 s
+t.isAlive();         // t è ancora in esecuzione?</code></pre></div>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="errori" data-t="Interferenza e memoria">
+      <div class="fo-head"><span class="ch-num">08</span><h2>Interferenza e memoria</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#errori">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Interferenza e inconsistenza<span class="fo-tag">Definizione</span></h3>
+          <p>Interferenza: operazioni di thread diversi si mescolano sugli stessi dati. Inconsistenza della memoria: un thread non vede le modifiche di un altro (volatile, synchronized).</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="amdahl" data-t="Legge di Amdahl">
+      <div class="fo-head"><span class="ch-num">09</span><h2>Legge di Amdahl</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#amdahl">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Tempo e speedup con n core<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>Tn = T1 · ((1 − p) + p/n)</span><span>S(n) = T1 / Tn = 1 / ((1 − p) + p/n)</span><span>S max = 1 / (1 − p)</span></div>
+          <p class="fo-note">p = parte parallelizzabile. Es. p = 0,8, n = 4: 1 / (0,2 + 0,2) = 2,5.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="sync" data-t="Sincronizzazione">
+      <div class="fo-head"><span class="ch-num">10</span><h2>Sincronizzazione</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#sync">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>synchronized<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>public synchronized void inc() { c++; }   // lock dell'oggetto
+
+synchronized (this) { nameList.add(name); }
+
+private final Object lock1 = new Object();
+synchronized (lock1) { c1++; }              // grana fine</code></pre></div>
+          <p class="fo-note">Due metodi synchronized dello stesso oggetto non girano mai insieme. I costruttori non possono essere synchronized.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Variabili atomiche<span class="fo-tag">Definizione</span></h3>
+          <p>AtomicInteger rende atomica ogni singola chiamata, ma non una sequenza «controlla e poi incrementa».</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="deadlock" data-t="Deadlock, livelock, starvation">
+      <div class="fo-head"><span class="ch-num">11</span><h2>Deadlock, livelock, starvation</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#deadlock">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>I tre problemi<span class="fo-tag">Definizione</span></h3>
+          <p>Deadlock: due thread si aspettano a vicenda per sempre. Livelock: reagiscono l'uno all'altro senza progredire. Starvation: un thread non ottiene mai la risorsa.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="singleton" data-t="Singleton e double-checked locking">
+      <div class="fo-head"><span class="ch-num">14</span><h2>Singleton e double-checked locking</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#singleton">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Double-checked locking<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>private static volatile Singleton instance;
+public static Singleton getInstance() {
+  if (instance == null) {
+    synchronized (Singleton.class) {
+      if (instance == null) instance = new Singleton();
+    }
+  }
+  return instance;
+}</code></pre></div>
+          <p class="fo-note">Corretto con volatile (da Java 5); l'alternativa è l'idioma Initialization-on-demand holder.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="socket" data-t="Socket TCP e stream">
+      <div class="fo-head"><span class="ch-num">15</span><h2>Socket TCP e stream</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#socket">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Server<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>ServerSocket serverSocket = new ServerSocket(9000);
+Socket socket = serverSocket.accept();   // bloccante
+ObjectOutputStream oS = new ObjectOutputStream(socket.getOutputStream());
+ObjectInputStream iS = new ObjectInputStream(socket.getInputStream());
+String nome = (String) iS.readObject();  // cast
+oS.writeObject("Hello" + nome);
+socket.close();</code></pre></div>
+        </article>
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Client<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>Socket socket = new Socket("localhost", 9000);
+ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
+ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+out.writeObject("Delfina");
+System.out.println(in.readObject());
+socket.close();</code></pre></div>
+          <p class="fo-note">Gli oggetti spediti devono essere Serializable. setSoTimeout(ms) limita accept().</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="javaee" data-t="Java EE: architettura e container">
+      <div class="fo-head"><span class="ch-num">17</span><h2>Java EE: architettura e container</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#javaee">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>I 4 container<span class="fo-tag">Definizione</span></h3>
+          <p>Applet container (nel browser), Application Client Container, Web container (servlet, JSP, JSF, web service), EJB container (ciclo di vita, transazioni, sicurezza, concorrenza, naming). Tra web ed EJB container si passa con RMI-IIOP.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="cdi1" data-t="CDI 1: dependency injection e contesti">
+      <div class="fo-head"><span class="ch-num">20</span><h2>CDI 1: dependency injection e contesti</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#cdi1">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Injection e qualifier<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>@Inject @ThirteenDigits
+private NumberGenerator numberGenerator;
+
+@Qualifier
+@Retention(RUNTIME)
+@Target({FIELD, TYPE, METHOD})
+public @interface ThirteenDigits { }</code></pre></div>
+          <p class="fo-note">Il bean non fa new: lo inietta il container (principio di Hollywood).</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="jpa-entita" data-t="JPA 1: entità e mapping ORM">
+      <div class="fo-head"><span class="ch-num">22</span><h2>JPA 1: entità e mapping ORM</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#jpa-entita">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Un'entità<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>@Entity
+public class Book {
+  @Id @GeneratedValue
+  private Long id;
+  private String title;
+  public Book() { }
+}</code></pre></div>
+          <p class="fo-note">Indispensabili: @Entity e @Id. Costruttore senza argomenti public o protected, classe non final.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="jpa-em" data-t="JPA 1: Entity Manager e persistence unit">
+      <div class="fo-head"><span class="ch-num">23</span><h2>JPA 1: Entity Manager e persistence unit</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#jpa-em">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Salvare con l'EntityManager<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>EntityManagerFactory emf =
+  Persistence.createEntityManagerFactory("chapter04PU");
+EntityManager em = emf.createEntityManager();
+EntityTransaction tx = em.getTransaction();
+tx.begin();
+em.persist(book);
+tx.commit();</code></pre></div>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="jpql" data-t="JPA 2: JPQL e i tipi di query">
+      <div class="fo-head"><span class="ch-num">24</span><h2>JPA 2: JPQL e i tipi di query</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#jpql">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Query tipizzate e parametri<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>TypedQuery&lt;Customer&gt; q = em.createQuery(
+  "SELECT c FROM Customer c WHERE c.firstName = :fname", Customer.class);
+q.setParameter("fname", "Betty");   // oppure ?1 e setParameter(1, …)
+q.setMaxResults(10);
+List&lt;Customer&gt; list = q.getResultList();</code></pre></div>
+          <p class="fo-note">getSingleResult() per un solo risultato, executeUpdate() per UPDATE e DELETE. Named query: @NamedQuery e createNamedQuery.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="jpa-callback" data-t="JPA 2: ciclo di vita, callback e listener">
+      <div class="fo-head"><span class="ch-num">25</span><h2>JPA 2: ciclo di vita, callback e listener</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#jpa-callback">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Stati e callback<span class="fo-tag">Definizione</span></h3>
+          <p>Managed (persist, find), detached (clear, serializzazione), removed (remove). Callback: @PrePersist, @PostPersist, @PreUpdate, @PostUpdate, @PreRemove, @PostRemove, @PostLoad.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="ejb" data-t="EJB 1: cosa sono e i tre tipi">
+      <div class="fo-head"><span class="ch-num">26</span><h2>EJB 1: cosa sono e i tre tipi</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#ejb">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Un session bean<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>@Stateless
+public class BookEJB {
+  @PersistenceContext(unitName = "chapter07PU")
+  private EntityManager em;
+  public Book findBookById(Long id) { return em.find(Book.class, id); }
+}</code></pre></div>
+          <p class="fo-note">Tre tipi: @Stateless, @Stateful, @Singleton. Viste: @Local, @Remote o no-interface.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="ejb-uso" data-t="EJB 1: packaging, JNDI e invocazione">
+      <div class="fo-head"><span class="ch-num">27</span><h2>EJB 1: packaging, JNDI e invocazione</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#ejb-uso">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Nome JNDI globale<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>java:global[/app-name]/module-name/bean-name[!interfaccia]</span></div>
+          <p class="fo-note">java:global ovunque, java:app nella stessa applicazione, java:module nello stesso modulo.</p>
+        </article>
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Ottenere un EJB<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>@EJB ItemEJB itemEJB;     // o @Inject
+@EJB(lookup = "java:global/Libreria/ItemEJB!ejb.ItemRemote")
+ItemRemote itemRemote;</code></pre></div>
+          <p class="fo-note">Il client non può fare new su un EJB.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="jms-api" data-t="JMS 1: producer e consumer">
+      <div class="fo-head"><span class="ch-num">32</span><h2>JMS 1: producer e consumer</h2><a href="Quaderno%20di%20Programmazione%20Distribuita/index.html#jms-api">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Mandare un messaggio<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>Context jndiContext = new InitialContext();
+ConnectionFactory cf = (ConnectionFactory)
+  jndiContext.lookup("jms/jakarta10/ConnectionFactory");
+Destination queue = (Destination) jndiContext.lookup("jms/jakarta10/Queue");
+try (JMSContext context = cf.createContext()) {
+  context.createProducer().send(queue, "Text message sent at " + new Date());
+}</code></pre></div>
+          <p class="fo-note">Coda (point-to-point): un solo destinatario. Topic (publish/subscribe): tutti gli iscritti.</p>
+        </article>
+      </div>
+    </section>
+    <p class="fo-empty" id="fo-empty" hidden>Nessuna scheda trovata. Prova con un'altra parola o con «Tutto».</p>
+  </main>
+</div>
+
+<script src="../assets/formulario.js"></script>
+</body>
+</html>

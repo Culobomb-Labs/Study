@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Formulario di Basi di Dati</title>
+<meta name="description" content="Formulario di Basi di Dati: formule, sintassi e definizioni chiave, capitolo per capitolo, con la ricerca.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/formulario.css">
+<style>
+  /* colore del corso; tutto il resto dello stile è in assets/quiz.css e assets/formulario.css */
+  :root {
+    --c: var(--ua-c-bd, #2f62e8);
+    --c-soft: #e3eafb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --c-soft: #18233d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --c-soft: #18233d;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Basi di Dati · capitoli 03–10</div>
+  <h1>Formulario di Basi di Dati</h1>
+  <p class="lede">Le formule, la sintassi e le definizioni da avere sotto mano, capitolo per capitolo, con la numerazione del quaderno. Cerca una parola o filtra per tipo; «Quaderno →» apre il capitolo per la spiegazione completa.</p>
+  <div class="fo-tools">
+    <label class="fo-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="fo-q" type="search" placeholder="Cerca: B+-tree, HAVING, join, ridondanza…" aria-label="Cerca nel formulario" autocomplete="off"></label>
+    <div class="fo-filters" role="group" aria-label="Tipo di scheda">
+      <button type="button" data-tipo="tutto" aria-pressed="true">Tutto</button>
+      <button type="button" data-tipo="formula" aria-pressed="false">Formule</button>
+      <button type="button" data-tipo="sintassi" aria-pressed="false">Sintassi</button>
+      <button type="button" data-tipo="definizione" aria-pressed="false">Definizioni</button>
+    </div>
+  </div>
+  <nav class="fo-toc" aria-label="Capitoli">
+    <a href="#er"><b>03</b>Progettazione e modello ER</a>
+    <a href="#logica"><b>04</b>Progettazione logica</a>
+    <a href="#relazionale"><b>05</b>Il modello relazionale</a>
+    <a href="#mapping"><b>06</b>Mapping: dall&#x27;ER al relazionale</a>
+    <a href="#algebra"><b>07</b>Algebra relazionale</a>
+    <a href="#sql"><b>08</b>SQL</a>
+    <a href="#jdbc"><b>09</b>SQL nei linguaggi e JDBC</a>
+    <a href="#fisica"><b>10</b>Progettazione fisica</a>
+  </nav>
+  <main>
+    <section class="ch fo-ch" id="er" data-t="Progettazione e modello ER">
+      <div class="fo-head"><span class="ch-num">03</span><h2>Progettazione e modello ER</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#er">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Cardinalità (min, max)<span class="fo-tag">Definizione</span></h3>
+          <p>Quante volte un'occorrenza dell'entità partecipa all'associazione.</p>
+          <p>Min 0 = opzionale, 1 = obbligatoria. Max 1 o N: uno a uno, uno a molti, molti a molti.</p>
+          <p>Senza cardinalità un attributo è (1,1); (0,N) = multivalore e opzionale.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Identificatori<span class="fo-tag">Definizione</span></h3>
+          <p>Interno: solo attributi dell'entità (Targa).</p>
+          <p>Esterno: attributi + entità raggiunte con un'associazione a cui l'entità partecipa con (1,1) (Matricola + Università).</p>
+          <p>Ogni entità ne ha almeno uno; le associazioni no.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Generalizzazione<span class="fo-tag">Definizione</span></h3>
+          <p>Totale: ogni occorrenza del genitore sta in almeno una figlia. Esclusiva: in al più una.</p>
+          <p>Le figlie ereditano attributi, associazioni e generalizzazioni. Con una sola figlia è un sottoinsieme.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Entità o associazione?<span class="fo-tag">Definizione</span></h3>
+          <p>Se la stessa coppia può ripetersi (lo stesso esame sostenuto più volte) serve un'entità: in un'associazione le occorrenze non si ripetono.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="logica" data-t="Progettazione logica">
+      <div class="fo-head"><span class="ch-num">04</span><h2>Progettazione logica</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#logica">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Costo di un'operazione<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>accessi = Σ letture + 2 × Σ scritture</span><span>costo = frequenza × accessi</span></div>
+          <p class="fo-note">Le scritture contano doppio. Si studia solo il 20% delle operazioni più frequenti (Pareto 80:20), nella stessa unità di tempo.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Ridondanza: tenerla o toglierla<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>con:   freq₁ × (accessi op. 1) + freq₂ × (accessi op. 2)</span><span>senza: idem, ricalcolando il dato</span><span>→ vince il totale più basso (più lo spazio della ridondanza)</span></div>
+          <p class="fo-note">Esempio delle slide: 500 × (3×2 + 1) + 2 = 3502 con la ridondanza, 500 × 2×2 + 2 × 5001 = 12002 senza.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Ristrutturazione, in ordine<span class="fo-tag">Definizione</span></h3>
+          <p>1. Analisi delle ridondanze</p>
+          <p>2. Eliminazione delle generalizzazioni</p>
+          <p>3.1 Partizionamento e accorpamento</p>
+          <p>3.2 Scelta degli identificatori principali</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Eliminare una generalizzazione<span class="fo-tag">Definizione</span></h3>
+          <p>Figlie nel genitore: un'entità con attributi opzionali e TIPO (accessi contestuali).</p>
+          <p>Genitore nelle figlie: solo se totale (accessi distinti).</p>
+          <p>Sostituzione con associazioni: (0,1) lato genitore, (1,1) lato figlia.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Identificatore principale<span class="fo-tag">Definizione</span></h3>
+          <p>Senza attributi opzionali, semplice, usato dalle operazioni più frequenti. Se nessuno va bene si aggiunge un codice.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="relazionale" data-t="Il modello relazionale">
+      <div class="fo-head"><span class="ch-num">05</span><h2>Il modello relazionale</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#relazionale">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Chiavi<span class="fo-tag">Definizione</span></h3>
+          <p>Superchiave: nessuna coppia di ennuple con gli stessi valori su K.</p>
+          <p>Chiave: superchiave minimale.</p>
+          <p>Chiave primaria: la chiave scelta, senza valori nulli (sottolineata).</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Vincoli di integrità<span class="fo-tag">Definizione</span></h3>
+          <p>Di dominio (un attributo), di ennupla (una ennupla: Lordo = Ritenute + Netto), di chiave, referenziale (chiave esterna: i valori su X compaiono nella chiave primaria di R2).</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Violazione di un vincolo referenziale<span class="fo-tag">Definizione</span></h3>
+          <p>Di default il DBMS rifiuta l'operazione. Alternative: cancellazione in cascata o valori nulli.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="mapping" data-t="Mapping: dall&#x27;ER al relazionale">
+      <div class="fo-head"><span class="ch-num">06</span><h2>Mapping: dall&#x27;ER al relazionale</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#mapping">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Le regole<span class="fo-tag">Definizione</span></h3>
+          <p>Entità → relazione con i suoi attributi.</p>
+          <p>Molti a molti → relazione con le chiavi delle entità (insieme fanno la chiave) + attributi.</p>
+          <p>Uno a molti con (1,1) → l'associazione entra nell'entità con (1,1) come chiave esterna.</p>
+          <p>Identificazione esterna → la chiave dell'entità esterna entra nella chiave primaria.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Uno a uno<span class="fo-tag">Definizione</span></h3>
+          <p>(0,1)–(1,1): si fonde dal lato con (1,1), niente nulli.</p>
+          <p>(0,1)–(0,1): fondendo servono nulli, in alternativa una relazione a parte.</p>
+          <p>(1,1)–(1,1): da una parte o dall'altra.</p>
+        </article>
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Notazione dello schema logico<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>Impiegato(Matricola, Cognome, Dipartimento*)
+Partecipazione(Impiegato, Progetto, DataInizio)
+-- sottolineato = chiave primaria (qui: le prime colonne)
+-- * = ammette nulli, frecce = chiavi esterne</code></pre></div>
+          <p class="fo-note">Chiave esterna con nulli quando la cardinalità minima è 0.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="algebra" data-t="Algebra relazionale">
+      <div class="fo-head"><span class="ch-num">07</span><h2>Algebra relazionale</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#algebra">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Gli operatori<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>σ_condizione(R)   selezione: righe</span><span>π_attributi(R)    proiezione: colonne</span><span>ρ_nuovo←vecchio(R) ridenominazione</span><span>R ∪ S, R ∩ S, R − S (stessi attributi)</span><span>R ⋈ S   join naturale · R ⋈_cond S theta-join</span><span>R ⟕ S, R ⟖ S, R ⟗ S  join esterni</span></div>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Cardinalità del join<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>0 ≤ |R1 ⋈ R2| ≤ |R1| × |R2|</span><span>B chiave in R2 → ≤ |R1|</span><span>B chiave + vincolo referenziale → = |R1|</span></div>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>«Tutti» con la differenza<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>tutti = candidati − quelli con almeno un caso contrario</span></div>
+          <p class="fo-note">Per confrontare due ennuple della stessa relazione (impiegato e capo) serve la ridenominazione.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Push selections<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>σ_A=10(R1 ⋈ R2) = R1 ⋈ σ_A=10(R2)   (A attributo di R2)</span></div>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Valori nulli<span class="fo-tag">Definizione</span></h3>
+          <p>σ_Età&gt;40 non prende le ennuple con Età NULL: serve OR Età IS NULL.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="sql" data-t="SQL">
+      <div class="fo-head"><span class="ch-num">08</span><h2>SQL</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#sql">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Creare una tabella<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>CREATE TABLE Impiegato (
+  Matricola CHAR(6) PRIMARY KEY,
+  Nome VARCHAR(20) NOT NULL,
+  Stipendio DECIMAL(9,2) CHECK (Stipendio &gt; 0),
+  Dipart VARCHAR(15) REFERENCES Dipartimento(Nome),
+  UNIQUE (Cognome, Nome)
+);</code></pre></div>
+          <p class="fo-note">DECIMAL(i,j): i cifre totali, j dopo la virgola. UNIQUE(Cognome, Nome) = la coppia non si ripete.</p>
+        </article>
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Interrogazione completa<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>SELECT [DISTINCT] attributi, aggregati
+FROM tabelle
+WHERE condizioni sulle righe
+GROUP BY attributi
+HAVING condizioni sui gruppi
+ORDER BY attributi [DESC];</code></pre></div>
+          <p class="fo-note">FROM = prodotto, WHERE = selezione, SELECT = proiezione. Con GROUP BY in SELECT solo attributi di raggruppamento e aggregati.</p>
+        </article>
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Nidificate<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>WHERE x IN (SELECT …)        -- = ANY
+WHERE x &gt; ALL (SELECT …)
+WHERE NOT EXISTS (SELECT … WHERE … = esterna.attr)</code></pre></div>
+          <p class="fo-note">«Tutti» si scrive spesso con NOT EXISTS. Una correlata si riesegue per ogni ennupla esterna.</p>
+        </article>
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>Modifiche<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>INSERT INTO T (a, b) VALUES (1, 'x');
+UPDATE T SET a = a * 1.1 WHERE …;
+DELETE FROM T WHERE …;   -- senza WHERE: tutte
+CREATE VIEW V AS SELECT … WITH CHECK OPTION;</code></pre></div>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Aggregati e NULL<span class="fo-tag">Definizione</span></h3>
+          <p>COUNT(*) tutte le righe; COUNT(A) le righe con A non nullo; COUNT(DISTINCT A) i valori distinti.</p>
+          <p>AVG, SUM, MIN, MAX ignorano i NULL. LIKE: _ un carattere, % zero o più.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Transazioni (ACID)<span class="fo-tag">Definizione</span></h3>
+          <p>Atomicità, Consistenza, Isolamento, Durabilità. Si chiudono con COMMIT WORK o ROLLBACK WORK.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="jdbc" data-t="SQL nei linguaggi e JDBC">
+      <div class="fo-head"><span class="ch-num">09</span><h2>SQL nei linguaggi e JDBC</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#jdbc">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>I quattro passi<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>Class.forName("com.mysql.jdbc.Driver");                  // 1. driver
+Connection con = DriverManager.getConnection(url, user, pwd); // 2. connessione
+Statement query = con.createStatement();                 // 3. istruzione
+ResultSet result = query.executeQuery("select * from Corsi");
+while (result.next()) {                                  // 4. risultati
+  String nomeCorso = result.getString("NomeCorso");
+}</code></pre></div>
+        </article>
+        <article class="fo-item fo-c" data-tipo="sintassi">
+          <h3>PreparedStatement<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>PreparedStatement p = con.prepareStatement(
+  "select * from Corsi where Docente = ?");
+p.setString(1, docente);
+ResultSet r = p.executeQuery();</code></pre></div>
+          <p class="fo-note">Precompilata e con parametri ?: più efficiente e separa istruzione e costanti.</p>
+        </article>
+        <article class="fo-item fo-c wide" data-tipo="sintassi">
+          <h3>Transazioni<span class="fo-tag">Sintassi</span></h3>
+          <div class="fo-code"><pre><code>con.setAutoCommit(false); // le gestisce il programma
+// … istruzioni …
+con.commit();   // oppure con.rollback();</code></pre></div>
+          <p class="fo-note">Non c'è begin transaction: la transazione comincia da sola.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>executeQuery, executeUpdate, execute<span class="fo-tag">Definizione</span></h3>
+          <p>executeQuery: interrogazioni (ResultSet). executeUpdate: aggiornamenti e DDL. execute: istruzioni non note a priori.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Cursore (SQL immerso)<span class="fo-tag">Definizione</span></h3>
+          <p>DECLARE … CURSOR FOR SELECT → OPEN → FETCH … INTO → CLOSE. Non serve per aggiornamenti e query con una sola ennupla.</p>
+        </article>
+      </div>
+    </section>
+    <section class="ch fo-ch" id="fisica" data-t="Progettazione fisica">
+      <div class="fo-head"><span class="ch-num">10</span><h2>Progettazione fisica</h2><a href="Quaderno%20di%20Basi%20di%20Dati.html#fisica">Quaderno →</a></div>
+      <div class="fo-grid">
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Dimensione di file e indici<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>NF = L / (B / R)        blocchi del file</span><span>ND = L / (B / (K + P))  indice denso</span><span>NS = NF / (B / (K + P)) indice sparso</span></div>
+          <p class="fo-note">L record, B blocco, R record, K chiave, P indirizzo.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Ordine di un B-tree<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>p·P + (p − 1)·(Pr + V) ≤ B</span></div>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Ordine di un B+-tree<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>nodo interno:  p·P + (p − 1)·V ≤ B</span><span>foglia:        Pleaf·(Pr + V) + P ≤ B</span></div>
+          <p class="fo-note">P = puntatore a nodo, Pr = puntatore al record, V = valore della chiave. Nello scritto: p = 3, Pleaf = 2.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Split nel B+-tree<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>foglia:  restano j = ⌈(Pleaf + 1)/2⌉ entrate, il j-esimo valore è copiato nel padre</span><span>interno: restano fino a Pj, j = ⌊(p + 1)/2⌋, il j-esimo valore sale senza copia</span></div>
+          <p class="fo-note">Cancellazione con underflow: ridistribuisci con un fratello (prima il sinistro), altrimenti merge.</p>
+        </article>
+        <article class="fo-item fo-f" data-tipo="formula">
+          <h3>Hash: overflow<span class="fo-tag">Formula</span></h3>
+          <div class="fo-math"><span>coefficiente di riempimento = T / (F × B)</span><span>accessi medi = Σ (record × accessi) / T</span></div>
+          <p class="fo-note">T record, B blocchi, F fattore di blocco. Più record per blocco = catene più corte.</p>
+        </article>
+        <article class="fo-item fo-d" data-tipo="definizione">
+          <h3>Indici<span class="fo-tag">Definizione</span></h3>
+          <p>Primario: sul campo dell'ordinamento fisico, di solito sparso, al più uno. Secondario: denso, quanti se ne vuole. Un file hash non ha indice primario.</p>
+        </article>
+      </div>
+    </section>
+    <p class="fo-empty" id="fo-empty" hidden>Nessuna scheda trovata. Prova con un'altra parola o con «Tutto».</p>
+  </main>
+</div>
+
+<script src="../assets/formulario.js"></script>
+</body>
+</html>
