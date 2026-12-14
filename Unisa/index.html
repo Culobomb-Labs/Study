@@ -44,6 +44,7 @@
     />
     <link rel="stylesheet" href="assets/site.css" />
     <link rel="stylesheet" href="assets/home.css" />
+    <link rel="stylesheet" href="assets/carte.css" />
   </head>
   <body>
     <div id="ua-bar" class="ua-bar"></div>
@@ -175,6 +176,8 @@
     <!-- sessione d'esami e "riprendi da dove eri": una sotto l'altra, la seconda è una striscia compatta -->
     <div class="wrap duo">
       <div class="tool" id="sess-card" hidden></div>
+      <!-- flashcard: carte da ripassare oggi in tutti i corsi (assets/carte.js); compare solo a chi le usa -->
+      <div id="carte-oggi" data-carte-oggi hidden></div>
       <div class="resume-cell" id="resume-wrap" hidden>
         <a class="resume" id="resume" href="#">
           <span class="resume-dot" aria-hidden="true"></span>
@@ -468,6 +471,7 @@
     <script src="assets/corsi.js"></script>
     <script src="assets/seminari.js"></script>
     <script src="assets/sessione.js"></script>
+    <script src="assets/carte.js" defer></script>
     <script>
       const COURSES = window.CORSI || [];
       /* Avanzamento: legge le spunte salvate nel browser dalle pagine (capitoli fatti, attività del piano) */

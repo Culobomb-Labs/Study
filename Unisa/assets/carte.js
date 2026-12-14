@@ -1,0 +1,560 @@
+/* Studium · flashcard con ripasso a intervalli.
+   I dati di ogni corso stanno in assets/carte/<corso>.js e si registrano con UaCarte.mazzo({ ... }).
+   Qui c'è tutto il resto, uguale per tutti i corsi:
+   - il calendario dei ripassi (una versione semplice di SM-2): dopo ogni carta si dice com'è andata
+     (Non la sapevo / Così così / La sapevo) e la carta torna oggi, domani o tra qualche giorno, sempre più avanti
+     quando la sai;
+   - la scheda "Flashcard" nella pagina Quiz del corso (UaCarte.inQuiz), con le carte divise per capitolo e parte;
+   - il riquadro "Ripasso di oggi" in Home e nella Sessione (UaCarte.riquadro), con le carte da ripassare di tutti
+     i corsi, che si ripassano in un pannello sopra la pagina.
+   I ripassi si salvano in localStorage[store] (es. "quiz-bd-carte"): le chiavi "quiz-..." si sincronizzano già
+   tra i dispositivi quando si è fatto l'accesso (vedi assets/site/05-account.js). */
+(function () {
+  "use strict";
+
+  /* mazzi del sito: un file assets/carte/<nome>.js per corso, con la sua chiave dei ripassi (uguale a "store"
+     nel file). Il riquadro di Home e Sessione scarica solo i mazzi già iniziati su questo dispositivo (o arrivati
+     dall'account): chi non usa le flashcard non scarica niente in più. */
+  const MAZZI_SITO = {
+    bd: "quiz-bd-carte",
+    is: "quiz-ingsw-carte",
+    pd: "quiz-pd-carte",
+    so: "quiz-so-carte"
+  };
+  const GIRO = 15; // carte in un giro di un capitolo
+  const OGGI_MAX = 60; // carte al massimo in un giro del ripasso di oggi
+  const SAI = 3; // una carta la "sai" quando torna tra almeno 3 giorni
+  const RIPETI = 2; // in un giro una carta non saputa torna al massimo 2 volte
+
+  const SCRIPT = document.currentScript;
+  const ASSETS = SCRIPT && SCRIPT.src ? SCRIPT.src.replace(/carte\.js(\?.*)?$/, "") : "assets/";
+  const ROOT = ASSETS.replace(/assets\/$/, "");
+
+  /* ---------------- utilità ---------------- */
+  const esc = s =>
+    String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  // testo della carta: `codice` e a capo con \n
+  const fmt = s =>
+    esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\n/g, "<br>");
+  const plain = s => String(s).replace(/`/g, "");
+  const shuffle = a => {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  // id stabile di una carta: dipende da capitolo e fronte (come le domande dei quiz)
+  const cid = k => {
+    let h = 5381;
+    const t = k.c + "|" + k.f;
+    for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+  const pad = n => String(n).padStart(2, "0");
+  const dayStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => dayStr(new Date());
+  const addDays = (s, n) => {
+    const [y, m, d] = s.split("-").map(Number);
+    return dayStr(new Date(y, m - 1, d + n));
+  };
+  const quando = i => (i <= 0 ? "ancora oggi" : i === 1 ? "domani" : `tra ${i} giorni`);
+  const carte = n => (n === 1 ? "1 carta" : `${n} carte`);
+
+  const ICON = {
+    carte:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="13" height="15" rx="2.5"/><path d="M7.5 3.5h9a3 3 0 0 1 3 3v11"/></svg>',
+    gira: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>',
+    no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
+    mid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13c2.3-3 4.7-3 7 0s4.7 3 7 0"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    domande:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>'
+  };
+
+  /* ---------------- mazzi e ripassi salvati ---------------- */
+  const MAZZI = {}; // corso → mazzo
+  function mazzo(m) {
+    m.carte.forEach(k => {
+      k.id = cid(k);
+      k.m = m;
+    });
+    m.cap = id => m.capitoli.find(c => c.id === id);
+    MAZZI[m.corso] = m;
+  }
+  function load(m) {
+    try {
+      const x = JSON.parse(localStorage.getItem(m.store));
+      return x && x.c ? x : { c: {} };
+    } catch (e) {
+      return { c: {} };
+    }
+  }
+  function save(m, st) {
+    try {
+      localStorage.setItem(m.store, JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  /* Calendario dei ripassi. Stato di una carta: i = intervallo in giorni, e = facilità, d = giorno in cui torna,
+     n = volte ripassata, l = volte dimenticata. Una carta senza stato è nuova.
+     - Non la sapevo: torna ancora oggi (nello stesso giro) e la facilità scende;
+     - Così così: torna presto (intervallo × 1,2, almeno domani);
+     - La sapevo: l'intervallo si moltiplica per la facilità (nuova: tra 2 giorni).
+     Ripassata prima del giorno previsto (giro in più) cambia solo se non la sapevi. */
+  function next(s, g, t) {
+    if (s && s.d > t) {
+      if (g > 0) return s;
+      return { i: 1, e: Math.max(1.3, s.e - 0.2), d: addDays(t, 1), n: s.n + 1, l: s.l + 1 };
+    }
+    let i,
+      e = s ? s.e : 2.5;
+    if (g === 0) {
+      i = 0;
+      if (s) e -= 0.2;
+    } else if (!s) i = g === 1 ? 1 : 2;
+    else if (s.i === 0) i = 1;
+    else if (g === 1) {
+      i = Math.max(1, Math.round(s.i * 1.2));
+      e -= 0.15;
+    } else i = Math.max(s.i + 1, Math.round(s.i * e));
+    e = Math.round(Math.max(1.3, e) * 100) / 100;
+    i = Math.min(i, 180);
+    return { i, e, d: addDays(t, i), n: (s ? s.n : 0) + 1, l: (s ? s.l : 0) + (g === 0 ? 1 : 0) };
+  }
+  const isDue = (s, t) => !!s && s.d <= t;
+  const known = s => !!s && s.i >= SAI;
+
+  // unità: un capitolo intero ("er") o una sua parte ("er-2")
+  function unitCards(m, uid) {
+    const [c, p] = uid.split("-");
+    return m.carte.filter(k => k.c === c && (!p || k.pt === Number(p)));
+  }
+  function stats(list, st, t) {
+    let due = 0,
+      nuove = 0,
+      sai = 0;
+    list.forEach(k => {
+      const s = st.c[k.id];
+      if (!s) nuove++;
+      else if (isDue(s, t)) due++;
+      if (known(s)) sai++;
+    });
+    return { n: list.length, due, nuove, sai };
+  }
+  // giro di un'unità: prima le carte da ripassare, poi le nuove (in ordine di quaderno); se non ce ne sono,
+  // un giro in più con quelle che tornano prima
+  function makeGiro(m, uid) {
+    const st = load(m),
+      t = today(),
+      list = unitCards(m, uid);
+    const due = shuffle(list.filter(k => isDue(st.c[k.id], t)));
+    const nuove = list.filter(k => !st.c[k.id]);
+    let out = due.slice(0, GIRO * 2);
+    if (out.length < GIRO) out = out.concat(nuove.slice(0, GIRO - out.length));
+    if (out.length) return { items: out, extra: false };
+    const rest = list.slice().sort((a, b) => (st.c[a.id].d < st.c[b.id].d ? -1 : 1));
+    return { items: shuffle(rest.slice(0, GIRO)), extra: true };
+  }
+  // carte da ripassare oggi in tutti i mazzi caricati, mescolate tra i corsi
+  function dueAll() {
+    const t = today();
+    let out = [];
+    Object.values(MAZZI).forEach(m => {
+      const st = load(m);
+      out = out.concat(m.carte.filter(k => isDue(st.c[k.id], t)));
+    });
+    return shuffle(out).slice(0, OGGI_MAX);
+  }
+  function dueOn(m, day) {
+    const st = load(m);
+    return m.carte.filter(k => isDue(st.c[k.id], day)).length;
+  }
+
+  /* ---------------- un giro di carte ----------------
+     Si vede il fronte; "Mostra la risposta" (o un tocco sulla carta, o Spazio) gira la carta; poi si sceglie
+     com'è andata (anche con i tasti 1, 2, 3). Le carte non sapute tornano più avanti nello stesso giro. */
+  function giro(box, opt) {
+    const queue = opt.items.slice(),
+      total = queue.length,
+      again = {},
+      tally = [0, 0, 0];
+    let pos = 0,
+      done = 0,
+      shown = false,
+      cur = null;
+    document.body.classList.add("fc-running");
+
+    function head() {
+      return `<div class="fc-top">
+          <button type="button" class="fc-back">${opt.backLabel}</button>
+          <span class="fc-count">${Math.min(done + 1, total)} / ${total}</span>
+        </div>
+        <div class="fc-bar" aria-hidden="true"><i style="width:${(100 * done) / total}%"></i></div>`;
+    }
+    function draw() {
+      cur = queue[pos];
+      shown = false;
+      const m = cur.m,
+        c = m.cap(cur.c),
+        s = load(m).c[cur.id],
+        part = c.parts && cur.pt ? ` · parte ${cur.pt}` : "";
+      const tag = `${opt.multi ? `<b>${esc(m.corso)}</b> · ` : ""}${c.n} · ${esc(c.t)}${part}`;
+      const nuova = !s ? `<span class="fc-new">nuova</span>` : "";
+      const quad =
+        opt.quaderno && m.quaderno
+          ? `<a class="fc-quad" href="${ROOT}${encodeURI(m.quaderno)}?trova=${encodeURIComponent(plain(cur.f))}&risp=${encodeURIComponent(plain(cur.r).slice(0, 300))}&da=quiz#${cur.c}">Rivedi nel quaderno (cap. ${c.n}) →</a>`
+          : "";
+      // la carta ha due facce che si girano; dietro, una o due carte "di mazzo" finché ne restano
+      const left = queue.length - pos - 1,
+        ghosts = `${left > 0 ? '<span class="fc-ghost" aria-hidden="true"></span>' : ""}${left > 1 ? '<span class="fc-ghost two" aria-hidden="true"></span>' : ""}`;
+      box.innerHTML = `${head()}
+        <div class="fc-stage" style="--c:${m.colore}">
+          ${ghosts}
+          <article class="fc-card" tabindex="0" aria-label="Carta: tocca per vedere la risposta">
+            <div class="fc-inner">
+              <div class="fc-face fc-fr">
+                <p class="fc-tag">${tag}${nuova}</p>
+                <h2 class="fc-f">${fmt(cur.f)}</h2>
+                <p class="fc-hint">${ICON.gira}Rispondi a mente, poi tocca la carta</p>
+              </div>
+              <div class="fc-face fc-bk" aria-hidden="true">
+                <p class="fc-tag"><span class="fc-ans">Risposta</span>${c.n} · ${esc(c.t)}${part}</p>
+                <p class="fc-q">${fmt(cur.f)}</p>
+                <div class="fc-r"><p>${fmt(cur.r)}</p></div>
+                ${quad}
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="fc-act">
+          <button type="button" class="fc-show">Mostra la risposta</button>
+        </div>`;
+      box.querySelector(".fc-back").onclick = exit;
+      box.querySelector(".fc-show").onclick = reveal;
+      const card = box.querySelector(".fc-card");
+      card.onclick = e => {
+        if (!e.target.closest("a")) reveal();
+      };
+    }
+    function reveal() {
+      if (shown) return;
+      shown = true;
+      const m = cur.m,
+        t = today(),
+        s = load(m).c[cur.id],
+        early = s && s.d > t;
+      const card = box.querySelector(".fc-card");
+      card.classList.add("open");
+      card.querySelector(".fc-fr").setAttribute("aria-hidden", "true");
+      card.querySelector(".fc-bk").removeAttribute("aria-hidden");
+      card.removeAttribute("aria-label");
+      const lbl = g => {
+        const n = next(s, g, t);
+        return early && g > 0 ? "resta com’è" : quando(n.d === t ? 0 : n.i);
+      };
+      box.querySelector(".fc-act").innerHTML =
+        `<div class="fc-grades" role="group" aria-label="Com’è andata?">
+          <button type="button" class="fc-g no" data-g="0"><i aria-hidden="true">${ICON.no}</i><b>Non la sapevo</b><small>${lbl(0)}</small></button>
+          <button type="button" class="fc-g mid" data-g="1"><i aria-hidden="true">${ICON.mid}</i><b>Così così</b><small>${lbl(1)}</small></button>
+          <button type="button" class="fc-g ok" data-g="2"><i aria-hidden="true">${ICON.ok}</i><b>La sapevo</b><small>${lbl(2)}</small></button>
+        </div>`;
+      box.querySelectorAll(".fc-g").forEach(b => (b.onclick = () => grade(Number(b.dataset.g))));
+    }
+    function grade(g) {
+      const m = cur.m,
+        st = load(m),
+        t = today();
+      st.c[cur.id] = next(st.c[cur.id], g, t);
+      save(m, st);
+      tally[g]++;
+      // non saputa: torna 3 carte più avanti (al massimo RIPETI volte in un giro)
+      if (g === 0 && (again[cur.id] || 0) < RIPETI) {
+        again[cur.id] = (again[cur.id] || 0) + 1;
+        queue.splice(Math.min(queue.length, pos + 4), 0, cur);
+      } else done++;
+      pos++;
+      if (pos < queue.length) draw();
+      else end();
+    }
+    // la fine del giro resta "dentro" il giro (niente selettore e testo del quiz) finché non si esce
+    function end() {
+      cur = null;
+      const tom = addDays(today(), 1);
+      const decks = [...new Set(opt.items.map(k => k.m))];
+      const domani = decks.reduce((a, m) => a + dueOn(m, tom), 0);
+      const row = (n, cls, t) => (n ? `<span class="fc-sum-${cls}"><b>${n}</b> ${t}</span>` : "");
+      box.innerHTML = `<div class="fc-end">
+          <p class="fc-tag">Giro finito</p>
+          <h2>${carte(total)} ${total === 1 ? "ripassata" : "ripassate"}</h2>
+          <div class="fc-sum">${row(tally[2], "ok", "la sapevi")}${row(tally[1], "mid", "così così")}${row(tally[0], "no", "da rivedere")}</div>
+          <p class="fc-end-p">${domani ? `Domani ${domani === 1 ? "c’è" : "ci sono"} <b>${carte(domani)}</b> da ripassare.` : "Domani non ci sono carte da ripassare."} Le carte che sai tornano tra qualche giorno, poi tra settimane.</p>
+          <div class="fc-end-act"><button type="button" class="fc-show fc-done">${opt.doneLabel}</button></div>
+        </div>`;
+      box.querySelector(".fc-done").onclick = () => {
+        document.body.classList.remove("fc-running");
+        opt.onExit(true);
+      };
+      if (opt.onEnd) opt.onEnd();
+    }
+    function exit() {
+      cur = null;
+      document.body.classList.remove("fc-running");
+      opt.onExit(false);
+    }
+    function key(e) {
+      if (!box.isConnected) return document.removeEventListener("keydown", key);
+      if (!cur || e.target.closest("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!shown && (e.key === " " || e.key === "Enter")) {
+        e.preventDefault();
+        reveal();
+      } else if (shown && /^[123]$/.test(e.key)) grade(Number(e.key) - 1);
+    }
+    document.addEventListener("keydown", key);
+    draw();
+  }
+
+  /* ---------------- scheda Flashcard nella pagina Quiz ----------------
+     Selettore "Domande | Flashcard" sopra il quiz (nascosto durante un giro). La scelta resta finché si resta
+     nella pagina (sessionStorage) e il link Quiz XX.html#carte apre direttamente le flashcard. */
+  function inQuiz(corso) {
+    const m = MAZZI[corso],
+      app = document.getElementById("app");
+    if (!m || !app) return;
+    const MODE = "fc-scheda-" + corso.toLowerCase();
+    const sw = document.createElement("div");
+    sw.className = "fc-sw";
+    sw.setAttribute("role", "tablist");
+    sw.setAttribute("aria-label", "Domande o flashcard");
+    sw.style.setProperty("--c", m.colore);
+    sw.innerHTML = `<button type="button" role="tab" data-v="quiz">${ICON.domande}<span>Domande</span></button><button type="button" role="tab" data-v="carte">${ICON.carte}<span>Flashcard</span></button>`;
+    const fc = document.createElement("section");
+    fc.className = "fc-app";
+    fc.setAttribute("aria-live", "polite");
+    app.before(sw);
+    app.after(fc);
+
+    function setMode(v, scroll) {
+      try {
+        sessionStorage.setItem(MODE, v);
+      } catch (e) {}
+      sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+      app.hidden = v === "carte";
+      fc.hidden = v !== "carte";
+      if (v === "carte") home();
+      if (scroll) sw.scrollIntoView({ block: "nearest" });
+    }
+    sw.querySelectorAll("button").forEach(b => (b.onclick = () => setMode(b.dataset.v)));
+
+    function chip(uid, title, sub, st, t) {
+      const x = stats(unitCards(m, uid), st, t);
+      const line = [carte(x.n), x.nuove ? `${x.nuove} ${x.nuove === 1 ? "nuova" : "nuove"}` : ""]
+        .filter(Boolean)
+        .join(" · ");
+      return `<button class="chap" type="button" data-u="${uid}"><span class="n">${sub}</span><span class="t">${esc(title)}</span><span class="s">${line}</span><span class="s">le sai <b class="${x.sai === x.n ? "" : "mid"}">${x.sai}/${x.n}</b>${x.due ? ` · <span class="fc-due">${x.due} da ripassare oggi</span>` : ""}</span><span class="m"><i style="width:${(100 * x.sai) / x.n}%"></i></span></button>`;
+    }
+    function bindChips(back) {
+      fc.querySelectorAll(".chap").forEach(b => {
+        b.onclick = () => {
+          const uid = b.dataset.u,
+            c = m.cap(uid);
+          if (c && c.parts && !uid.includes("-") && !b.dataset.all) return parts(c);
+          start(uid, back);
+        };
+      });
+    }
+    function home() {
+      const st = load(m),
+        t = today(),
+        due = m.carte.filter(k => isDue(st.c[k.id], t)).length;
+      const list = m.capitoli
+        .map(c => {
+          const head = chip(c.id, c.t, c.n, st, t);
+          return c.parts
+            ? head.replace(
+                '<span class="s">',
+                `<span class="s parte">${c.parts.length} parti · scegli quale ripassare</span><span class="s">`
+              )
+            : head;
+        })
+        .join("");
+      fc.innerHTML = `
+        ${due ? `<div class="fc-today" style="--c:${m.colore}"><p><b>Ripasso di oggi</b> · ${carte(due)} di ${esc(m.nome)} da ripassare.</p><button class="btn" type="button" id="fc-go-due">Ripassa →</button></div>` : ""}
+        <p class="label">Un capitolo alla volta</p>
+        <div class="chaps">${list}</div>
+        <p class="note">Come funzionano: leggi la domanda, rispondi a mente e gira la carta. Poi di’ com’è andata: le carte che non sapevi tornano presto, quelle che sai tornano dopo qualche giorno e poi dopo settimane. Ogni giro di un capitolo ha fino a ${GIRO} carte, prima quelle da ripassare e poi le nuove.<br>Le carte da ripassare di tutti i corsi le trovi ogni giorno anche in Home e nella Sessione.</p>`;
+      bindChips(home);
+      const go = fc.querySelector("#fc-go-due");
+      if (go)
+        go.onclick = () => {
+          const items = shuffle(m.carte.filter(k => isDue(load(m).c[k.id], today())));
+          run({ items, extra: false }, home);
+        };
+    }
+    function parts(c) {
+      const st = load(m),
+        t = today();
+      fc.innerHTML = `
+        <button type="button" class="backq fc-backq">← Tutte le flashcard</button>
+        <p class="label">${c.n} · ${esc(c.t)}</p>
+        <h2 class="q">Quale parte vuoi ripassare?</h2>
+        <div class="chaps">${c.parts.map((p, i) => chip(`${c.id}-${i + 1}`, p, `${c.n}.${i + 1}`, st, t)).join("")}${chip(c.id, "Tutto il capitolo", c.n, st, t).replace("<button", '<button data-all="1"')}</div>`;
+      fc.querySelector(".fc-backq").onclick = home;
+      bindChips(() => parts(c));
+      window.scrollTo({ top: 0 });
+    }
+    function start(uid, back) {
+      run(makeGiro(m, uid), back);
+    }
+    function run(g, back) {
+      sw.hidden = true;
+      giro(fc, {
+        items: g.items,
+        quaderno: true,
+        backLabel: "← Tutte le flashcard",
+        doneLabel: "Torna alle flashcard",
+        onExit: () => {
+          sw.hidden = false;
+          back();
+          window.scrollTo({ top: 0 });
+        }
+      });
+      if (g.extra) {
+        const p = document.createElement("p");
+        p.className = "fc-extra";
+        p.textContent =
+          "Per oggi qui non c’è niente da ripassare: questo è un giro in più, con le carte che tornerebbero prima.";
+        fc.querySelector(".fc-bar").after(p);
+      }
+      window.scrollTo({ top: 0 });
+    }
+
+    let v = "quiz";
+    try {
+      v = sessionStorage.getItem(MODE) || "quiz";
+    } catch (e) {}
+    if (location.hash === "#carte") {
+      v = "carte";
+      try {
+        history.replaceState(history.state, "", location.pathname + location.search);
+      } catch (e) {}
+    }
+    setMode(v);
+    // ripassi arrivati da un altro dispositivo: ridisegno l'elenco (non durante un giro)
+    window.addEventListener("ua-cloud-changed", () => {
+      if (!fc.hidden && !document.body.classList.contains("fc-running")) home();
+    });
+  }
+
+  /* ---------------- riquadro "Ripasso di oggi" (Home e Sessione) ----------------
+     Si vede solo a chi ha già iniziato almeno un mazzo. Con carte da ripassare: quante sono, divise per corso,
+     e "Ripassa" apre un pannello sopra la pagina con un giro di tutte, mescolate. Senza: un riquadro piccolo
+     che dice quante ce ne sono domani. */
+  let loading = null;
+  function loadAll() {
+    if (!loading)
+      loading = Promise.all(
+        Object.keys(MAZZI_SITO)
+          .filter(n => {
+            try {
+              return !!localStorage.getItem(MAZZI_SITO[n]);
+            } catch (e) {
+              return false;
+            }
+          })
+          .map(
+            n =>
+              new Promise(ok => {
+                if (document.querySelector(`script[src$="carte/${n}.js"]`)) return ok();
+                const s = document.createElement("script");
+                s.src = `${ASSETS}carte/${n}.js`;
+                s.onload = s.onerror = ok;
+                document.head.append(s);
+              })
+          )
+      );
+    return loading;
+  }
+  function riquadro(el) {
+    if (!el) return;
+    loadAll().then(() => draw());
+    function draw() {
+      const t = today(),
+        tom = addDays(t, 1),
+        decks = Object.values(MAZZI).filter(m => Object.keys(load(m).c).length);
+      if (!decks.length) {
+        el.hidden = true;
+        el.innerHTML = "";
+        return;
+      }
+      const per = decks.map(m => ({ m, n: dueOn(m, t) })).filter(x => x.n);
+      const due = per.reduce((a, x) => a + x.n, 0);
+      const domani = decks.reduce((a, m) => a + dueOn(m, tom), 0) - due;
+      el.hidden = false;
+      el.innerHTML = due
+        ? `<div class="fc-oggi">
+            <div class="fc-oggi-head"><span class="fc-oggi-ic">${ICON.carte}</span><span class="fc-oggi-k">Flashcard · Ripasso di oggi</span></div>
+            <div class="fc-oggi-t">${carte(due)} da ripassare</div>
+            <div class="fc-oggi-foot">
+              <div class="fc-oggi-chips">${per.map(x => `<span class="fc-oggi-chip" style="--c:${x.m.colore}"><i></i>${esc(x.m.corso)} ${x.n}</span>`).join("")}</div>
+              <button type="button" class="fc-oggi-btn">Ripassa <span aria-hidden="true">→</span></button>
+            </div>
+          </div>`
+        : `<div class="fc-oggi fc-oggi-ok">
+            <span class="fc-oggi-ic">${ICON.carte}</span>
+            <div><div class="fc-oggi-k">Flashcard · Ripasso di oggi</div><p>Fatto per oggi.${domani > 0 ? ` Domani ${domani === 1 ? "c’è" : "ci sono"} ${carte(domani)} da ripassare.` : ""}</p></div>
+          </div>`;
+      const b = el.querySelector(".fc-oggi-btn");
+      if (b) b.onclick = () => overlay(draw);
+    }
+    // ripassi arrivati dall'account: possono esserci mazzi nuovi da scaricare
+    window.addEventListener("ua-cloud-changed", () => {
+      if (!el.isConnected || document.querySelector(".fc-ov")) return;
+      loading = null;
+      loadAll().then(() => draw());
+    });
+  }
+  // pannello sopra la pagina con il giro delle carte di oggi; ✕, Esc o "Fatto" lo chiudono
+  function overlay(after) {
+    const items = dueAll();
+    if (!items.length) return after();
+    const ov = document.createElement("div");
+    ov.className = "fc-ov";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "Ripasso di oggi");
+    ov.innerHTML = `<div class="fc-ov-in"><p class="fc-ov-k">Ripasso di oggi</p><div class="fc-ov-box"></div></div>`;
+    document.body.append(ov);
+    document.documentElement.classList.add("fc-lock");
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      document.documentElement.classList.remove("fc-lock");
+      document.body.classList.remove("fc-running");
+      ov.remove();
+      after();
+    };
+    function onKey(e) {
+      if (e.key === "Escape") close();
+    }
+    document.addEventListener("keydown", onKey);
+    giro(ov.querySelector(".fc-ov-box"), {
+      items,
+      multi: true,
+      quaderno: false,
+      backLabel: "✕ Chiudi",
+      doneLabel: "Fatto",
+      onExit: close
+    });
+    requestAnimationFrame(() => ov.classList.add("in"));
+  }
+
+  window.UaCarte = { mazzo, inQuiz, riquadro, load, next };
+
+  // Home: il riquadro ha l'attributo data-carte-oggi (la Sessione lo disegna da sola, vedi sessione.html)
+  const auto = () => document.querySelectorAll("[data-carte-oggi]").forEach(el => riquadro(el));
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", auto);
+  else auto();
+})();

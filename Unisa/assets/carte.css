@@ -1,0 +1,671 @@
+/* Studium · stile delle flashcard (assets/carte.js): selettore e scheda nella pagina Quiz, la carta, il riquadro
+   "Ripasso di oggi" di Home e Sessione e il pannello del ripasso.
+   Usa i colori comuni del sito (--ua-..., assets/site.css); --c è il colore del corso.
+   Indice: colori · selettore Domande/Flashcard · scheda nel Quiz · carta e voti · fine del giro · riquadro · pannello */
+
+/* ---------------- colori ---------------- */
+:root {
+  --fc-ok: #22744a;
+  --fc-ok-bg: #e3f2e9;
+  --fc-mid: #8a5a00;
+  --fc-mid-bg: #f6ecd6;
+  --fc-no: #b3261e;
+  --fc-no-bg: #fbe9e7;
+  --fc-card: var(--surface, var(--ua-bg, #fff));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fc-ok: #6fd398;
+    --fc-ok-bg: #15291e;
+    --fc-mid: #e8c16f;
+    --fc-mid-bg: #2e2513;
+    --fc-no: #ff8a80;
+    --fc-no-bg: #33191a;
+  }
+}
+:root[data-theme="dark"] {
+  --fc-ok: #6fd398;
+  --fc-ok-bg: #15291e;
+  --fc-mid: #e8c16f;
+  --fc-mid-bg: #2e2513;
+  --fc-no: #ff8a80;
+  --fc-no-bg: #33191a;
+}
+
+/* ---------------- selettore Domande | Flashcard (pagina Quiz) ----------------
+   Pillola come quella della Bacheca; la voce attiva è piena del colore del corso. */
+.fc-sw {
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  margin: 26px 0 22px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--ua-soft, #eef1f4);
+  border: 1px solid var(--ua-line, #dde1e6);
+}
+.fc-sw[hidden],
+body.running .fc-sw,
+body.fc-running .fc-sw,
+body.fc-running .lede {
+  display: none;
+}
+.fc-sw button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ua-ink, #111418);
+  font: 500 14px/1 var(--ua-font, system-ui, sans-serif);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.fc-sw svg {
+  width: 17px;
+  height: 17px;
+  color: var(--c);
+}
+.fc-sw button[aria-selected="true"] {
+  background: var(--c);
+  color: #fff;
+  box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--c) 80%, transparent);
+}
+.fc-sw button[aria-selected="true"] svg {
+  color: inherit;
+}
+.fc-sw button:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .fc-sw button:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--c) 10%, transparent);
+  }
+}
+:root[data-theme="dark"] .fc-sw button[aria-selected="true"] {
+  color: #0e1012;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fc-sw button[aria-selected="true"] {
+    color: #0e1012;
+  }
+}
+
+/* ---------------- scheda nel Quiz ---------------- */
+.fc-app[hidden] {
+  display: none;
+}
+.fc-today {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 22px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--ua-line, #dde1e6));
+  background: color-mix(in srgb, var(--c) 8%, var(--fc-card));
+}
+.fc-today p {
+  margin: 0;
+  font-size: 15px;
+}
+.fc-due {
+  color: var(--c);
+}
+.fc-extra {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--ua-muted, #5b6370);
+}
+
+/* ---------------- un giro: barra, carta e voti ----------------
+   La carta è un mazzo: dietro si intravedono una o due carte finché ne restano. Ha due facce (domanda e risposta)
+   nella stessa cella della griglia, così è alta quanto la più lunga; toccandola si gira in 3D. I voti compaiono
+   solo dopo, sotto la carta. */
+.fc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.fc-back {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  color: var(--ua-muted, #5b6370);
+  font: 500 14px/1.2 var(--ua-font, system-ui, sans-serif);
+  cursor: pointer;
+}
+.fc-back:hover {
+  color: var(--ua-ink, #111418);
+}
+.fc-count {
+  font: 500 12.5px/1 var(--ua-mono, ui-monospace, monospace);
+  color: var(--ua-muted, #5b6370);
+}
+.fc-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ua-line, #dde1e6);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+.fc-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c, var(--ua-ink));
+  transition: width 0.35s var(--ua-ease, ease);
+}
+.fc-ov .fc-bar i {
+  background: linear-gradient(90deg, var(--ua-b1), var(--ua-b2));
+}
+
+/* il mazzo */
+.fc-stage {
+  position: relative;
+  padding-bottom: 22px;
+  perspective: 1400px;
+  animation: fcIn 0.3s var(--ua-ease, ease) both;
+}
+.fc-ghost {
+  position: absolute;
+  inset: 0 0 22px;
+  border-radius: 22px;
+  border: 1px solid var(--ua-line, #dde1e6);
+  background: var(--fc-card);
+  transform: translateY(11px) scale(0.955);
+  opacity: 0.85;
+  box-shadow: 0 10px 24px -20px rgba(17, 20, 24, 0.5);
+}
+.fc-ghost.two {
+  transform: translateY(21px) scale(0.91);
+  opacity: 0.5;
+}
+@keyframes fcIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* la carta e le sue due facce */
+.fc-card {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  border-radius: 22px;
+  -webkit-tap-highlight-color: transparent;
+}
+.fc-card.open {
+  cursor: default;
+}
+.fc-card:focus {
+  outline: none;
+}
+.fc-card:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 4px;
+}
+.fc-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.fc-card.open .fc-inner {
+  transform: rotateY(180deg);
+}
+@media (hover: hover) {
+  .fc-card:not(.open):hover .fc-inner {
+    transform: translateY(-2px);
+  }
+}
+.fc-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  padding: 22px 24px 22px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--c) 22%, var(--ua-line, #dde1e6));
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  box-shadow:
+    0 1px 2px rgba(17, 20, 24, 0.05),
+    0 22px 44px -28px color-mix(in srgb, var(--c) 60%, rgba(17, 20, 24, 0.5));
+}
+.fc-fr {
+  background:
+    radial-gradient(130% 90% at 100% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--c) 7%, transparent), transparent 70%),
+    var(--fc-card);
+}
+.fc-bk {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 7%, transparent), transparent 40%), var(--fc-card);
+}
+.fc-tag {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0 0 14px;
+  font: 500 11.5px/1.4 var(--ua-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ua-muted, #5b6370);
+}
+.fc-tag b {
+  font-weight: 600;
+  color: var(--c);
+}
+.fc-new,
+.fc-ans {
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  letter-spacing: 0.03em;
+}
+.fc-ans {
+  color: #fff;
+  background: var(--c);
+}
+:root[data-theme="dark"] .fc-ans {
+  color: #0e1012;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fc-ans {
+    color: #0e1012;
+  }
+}
+/* domanda: grande, al centro della carta */
+.fc-f {
+  margin: auto 0;
+  padding: 14px 0;
+  font-family: var(--f-display, "Schibsted Grotesk", system-ui, sans-serif);
+  font-weight: 700;
+  font-size: clamp(22px, 5.6vw, 27px);
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--ua-ink, #111418);
+  text-wrap: balance;
+}
+.fc-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ua-muted, #5b6370);
+}
+.fc-hint svg {
+  width: 16px;
+  height: 16px;
+  color: var(--c);
+}
+/* retro: la domanda in piccolo, poi la risposta */
+.fc-q {
+  margin: 0 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--c) 30%, var(--ua-line, #dde1e6));
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ua-muted, #5b6370);
+}
+.fc-r p {
+  margin: 0;
+  font-size: 17.5px;
+  line-height: 1.6;
+  color: var(--ua-ink, #111418);
+}
+.fc-card code {
+  font-family: var(--ua-mono, ui-monospace, monospace);
+  font-size: 0.88em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: var(--ua-ink, #111418);
+  background: color-mix(in srgb, var(--c) 10%, var(--ua-soft, #eef1f4));
+}
+.fc-quad {
+  margin-top: auto;
+  padding-top: 16px;
+  align-self: flex-start;
+  font-size: 13.5px;
+  color: var(--c);
+  text-decoration: none;
+}
+.fc-quad:hover {
+  text-decoration: underline;
+}
+
+/* pulsanti sotto la carta */
+.fc-act {
+  margin-top: 14px;
+}
+.fc-show {
+  appearance: none;
+  width: 100%;
+  padding: 15px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ua-ink, #111418);
+  color: var(--ua-bg, #fff);
+  font: 600 15.5px/1 var(--ua-font, system-ui, sans-serif);
+  cursor: pointer;
+  transition: transform 0.2s var(--ua-ease, ease);
+}
+.fc-show:hover {
+  transform: translateY(-1px);
+}
+.fc-show:focus-visible,
+.fc-g:focus-visible {
+  outline: 2px solid var(--ua-ink, #111418);
+  outline-offset: 2px;
+}
+.fc-grades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  animation: fcIn 0.3s 0.2s var(--ua-ease, ease) both;
+}
+.fc-g {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 6px 11px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  font-family: var(--ua-font, system-ui, sans-serif);
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--ua-ease, ease),
+    box-shadow 0.15s;
+}
+.fc-g:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -14px currentColor;
+}
+.fc-g:active {
+  transform: scale(0.97);
+}
+.fc-g i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--fc-card);
+  background: var(--g);
+}
+.fc-g i svg {
+  width: 16px;
+  height: 16px;
+}
+.fc-g b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.fc-g small {
+  font: 400 11.5px/1.2 var(--ua-mono, ui-monospace, monospace);
+  opacity: 0.85;
+}
+.fc-g.no {
+  --g: var(--fc-no);
+  color: var(--fc-no);
+  background: var(--fc-no-bg);
+  border-color: color-mix(in srgb, var(--fc-no) 22%, transparent);
+}
+.fc-g.mid {
+  --g: var(--fc-mid);
+  color: var(--fc-mid);
+  background: var(--fc-mid-bg);
+  border-color: color-mix(in srgb, var(--fc-mid) 22%, transparent);
+}
+.fc-g.ok {
+  --g: var(--fc-ok);
+  color: var(--fc-ok);
+  background: var(--fc-ok-bg);
+  border-color: color-mix(in srgb, var(--fc-ok) 22%, transparent);
+}
+
+/* ---------------- fine del giro ---------------- */
+.fc-end {
+  padding: 26px 22px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--ua-line, #dde1e6);
+  background: var(--fc-card);
+  animation: fcIn 0.28s var(--ua-ease, ease) both;
+}
+.fc-end h2 {
+  margin: 0 0 14px;
+  font-family: var(--f-display, "Schibsted Grotesk", system-ui, sans-serif);
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.fc-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc-sum span {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.fc-sum-ok {
+  color: var(--fc-ok);
+  background: var(--fc-ok-bg);
+}
+.fc-sum-mid {
+  color: var(--fc-mid);
+  background: var(--fc-mid-bg);
+}
+.fc-sum-no {
+  color: var(--fc-no);
+  background: var(--fc-no-bg);
+}
+.fc-end-p {
+  margin: 16px 0 0;
+  font-size: 14.5px;
+  color: var(--ua-muted, #5b6370);
+}
+.fc-end-p b {
+  color: var(--ua-ink, #111418);
+}
+.fc-end-act {
+  margin-top: 20px;
+}
+
+/* ---------------- riquadro "Ripasso di oggi" (Home e Sessione) ----------------
+   Più piccolo della card della Sessione, con lo stesso bordo oro. */
+[data-carte-oggi][hidden] {
+  display: none;
+}
+.fc-oggi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  color: var(--ua-ink, #111418);
+  background:
+    linear-gradient(var(--fc-card), var(--fc-card)) padding-box,
+    linear-gradient(120deg, var(--ua-b1), var(--ua-b2) 55%, var(--ua-b3)) border-box;
+  box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--ua-b2) 70%, transparent);
+}
+.fc-oggi-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fc-oggi-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--ua-b1), var(--ua-b2));
+}
+.fc-oggi-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.fc-oggi-k {
+  font: 400 11.5px/1.3 var(--ua-mono, ui-monospace, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ua-muted, #5b6370);
+}
+.fc-oggi-t {
+  font-family: var(--f-display, "Schibsted Grotesk", system-ui, sans-serif);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.fc-oggi-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fc-oggi-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fc-oggi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--ua-line, #dde1e6);
+  border-radius: 999px;
+  font: 400 12px/1.4 var(--ua-mono, ui-monospace, monospace);
+  white-space: nowrap;
+}
+.fc-oggi-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.fc-oggi-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ua-ink, #111418);
+  color: var(--ua-bg, #fff);
+  font: 600 14.5px/1.2 var(--ua-font, system-ui, sans-serif);
+  cursor: pointer;
+  transition: transform 0.2s var(--ua-ease, ease);
+}
+.fc-oggi-btn:hover {
+  transform: translateY(-1px);
+}
+.fc-oggi-btn:focus-visible {
+  outline: 2px solid var(--ua-ink, #111418);
+  outline-offset: 2px;
+}
+.fc-oggi-ok {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+}
+.fc-oggi-ok p {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+}
+/* nella Sessione sta tra le card degli esami e "Oggi" */
+.ss-carte {
+  margin: 18px 0 0;
+}
+@media (max-width: 520px) {
+  .fc-oggi-k {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+  .fc-oggi-t {
+    font-size: 18px;
+  }
+  .fc-oggi-btn {
+    width: 100%;
+  }
+}
+
+/* ---------------- pannello del ripasso di oggi (sopra la pagina, anche sopra la barra in basso) ---------------- */
+html.fc-lock,
+html.fc-lock body {
+  overflow: hidden;
+}
+.fc-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ua-bg-page, #f2f4f7);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.25s var(--ua-ease, ease),
+    transform 0.25s var(--ua-ease, ease);
+}
+.fc-ov.in {
+  opacity: 1;
+  transform: none;
+}
+.fc-ov-in {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: max(22px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px))
+    max(30px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+}
+.fc-ov-k {
+  margin: 4px 0 12px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--ua-b1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-stage,
+  .fc-inner,
+  .fc-grades,
+  .fc-end,
+  .fc-ov {
+    animation: none;
+    transition: none;
+  }
+}

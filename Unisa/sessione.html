@@ -14,6 +14,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
     />
+    <link rel="stylesheet" href="assets/carte.css" />
     <style>
       /* La pagina usa i colori comuni del sito (assets/site.css, variabili --ua-...), collegati in pubblicazione.
          Indice: pagina · titolo · moduli (esami, tempo, ripasso, promemoria) · riepilogo · giorni del calendario · stampa */
@@ -997,6 +998,7 @@
     </main>
 
     <script src="assets/sessione.js"></script>
+    <script src="assets/carte.js"></script>
     <script>
       /* Pagina della Sessione: modulo (esami, tempo, ripasso, promemoria) e calendario con le spunte.
          I dati e il piano li prepara assets/sessione.js; qui si disegna. Lo script comune (site.js) e corsi.js
@@ -2264,6 +2266,7 @@
             ${introTip(st)}
             ${notice || planNote(st.plan)}
             ${examCards(st)}
+            <div class="ss-carte" id="ss-carte" hidden></div>
             <h2>Oggi</h2>
             ${todayDays.length ? todayDays.map(d => dayCard(st, d)).join("") : `<p class="ss-empty">Oggi niente in programma: goditi il giorno libero.</p>`}
             <h2>Prossimi giorni</h2>
@@ -2271,6 +2274,8 @@
             ${past.length ? `<details class="ss-past"><summary>Giorni passati (${past.length})</summary>${past.map(d => dayCard(st, d)).join("")}</details>` : ""}
             <h2>Promemoria</h2>
             ${notifBox(st.cfg)}`;
+          // flashcard da ripassare oggi in tutti i corsi (assets/carte.js): compare solo a chi le usa
+          if (window.UaCarte) UaCarte.riquadro(document.getElementById("ss-carte"));
           app.querySelectorAll('.ss-task input[type="checkbox"]').forEach(cb =>
             cb.addEventListener("change", () => {
               const cur = S.load() || st;

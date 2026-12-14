@@ -1,0 +1,220 @@
+/* Studium · flashcard di Programmazione Distribuita (capitoli 02–32 del quaderno, come il quiz).
+   Ogni carta: c = id del capitolo nel quaderno, f = fronte (la domanda), r = retro (la risposta, breve).
+   Nel retro `testo` diventa codice e \n va a capo. Le carte vengono dalle "Domande lampo" del quaderno.
+   Il motore è in assets/carte.js. Non cambiare c e f delle carte esistenti senza motivo: l'id che salva i ripassi
+   è calcolato da lì. */
+UaCarte.mazzo({
+  corso: "PD",
+  nome: "Programmazione Distribuita",
+  colore: "var(--ua-c-pd, #a06500)",
+  store: "quiz-pd-carte",
+  quiz: "Programmazione-Distribuita/Quiz PD.html",
+  quaderno: "Programmazione-Distribuita/Quaderno di Programmazione Distribuita/index.html",
+  capitoli: [
+    { id: "requisiti", n: "02", t: "Requisiti non funzionali" },
+    { id: "trasparenza", n: "03", t: "La trasparenza" },
+    { id: "middleware", n: "04", t: "Middleware a oggetti" },
+    { id: "perche", n: "05", t: "Perché la concorrenza" },
+    { id: "creare", n: "06", t: "Creare e avviare thread" },
+    { id: "metodi", n: "07", t: "sleep, interrupt, join" },
+    { id: "errori", n: "08", t: "Interferenza e memoria" },
+    { id: "amdahl", n: "09", t: "Legge di Amdahl" },
+    { id: "sync", n: "10", t: "Sincronizzazione" },
+    { id: "deadlock", n: "11", t: "Deadlock, livelock, starvation" },
+    { id: "sale", n: "12", t: "Le sale d'attesa" },
+    { id: "efficienza", n: "13", t: "L'efficienza dei thread" },
+    { id: "singleton", n: "14", t: "Singleton e double-checked locking" },
+    { id: "socket", n: "15", t: "Socket TCP e stream" },
+    { id: "socket-esempi", n: "16", t: "Esempi: Hello e Registro" },
+    { id: "javaee", n: "17", t: "Java EE: architettura e container" },
+    { id: "packaging", n: "18", t: "Packaging e annotazioni" },
+    { id: "standard", n: "19", t: "Standard, JCP e storia" },
+    { id: "cdi1", n: "20", t: "CDI 1: dependency injection e contesti" },
+    { id: "cdi2", n: "21", t: "CDI 2: interceptor, decorator ed eventi" },
+    { id: "jpa-entita", n: "22", t: "JPA 1: entità e mapping ORM" },
+    { id: "jpa-em", n: "23", t: "JPA 1: Entity Manager e persistence unit" },
+    { id: "jpql", n: "24", t: "JPA 2: JPQL e i tipi di query" },
+    { id: "jpa-callback", n: "25", t: "JPA 2: ciclo di vita, callback e listener" },
+    { id: "ejb", n: "26", t: "EJB 1: cosa sono e i tre tipi" },
+    { id: "ejb-uso", n: "27", t: "EJB 1: packaging, JNDI e invocazione" },
+    { id: "ejb-ciclo", n: "28", t: "EJB 2: ciclo di vita e sicurezza" },
+    { id: "ejb-tx", n: "29", t: "EJB 2: transazioni" },
+    { id: "ejb-pratica", n: "30", t: "EJB 3: HelloWorld e Book EJB in pratica" },
+    { id: "messaging", n: "31", t: "JMS 1: messaging, i concetti" },
+    { id: "jms-api", n: "32", t: "JMS 1: producer e consumer" }
+  ],
+  carte: [
+    // 02 · Requisiti non funzionali
+    { c: "requisiti", f: "Quali sono i tre ingredienti di un sistema aperto?", r: "Interoperabilità, portabilità, estendibilità." },
+    { c: "requisiti", f: "Perché un sistema distribuito tollera meglio i guasti di uno centralizzato?", r: "Perché può usare dinamicamente componenti alternativi al posto di quelli guasti, mentre in uno centralizzato un guasto può bloccare tutto." },
+    // 03 · La trasparenza
+    { c: "trasparenza", f: "Quali trasparenze sono di livello base?", r: "Accesso e locazione." },
+    { c: "trasparenza", f: "Su cosa si basa la trasparenza ai malfunzionamenti?", r: "Sulla replica (nessun componente è insostituibile) e sulle transazioni (rollback delle operazioni incomplete, rieseguite su una replica)." },
+    { c: "trasparenza", f: "Differenza tra trasparenza di accesso e di locazione?", r: "Accesso: usi la risorsa nello stesso modo che sia locale o remota. Locazione: non sai e non ti serve sapere dove si trova." },
+    // 04 · Middleware a oggetti
+    { c: "middleware", f: "Cos'è il marshalling e perché serve?", r: "È la conversione dei dati in byte per spedirli in rete e la ricostruzione dall'altra parte. Serve perché macchine diverse rappresentano i dati in modo diverso." },
+    { c: "middleware", f: "A cosa servono stub e IDL in RPC?", r: "Gli stub (client e server) fanno marshalling e rendono la chiamata sincrona; sono generati automaticamente partendo dalla descrizione delle interfacce scritta in IDL." },
+    { c: "middleware", f: "Cosa bisogna aggiungere a RPC per avere oggetti distribuiti?", r: "Almeno polimorfismo, ereditarietà e gestione delle eccezioni." },
+    { c: "middleware", f: "Middleware implicito: dove si dichiarano i servizi?", r: "In un file di metadati XML (deployment descriptor), non nel codice. Il container li fornisce intercettando le richieste." },
+    // 05 · Perché la concorrenza
+    { c: "perche", f: "Cosa significa \"free lunch is over\"?", r: "Che il software non diventa più veloce da solo con l'hardware nuovo: ora l'hardware aggiunge core, e serve software capace di usarli in parallelo." },
+    { c: "perche", f: "Differenza chiave tra processo e thread?", r: "I processi hanno memoria privata; i thread dello stesso processo condividono la memoria." },
+    // 06 · Creare e avviare thread
+    { c: "creare", f: "Perché si preferisce Runnable?", r: "Perché Java permette di estendere una sola classe: con Runnable la tua classe resta libera di estenderne un'altra." },
+    { c: "creare", f: "Cosa succede se chiami run() invece di start()?", r: "Il codice viene eseguito nel thread corrente, come un normale metodo: nessun nuovo thread." },
+    { c: "creare", f: "In che stato è un thread che aspetta un lock?", r: "Blocked." },
+    // 07 · sleep, interrupt, join
+    { c: "metodi", f: "Cosa fa t.join()?", r: "Mette in pausa il thread corrente finché t non termina." },
+    { c: "metodi", f: "Quando viene lanciata InterruptedException?", r: "Quando un thread viene interrotto mentre è in sleep() o in join() (o in wait())." },
+    { c: "metodi", f: "Perché nel ciclo si usa join(1000) e non join()?", r: "Per riprendere il controllo ogni secondo e verificare se la pazienza è finita; con join() senza limite il main aspetterebbe per sempre." },
+    // 08 · Interferenza e memoria
+    { c: "errori", f: "Perché c++ non è sicuro con più thread?", r: "Perché sono 3 passi (leggi, incrementa, scrivi) e due thread possono mescolarli, perdendo un incremento." },
+    { c: "errori", f: "Cos'è un Heisenbug?", r: "Un bug dovuto a race condition, transitorio e difficile da riprodurre; osservarlo (es. col debugger) può farlo sparire." },
+    { c: "errori", f: "Cita due modi per ottenere happens-before.", r: "Ad esempio: Thread.start(), Thread.join(), synchronized, variabile volatile." },
+    { c: "errori", f: "sleep() garantisce che vedrò il valore aggiornato?", r: "No. Aspettare non crea happens-before: nell'esempio Foo si può stampare 0 o 1." },
+    // 09 · Legge di Amdahl
+    { c: "amdahl", f: "p = 0,5, n = 2. Quanto vale lo speedup?", r: "1 / (0,5 + 0,5/2) = 1 / 0,75 ≈ 1,33." },
+    { c: "amdahl", f: "Con p = 0,9 e core infiniti, qual è lo speedup massimo?", r: "1 / (1 − 0,9) = 10." },
+    { c: "amdahl", f: "Cosa limita lo speedup secondo Amdahl?", r: "La parte sequenziale del programma." },
+    // 10 · Sincronizzazione
+    { c: "sync", f: "Due metodi synchronized diversi dello stesso oggetto possono girare insieme?", r: "No: usano lo stesso lock (quello dell'oggetto), quindi uno aspetta l'altro." },
+    { c: "sync", f: "Perché in MsLunch si usano lock1 e lock2?", r: "Perché c1 e c2 sono indipendenti: con due lock separati inc1 e inc2 possono andare in parallelo." },
+    { c: "sync", f: "Un costruttore può essere synchronized?", r: "No." },
+    { c: "sync", f: "Usare AtomicInteger rende sicuro un \"if (get() < 10) increment()\"?", r: "No: ogni singola chiamata è atomica, ma tra il controllo e l'incremento un altro thread può modificare il valore." },
+    // 11 · Deadlock, livelock, starvation
+    { c: "deadlock", f: "Differenza tra deadlock e livelock?", r: "Nel deadlock i thread sono fermi in attesa; nel livelock sono attivi ma le loro azioni si ostacolano a vicenda senza progresso." },
+    { c: "deadlock", f: "Perché Alphonse e Gaston vanno in deadlock?", r: "Ognuno tiene il proprio lock (in bow) e aspetta quello dell'altro (in bowBack)." },
+    { c: "deadlock", f: "Cos'è la starvation?", r: "Un thread non riesce mai ad avanzare perché altri ottengono sempre la risorsa prima di lui." },
+    // 12 · Le sale d'attesa
+    { c: "sale", f: "Entrambi synchronized, sale diverse, stesso oggetto: possono entrare insieme?", r: "No. Il lock è dell'oggetto, quindi anche metodi diversi si escludono." },
+    { c: "sale", f: "Quale lock usa un metodo static synchronized?", r: "Quello della classe (es. Example.class), non quello del singolo oggetto." },
+    // 13 · L'efficienza dei thread
+    { c: "efficienza", f: "Perché si fa join() su tutti i thread prima di fermare il cronometro?", r: "Per misurare il tempo fino a quando tutto il lavoro è finito, non solo finché i thread sono stati avviati." },
+    { c: "efficienza", f: "Perché in EffInit non serve synchronized?", r: "Perché i thread scrivono in blocchi diversi dell'array: non c'è dato condiviso in scrittura." },
+    { c: "efficienza", f: "Perché 8 thread non danno speedup 8?", r: "Per l'overhead di creazione e coordinamento, e per i limiti dell'hardware (core reali, memoria, I/O); vedi anche Amdahl." },
+    // 14 · Singleton e double-checked locking
+    { c: "singleton", f: "Perché la versione 2 è corretta ma poco efficiente?", r: "Perché prende il lock a ogni chiamata, anche quando l'istanza esiste già e basterebbe restituirla." },
+    { c: "singleton", f: "Perché la versione 3 crea due oggetti?", r: "Perché il controllo \"instance == null\" è fuori dal lock: due thread passano il controllo e poi creano un oggetto ciascuno, uno dopo l'altro." },
+    { c: "singleton", f: "Cosa può andare storto nel double-checked locking?", r: "Per il riordino delle istruzioni, instance può essere assegnato prima che il costruttore abbia finito: un altro thread lo trova non null e usa un oggetto non inizializzato." },
+    { c: "singleton", f: "Due modi corretti per un singleton lazy thread-safe?", r: "Rendere instance volatile (da Java 5) oppure l'idioma Initialization-on-demand holder." },
+    // 15 · Socket TCP e stream
+    { c: "socket", f: "Su cosa devono accordarsi client e server per usare i socket?", r: "Solo sul protocollo (TCP o UDP) e sul numero di porta. Il linguaggio può essere diverso." },
+    { c: "socket", f: "Differenza tra ServerSocket e Socket?", r: "ServerSocket ascolta e accetta le connessioni; Socket serve per scambiare i dati di una singola conversazione." },
+    { c: "socket", f: "Cosa restituisce accept() e perché è bloccante?", r: "Restituisce un nuovo Socket per i dati con quel client. È bloccante perché resta in attesa finché un client non si connette." },
+    { c: "socket", f: "Perché serve il cast dopo readObject()?", r: "Perché readObject() restituisce un Object generico: bisogna dire a Java che tipo è davvero, es. (String)." },
+    // 16 · Esempi: Hello e Registro
+    { c: "socket-esempi", f: "Come capisce il RegistroServer se è un inserimento o una ricerca?", r: "Guarda l'indirizzo del record ricevuto: se è presente inserisce, se è null cerca per nome e risponde." },
+    { c: "socket-esempi", f: "Perché RecordRegistro implementa Serializable?", r: "Per poter essere trasformato in byte e spedito con writeObject attraverso il socket." },
+    { c: "socket-esempi", f: "A cosa serve serialVersionUID?", r: "Identifica la versione della classe serializzata, così chi riceve può verificare di avere una classe compatibile." },
+    { c: "socket-esempi", f: "Cosa segnala EOFException?", r: "Che lo stream è terminato in modo inatteso: un problema con la connessione." },
+    // 17 · Java EE: architettura e container
+    { c: "javaee", f: "Cosa scrive lo sviluppatore e cosa fornisce Java EE?", r: "Lo sviluppatore scrive la logica aziendale; la piattaforma fornisce i servizi infrastrutturali (transazioni, messaggi, persistenza, sicurezza…)." },
+    { c: "javaee", f: "Quali sono i 4 container?", r: "Applet container, Application Client Container, Web container, EJB container." },
+    { c: "javaee", f: "Cos'è RMI-IIOP?", r: "L'unione di RMI (chiamare metodi di oggetti remoti con interfacce Java) e IIOP (il protocollo di CORBA tra ORB). Dà interoperabilità anche con client CORBA in altri linguaggi." },
+    { c: "javaee", f: "Cosa fanno JTA, JPA e JMS?", r: "Transazioni, persistenza degli oggetti nel database, scambio di messaggi asincroni." },
+    // 18 · Packaging e annotazioni
+    { c: "packaging", f: "Che estensione ha un modulo web? E uno enterprise?", r: ".war per la web application, .ear per il modulo enterprise." },
+    { c: "packaging", f: "Dove sta il deployment descriptor di un modulo web?", r: "In WEB-INF/web.xml." },
+    { c: "packaging", f: "Annotazione e XML dicono cose diverse: chi vince?", r: "Il deployment descriptor XML ha la precedenza." },
+    { c: "packaging", f: "Vantaggio dei deployment descriptor?", r: "Si possono modificare senza cambiare il codice sorgente e senza ricompilare." },
+    { c: "packaging", f: "Cosa significa @Stateless?", r: "Che il bean non mantiene uno stato tra una chiamata e l'altra." },
+    // 19 · Standard, JCP e storia
+    { c: "standard", f: "Cosa produce una JSR?", r: "La specifica, una Reference Implementation e un Technology/Compatibility Test Kit." },
+    { c: "standard", f: "Chi porta avanti oggi Java EE e con che nome?", r: "La Eclipse Foundation, con il nome Jakarta EE e il processo JESP." },
+    { c: "standard", f: "Cosa vuol dire \"no vendor lock-in\"?", r: "Che non sei legato a un solo fornitore: grazie agli standard puoi spostare l'applicazione su un altro server compatibile con poche modifiche." },
+    // 20 · CDI 1: dependency injection e contesti
+    { c: "cdi1", f: "Chi crea e collega un bean quando si usa @Inject?", r: "Il container CDI crea i bean gestiti, individua le dipendenze compatibili e le inietta nei punti dichiarati." },
+    { c: "cdi1", f: "Che cosa succede se un injection point ha due bean compatibili e nessun qualifier che li distingua?", r: "La dipendenza è ambigua; il container segnala l’errore durante la validazione/deploy." },
+    { c: "cdi1", f: "A cosa servono @Produces e @Disposes?", r: "Il producer rende disponibile una dipendenza non bean o costruita appositamente; il disposer la rilascia quando termina il contesto del client." },
+    { c: "cdi1", f: "Quando condividono lo stesso bean due richieste HTTP?", r: "Quando ricadono nello stesso contesto dello scope; con @SessionScoped le richieste della stessa sessione condividono l’istanza, sessioni diverse ne hanno una ciascuna." },
+    { c: "cdi1", f: "Cos'è il principio di Hollywood?", r: "\"Don't call us, we'll call you\": l'oggetto non va a cercarsi le dipendenze (lookup), è il container a iniettargliele." },
+    { c: "cdi1", f: "Class1 usa l'interfaccia IClass2 ma nel costruttore fa new Class2(): è disaccoppiata?", r: "No, è solo un'illusione: deve comunque conoscere la classe concreta Class2. Anche una factory (Service Locator) lascia una dipendenza esplicita; la soluzione è la dependency injection." },
+    { c: "cdi1", f: "Perché per iniettare una String o una Date serve un producer?", r: "Perché stanno in rt.jar, che non ha un beans.xml e non si può modificare: non sono CDI bean. Il producer (@Produces) le rende iniettabili." },
+    { c: "cdi1", f: "Come inizia e finisce una conversazione?", r: "La decide l'applicazione: si inietta Conversation e si chiamano conversation.begin() all'inizio (per esempio al primo passo del wizard) e conversation.end() alla fine." },
+    // 21 · CDI 2: interceptor, decorator ed eventi
+    { c: "cdi2", f: "Interceptor o decorator per aggiungere il log prima e dopo ogni metodo?", r: "Interceptor: il logging è un aspetto tecnico trasversale, indipendente dal significato del metodo." },
+    { c: "cdi2", f: "In cosa differisce un evento CDI dall’invocare direttamente un metodo?", r: "Il produttore emette una notifica senza conoscere gli observer; con gli observer sincroni standard, però, fire() attende che finiscano." },
+    { c: "cdi2", f: "Quali sono i quattro tipi di interceptor?", r: "@AroundConstruct (costruttore), @AroundInvoke (metodo di business), @AroundTimeout (timeout), @PostConstruct/@PreDestroy (ciclo di vita)." },
+    { c: "cdi2", f: "Che firma deve avere un metodo @AroundInvoke?", r: "Object nome(InvocationContext ic) throws Exception: qualsiasi modificatore di accesso tranne static e final, riceve il contesto e restituisce un Object." },
+    { c: "cdi2", f: "@Interceptors({I1, I2}) sulla classe e @Interceptors({I3, I4}) su un metodo: in che ordine?", r: "Su quel metodo prima I1 e I2 (della classe), poi I3 e I4. Sugli altri metodi solo I1 e I2; su un metodo con @ExcludeClassInterceptors nessuno." },
+    { c: "cdi2", f: "Perché con l'interceptor binding serve @Priority?", r: "Perché il binding (@Loggable) fa perdere l'ordine dato con @Interceptors. @Priority lo ristabilisce: valore più basso, chiamato prima." },
+    { c: "cdi2", f: "Cosa fa @Delegate in un decorator?", r: "Indica il punto d'iniezione del bean decorato: il decorator lo chiama (numberGenerator.generateNumber()) e ne trasforma il risultato." },
+    { c: "cdi2", f: "Come si distinguono due eventi dello stesso tipo Book?", r: "Con dei qualifier, per esempio @Added e @Removed, sia su Event<Book> sia sul parametro @Observes dell'observer." },
+    // 22 · JPA 1: entità e mapping ORM
+    { c: "jpa-entita", f: "Che differenza c'è tra un oggetto e un'entità?", r: "L'oggetto vive solo in memoria e sparisce con il garbage collector; l'entità è un oggetto che vive anche nel database, in modo persistente." },
+    { c: "jpa-entita", f: "Quali sono le due annotazioni indispensabili di un'entità?", r: "@Entity sulla classe e @Id sulla chiave primaria. Tutto il resto segue le regole di default." },
+    { c: "jpa-entita", f: "Cosa vuol dire configuration by exception?", r: "Che il container applica regole di default (nome tabella = nome classe, nome colonna = nome attributo…) e tu configuri solo quando vuoi fare diversamente." },
+    { c: "jpa-entita", f: "Elenca tre regole che una classe deve rispettare per essere un'entità.", r: "Costruttore senza argomenti public o protected; classe top-level (non enum né interfaccia); non final, e nemmeno i metodi e gli attributi persistenti. In più @Entity e @Id." },
+    { c: "jpa-entita", f: "In JPQL, WHERE b.title si riferisce a una colonna?", r: "No, a un attributo dell'entità Book. JPQL manipola oggetti e attributi, non tabelle e colonne." },
+    // 23 · JPA 1: Entity Manager e persistence unit
+    { c: "jpa-em", f: "Cosa fa em.persist(book)?", r: "Marca book come managed: da quel momento è sotto il controllo di JPA. Al commit della transazione viene generata l'INSERT." },
+    { c: "jpa-em", f: "Cosa contiene una persistence unit?", r: "Nome, classi entità gestite, tipo di database (driver JDBC), URL e credenziali. Si definisce nel file persistence.xml." },
+    { c: "jpa-em", f: "EntityManager application-managed o container-managed: differenza?", r: "Nel primo lo crea e lo gestisce l'applicazione (con la factory) e tu fai commit e rollback; nel secondo lo inietta il container con @PersistenceContext e gestisce lui le transazioni." },
+    { c: "jpa-em", f: "Cos'è il persistence context?", r: "L'insieme delle entità managed in un certo momento per una transazione; contiene al massimo un'entità per ID e fa da cache di primo livello prima del flush." },
+    { c: "jpa-em", f: "Differenza tra refresh e merge?", r: "refresh ricarica dal database e cancella le modifiche in memoria; merge porta nel persistence context lo stato di un'entità (per esempio detached), così le sue modifiche verranno salvate." },
+    { c: "jpa-em", f: "Dopo em.remove(book) l'oggetto book esiste ancora?", r: "Sì, in memoria, finché non interviene il garbage collector. Sono i dati nel database a essere cancellati." },
+    // 24 · JPA 2: JPQL e i tipi di query
+    { c: "jpql", f: "Cosa restituisce una query JPQL, rispetto a una query SQL?", r: "Entità o collezioni di entità (oggetti Java), non tabelle con righe e colonne." },
+    { c: "jpql", f: "Quali sono i cinque tipi di query di JPA?", r: "Dinamiche, named, Criteria API, native, stored procedure." },
+    { c: "jpql", f: "Perché una TypedQuery è meglio di una Query?", r: "Perché getResultList restituisce una lista del tipo giusto: niente cast e controllo dei tipi a tempo di compilazione." },
+    { c: "jpql", f: "Perché le named query sono più efficienti delle dinamiche?", r: "Perché il provider le traduce in SQL una sola volta all'avvio, invece che a ogni esecuzione." },
+    { c: "jpql", f: "Che problema risolve la Criteria API?", r: "Gli errori di sintassi nelle stringhe JPQL scoperti solo a runtime: con la Criteria API la query è fatta di metodi controllati dal compilatore." },
+    { c: "jpql", f: "Parametro :fname o ?1: che differenza c'è?", r: ":fname è un parametro con nome (setParameter(\"fname\", …)), ?1 un parametro posizionale (setParameter(1, …))." },
+    // 25 · JPA 2: ciclo di vita, callback e listener
+    { c: "jpa-callback", f: "Cosa fa em.refresh(cust)?", r: "Scarta le modifiche fatte in memoria all'entità e ricarica i dati dal database." },
+    { c: "jpa-callback", f: "Cosa succede alle entità dopo em.clear()?", r: "Il persistence context si svuota e tutte le entità managed diventano detached: l'EntityManager non le sincronizza più con il database." },
+    { c: "jpa-callback", f: "Quali sono le 4 categorie di operazioni con eventi pre e post?", r: "Persisting, updating, removing e loading (per loading c'è solo @PostLoad)." },
+    { c: "jpa-callback", f: "A cosa serve @Transient?", r: "A dire che un attributo non va salvato nel database: viene calcolato nell'oggetto, come age nell'esempio." },
+    { c: "jpa-callback", f: "Callback o listener: qual è la differenza?", r: "Il callback è un metodo dentro l'entità; il listener è una classe separata con i metodi di callback (che ricevono l'entità come parametro), riusabile da più entità tramite @EntityListeners." },
+    { c: "jpa-callback", f: "In che ordine vengono chiamati i listener di default?", r: "Nell'ordine in cui sono scritti nel persistence.xml, e sempre prima dei listener dichiarati con @EntityListeners." },
+    // 26 · EJB 1: cosa sono e i tre tipi
+    { c: "ejb", f: "Perché quando chiami un EJB passi da un proxy?", r: "Perché il container intercetta la chiamata, in modo trasparente per il client, e ne approfitta per offrire i servizi: transazioni, sicurezza, ciclo di vita." },
+    { c: "ejb", f: "Stateless, stateful o singleton per un carrello? E per una cache comune?", r: "Carrello: stateful, perché mantiene lo stato della conversazione con un utente. Cache comune: singleton, una sola istanza per tutta l'applicazione." },
+    { c: "ejb", f: "Perché gli stateless sono i più efficienti?", r: "Perché il container tiene un pool di istanze e le riusa per client diversi, una chiamata alla volta." },
+    { c: "ejb", f: "Interfaccia remota o locale: come passano i parametri?", r: "Remota: per valore, serializzati (RMI). Locale: per riferimento." },
+    { c: "ejb", f: "Cos'è la no-interface view?", r: "Una vista locale implicita: il client usa direttamente la classe del bean, senza un'interfaccia separata." },
+    { c: "ejb", f: "Cosa fanno @StatefulTimeout e @Remove?", r: "@StatefulTimeout dice dopo quanto tempo di inattività il bean viene rimosso; @Remove segna il metodo dopo il quale il container elimina il bean." },
+    // 27 · EJB 1: packaging, JNDI e invocazione
+    { c: "ejb-uso", f: "Cos'è un file .ear?", r: "L'Enterprise Archive: raggruppa i moduli (EJB, web, entità) che devono essere installati insieme sul server." },
+    { c: "ejb-uso", f: "Com'è fatto un nome JNDI globale di un EJB?", r: "java:global[/app-name]/module-name/bean-name[!nome completo dell'interfaccia]." },
+    { c: "ejb-uso", f: "Differenza tra java:global, java:app e java:module?", r: "global è visibile ovunque, anche fuori dall'applicazione (bean remoti); app solo dentro l'applicazione; module solo dentro il modulo." },
+    { c: "ejb-uso", f: "Perché un client non può fare new su un EJB?", r: "Perché l'EJB è un oggetto managed: il suo ciclo di vita e i suoi servizi li gestisce il container. Il client deve ottenere un riferimento con @EJB/@Inject o con un lookup JNDI." },
+    { c: "ejb-uso", f: "Quando conviene il lookup JNDI invece dell'iniezione?", r: "Per l'accesso remoto, e quando vuoi chiedere il bean solo nel momento in cui serve, evitando il costo dell'iniezione." },
+    // 28 · EJB 2: ciclo di vita e sicurezza
+    { c: "ejb-ciclo", f: "Quali stati ha uno stateless? E uno stateful?", r: "Stateless (e singleton): Doesn't exist e Ready. Stateful: in più Passivated." },
+    { c: "ejb-ciclo", f: "Quando viene chiamato @PostConstruct?", r: "Dopo la creazione dell'istanza e l'iniezione delle dipendenze, prima della prima chiamata di un metodo di business." },
+    { c: "ejb-ciclo", f: "Cosa succede a uno stateful inattivo?", r: "Il container chiama @PrePassivate e lo salva su disco (passivazione); se il client lo richiama viene riattivato con @PostActivate. Se il timeout scade, viene eliminato." },
+    { c: "ejb-ciclo", f: "Perché nell'esempio close() ha sia @PreDestroy sia @PrePassivate?", r: "Perché la connessione JDBC va chiusa sia quando il bean viene distrutto sia quando viene passivato: in quei momenti non serve." },
+    { c: "ejb-ciclo", f: "Autenticazione e autorizzazione: chi fa cosa?", r: "L'autenticazione la fa il livello di presentazione o il client; l'autorizzazione (in base al ruolo) la verifica il livello EJB." },
+    { c: "ejb-ciclo", f: "Autorizzazione dichiarativa o da programma?", r: "Dichiarativa: annotazioni come @RolesAllowed o XML, la applica il container. Da programma: nel codice con SessionContext (isCallerInRole, getCallerPrincipal), a grana più fine." },
+    // 29 · EJB 2: transazioni
+    { c: "ejb-tx", f: "Cosa significa ACID?", r: "Atomicity (tutto o niente), Consistency (dati coerenti alla fine), Isolation (stati intermedi invisibili agli altri), Durability (dopo il commit le modifiche restano)." },
+    { c: "ejb-tx", f: "Chi sono transaction manager e resource manager?", r: "Il TM coordina la transazione e dice chi partecipa; l'RM gestisce una risorsa (driver, risorsa JMS) e la registra presso il TM." },
+    { c: "ejb-tx", f: "Come funziona il two-phase commit?", r: "Fase 1: il TM manda prepare a tutti gli RM, che rispondono prepared. Fase 2: solo se tutti sono pronti il TM chiede il commit; altrimenti rollback ovunque." },
+    { c: "ejb-tx", f: "JTA, JTS/OTS e XA: chi fa cosa?", r: "JTA è l'interfaccia usata dall'applicazione; JTS/OTS coordina i transaction manager distribuiti; XA riguarda la partecipazione delle risorse." },
+    { c: "ejb-tx", f: "CMT o BMT: qual è il default e cosa cambia?", r: "Il default è CMT: il container gestisce la transazione attorno ai metodi. Con BMT (@TransactionManagement(BEAN)) il bean usa UserTransaction e scrive begin, commit e rollback." },
+    // 30 · EJB 3: HelloWorld e Book EJB in pratica
+    { c: "ejb-pratica", f: "Quali sono i tre pezzi di HelloWorld EJB?", r: "Il bean stateless HelloBean, l'interfaccia remota HelloBeanRemote e il client che fa il lookup JNDI e chiama sayHello." },
+    { c: "ejb-pratica", f: "Perché serve beans.xml con bean-discovery-mode=\"all\"?", r: "Senza beans.xml il server non considera il bean iniettabile; con \"annotated\" scopre solo le classi con annotazioni di scope, con \"all\" tutte." },
+    { c: "ejb-pratica", f: "Perché in deleteBook c'è em.remove(em.merge(book))?", r: "Perché il libro arriva dal client ed è detached: remove funziona solo su entità managed, quindi prima lo si riporta nel persistence context con merge." },
+    { c: "ejb-pratica", f: "A cosa servono @Singleton e @Startup su DatabasePopulator?", r: "A creare una sola istanza all'avvio dell'applicazione: il suo @PostConstruct popola il database e il @PreDestroy lo ripulisce all'undeploy." },
+    { c: "ejb-pratica", f: "Perché c'è un DatabaseProducer?", r: "Per poter iniettare con @Inject un EntityManager legato a una persistence unit precisa (EsamePU): il producer lo crea con @PersistenceContext." },
+    // 31 · JMS 1: messaging, i concetti
+    { c: "messaging", f: "Perché il messaging è \"loosely coupled\"?", r: "Perché il produttore non sa chi consumerà il messaggio, e i due non devono essere attivi contemporaneamente." },
+    { c: "messaging", f: "Coda o topic: quale garantisce un solo destinatario?", r: "La coda (point-to-point)." },
+    { c: "messaging", f: "Nel pub-sub ricevo i messaggi pubblicati prima della mia iscrizione?", r: "No: c'è dipendenza temporale tra publisher e subscriber." },
+    { c: "messaging", f: "Pull o push?", r: "P2P è pull (il consumer preleva), pub-sub è push (i messaggi vengono mandati automaticamente)." },
+    { c: "messaging", f: "Quali sono i due administered objects?", r: "Connection factory e destination (coda o topic)." },
+    { c: "messaging", f: "In una coda con tre consumer, quanti ricevono lo stesso messaggio?", r: "Uno solo: ogni messaggio è assegnato a un solo consumer per volta. La relazione 1:1 riguarda il messaggio, non il numero di client." },
+    { c: "messaging", f: "Cosa fa un MDB e chi lo attiva?", r: "È un consumer asincrono e stateless che gira nell'EJB container: il container riceve i messaggi dalla destinazione e glieli consegna, senza che un client chiami un suo metodo." },
+    // 32 · JMS 1: producer e consumer
+    { c: "jms-api", f: "Quali sono le tre parti di un messaggio JMS?", r: "Header (obbligatorio), properties e body (opzionali)." },
+    { c: "jms-api", f: "A cosa servono le properties?", r: "A filtrare i messaggi con i message selector: il client riceve solo quelli che rispettano un criterio." },
+    { c: "jms-api", f: "Cosa fa @Resource nel ProducerEJB?", r: "Chiede al container di fare il lookup JNDI della risorsa e di iniettarla nel campo." },
+    { c: "jms-api", f: "Differenza tra consumer sincrono e asincrono?", r: "Il sincrono chiama receive() e resta bloccato fino all'arrivo del messaggio; l'asincrono implementa MessageListener e viene richiamato con onMessage() quando il messaggio arriva." },
+    { c: "jms-api", f: "Perché si usa try (JMSContext context = …)?", r: "È un try-with-resources: chiude automaticamente il contesto alla fine, anche in caso di errore." },
+    { c: "jms-api", f: "Che differenza c'è tra Connection, Session e JMSContext?", r: "La Connection è la connessione attiva con il provider, creata dalla factory; la Session crea producer e consumer e gestisce invio e ricezione; JMSContext (API semplificata) le unisce in un solo oggetto." },
+    { c: "jms-api", f: "Cosa fa il selector categoria = 'ordini' AND importo > 100?", r: "Fa ricevere al consumer solo i messaggi le cui properties hanno categoria \"ordini\" e importo maggiore di 100." },
+    { c: "jms-api", f: "Che differenza c'è tra receive() e receiveNoWait()?", r: "receive() blocca finché arriva un messaggio (o scade il timeout); receiveNoWait() restituisce subito, anche se non c'è niente." }
+  ]
+});

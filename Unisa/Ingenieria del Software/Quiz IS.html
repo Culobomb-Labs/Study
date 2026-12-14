@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/carte.css">
 <style>
   /* colore del corso; tutto il resto dello stile è in assets/quiz.css */
   :root {
@@ -34,6 +35,8 @@
 </div>
 
 <script src="../assets/quiz.js"></script>
+<script src="../assets/carte.js"></script>
+<script src="../assets/carte/is.js"></script>
 <script>
 /* Domande: c = capitolo (id della sezione nel quaderno), q = domanda, o = opzioni (la PRIMA è quella giusta,
    vengono mescolate a ogni giro), e = spiegazione. Tutto preso dal Quaderno di Ingegneria del Software. */
@@ -1298,6 +1301,9 @@ UaQuiz.avvia({
       <p class="note">Consiglio: fai il quiz di un capitolo subito dopo averlo studiato, poi la simulazione la sera prima della prova. Punta ad almeno l'80% per capitolo.<br>Ogni giro pesca ${q.perGiro} domande diverse dal capitolo. Quelle che sbagli tornano nei giri successivi finché non le azzecchi ${q.saputa} volte di fila: a quel punto contano come sapute.</p>`
   })
 });
+
+// scheda "Flashcard" accanto alle domande (dati in assets/carte/is.js)
+UaCarte.inQuiz("IS");
 </script>
 </body>
 </html>

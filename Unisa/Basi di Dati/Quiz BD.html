@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/carte.css">
 <style>
   /* colore del corso; tutto il resto dello stile è in assets/quiz.css */
   :root {
@@ -34,6 +35,8 @@
 </div>
 
 <script src="../assets/quiz.js"></script>
+<script src="../assets/carte.js"></script>
+<script src="../assets/carte/bd.js"></script>
 <script>
 /* Domande: capitoli 03–10 di Basi di Dati (il 02 è introduttivo, quindi niente domande) (numerazione del quaderno), costruite sugli esercizi dello scritto
    (prove di Polese e Caruccio 2022-23 … 2024-25: carico applicativo, ristrutturazione, mapping, algebra, SQL, JDBC, B+-tree).
@@ -720,6 +723,9 @@ UaQuiz.avvia({
       <p class="note">Consiglio: fai il quiz di un capitolo subito dopo averlo studiato e la simulazione dello scritto nei giorni prima della prova. Le tracce vere degli anni passati sono sulla piattaforma e-learning del corso (cartella “Tracce prove scritte”): usa le soluzioni di queste come esempio.<br>Ogni giro pesca ${q.perGiro} domande diverse dal capitolo. Quelle che sbagli tornano nei giri successivi finché non le azzecchi ${q.saputa} volte di fila: a quel punto contano come sapute.</p>`
   })
 });
+
+// scheda "Flashcard" accanto alle domande (dati in assets/carte/bd.js)
+UaCarte.inQuiz("BD");
 </script>
 </body>
 </html>
