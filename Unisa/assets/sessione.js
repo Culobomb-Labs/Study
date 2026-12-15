@@ -1127,6 +1127,7 @@
     // i giorni passati non servono più in st.away ("Togli" da un giorno)
     const t = today();
     if (st.away) st.away = Object.fromEntries(Object.entries(st.away).filter(([d]) => d >= t));
+    if (st.order) st.order = Object.fromEntries(Object.entries(st.order).filter(([d]) => d >= t));
     /* attività fissate in un giorno (st.pin): restano finché quel giorno non passa (se non è spuntata, la riprende
        il ricalcolo) o finché non la spunti; l'attività deve esistere ancora */
     if (st.pin) {
@@ -1431,6 +1432,53 @@
     const pin = !!(task.pin && st.pin && st.pin[task.iid]);
     return Object.assign({}, it, { id: task.id, m: task.m, part, pin, done: !!(st.done || {})[task.id] });
   }
+  /* Ordine delle attività dentro un giorno (dal 15 dicembre 2026, richiesta dell'utente): raggruppate per materia
+     (prima l'esame più vicino) e, dentro ogni materia, i capitoli nell'ordine del programma ("ord"); ripassi e
+     simulazioni dopo, nel loro ordine. Così un'attività spostata in quel giorno non finisce in cima ma al suo posto.
+     Cambia solo come si mostra il giorno, non il piano.
+     Ordine scelto a mano («Riordina» sul giorno, frecce ↑ ↓): st.order = { data: [iid] }; quelle attività stanno
+     nell'ordine scelto, quelle arrivate dopo (spostate o ricalcolate) vanno in fondo, nell'ordine automatico. */
+  function dayOrder(st, tasks, date) {
+    const rank = {};
+    st.cfg.exams
+      .slice()
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
+      .forEach((e, k) => !(e.code in rank) && (rank[e.code] = k));
+    const key = x => {
+      const it = st.plan.items[x.iid] || {};
+      return [it.c in rank ? rank[it.c] : 99, typeof it.ord === "number" ? it.ord : Infinity];
+    };
+    const auto = tasks
+      .map((x, i) => ({ x, i, k: key(x) }))
+      .sort((a, b) => a.k[0] - b.k[0] || (a.k[1] === b.k[1] ? 0 : a.k[1] < b.k[1] ? -1 : 1) || a.i - b.i)
+      .map(o => o.x);
+    const mine = date && st.order && st.order[date];
+    if (!mine || !mine.length) return auto;
+    const pos = iid => {
+      const k = mine.indexOf(iid);
+      return k < 0 ? Infinity : k;
+    };
+    return auto
+      .map((x, i) => ({ x, i, p: pos(x.iid) }))
+      .sort((a, b) => (a.p === b.p ? a.i - b.i : a.p < b.p ? -1 : 1))
+      .map(o => o.x);
+  }
+  // sposta di un posto (dir -1 = su, +1 = giù) un'attività nell'ordine mostrato di quel giorno (st.order)
+  function reorder(st, date, iid, dir) {
+    const day = st.plan.days.find(d => d.date === date && !d.exam && !d.due);
+    if (!day) return;
+    const list = dayOrder(st, day.tasks, date).map(x => x.iid);
+    const k = list.indexOf(iid),
+      j = k + dir;
+    if (k < 0 || j < 0 || j >= list.length) return;
+    [list[k], list[j]] = [list[j], list[k]];
+    st.order = st.order || {};
+    st.order[date] = list;
+  }
+  // torna all'ordine automatico di quel giorno
+  function resetOrder(st, date) {
+    if (st.order) delete st.order[date];
+  }
   function summary(st) {
     if (!st || !st.plan || !st.cfg || !st.cfg.exams.length) return null;
     const t = today(),
@@ -1473,7 +1521,7 @@
       exams,
       dues,
       next: exams[0] || null,
-      today: todayDay ? todayDay.tasks.map(x => info(st, x)) : [],
+      today: todayDay ? dayOrder(st, todayDay.tasks, t).map(x => info(st, x)) : [],
       todayMin: todayDay ? todayDay.tasks.reduce((a, x) => a + x.m, 0) : 0,
       pct: tot ? Math.round((100 * fatto) / tot) : 0,
       week,
@@ -1626,6 +1674,9 @@
     closeReport,
     summary,
     info,
+    dayOrder,
+    reorder,
+    resetOrder,
     prjDate,
     prjFrom,
     prjFromExact,

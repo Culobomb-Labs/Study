@@ -889,6 +889,79 @@
         color: var(--ua-ink);
         background: color-mix(in srgb, var(--ua-muted) 14%, transparent);
       }
+      /* «Riordina»: pulsante sotto l'intestazione del giorno e frecce ↑ ↓ sulle attività */
+      .ss-ord {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        padding: 8px 16px 0;
+      }
+      .ss-ord-b {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 11px;
+        border: 1px solid var(--ua-line);
+        border-radius: 999px;
+        background: transparent;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--ua-muted);
+        cursor: pointer;
+      }
+      .ss-ord-b svg {
+        width: 13px;
+        height: 13px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .ss-ord-b:hover,
+      .ss-ord-b:focus-visible {
+        color: var(--ua-ink);
+        border-color: var(--ua-muted);
+      }
+      .ss-ord-b.on {
+        border-color: var(--ua-ink);
+        background: var(--ua-ink);
+        color: var(--ua-bg);
+      }
+      .ss-ar {
+        display: flex;
+        gap: 6px;
+      }
+      .ss-up {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid var(--ua-line);
+        border-radius: 10px;
+        background: var(--ua-bg);
+        color: var(--ua-ink);
+        cursor: pointer;
+      }
+      .ss-up svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .ss-up:hover:not(:disabled) {
+        border-color: var(--ua-muted);
+      }
+      .ss-up:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
       /* attività fissata da te in un giorno con «Sposta» */
       .ss-pin {
         white-space: nowrap;
@@ -1233,6 +1306,7 @@
         const courses = S.courses();
         const courseOf = code => courses.find(c => c.code === code);
         let editing = false;
+        let reorderDay = null; // giorno in cui sono accese le frecce di «Riordina»
         // esami che di solito hanno il progetto: la casella "C'è il progetto" parte già spuntata
         /* il progetto di IS (Resto 1) lo gestiscono i PM, con le loro scadenze: per IS la casella parte non spuntata
            (si può sempre spuntare a mano) */
@@ -2355,7 +2429,7 @@
           carte: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="12" height="15" rx="2"/><path d="M5 7v11.5A2.5 2.5 0 0 0 7.5 21H15"/></svg>'
         };
         const when = n => (n === 0 ? "oggi" : n === 1 ? "domani" : `tra ${n} giorni`);
-        function taskRow(st, task, date) {
+        function taskRow(st, task, date, arrows) {
           const it = S.info(st, task),
             c = courseOf(it.c) || {};
           const inside = it.parts
@@ -2397,7 +2471,7 @@
           return `<li class="ss-task${it.done ? " done" : ""}" style="--c:${c.color || "var(--ua-muted)"}"><label>
             <input type="checkbox" data-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
             <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")}${sub ? " · " + sub : ""}${it.pin ? ` · <span class="ss-pin">${PIN_ICON}fissata da te</span>` : ""}</small>${links ? `<span class="ss-lks">${links}</span>` : ""}</span>
-            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done || date !== S.today() ? "" : `<button type="button" class="ss-conc" data-c="${esc(c.code || "")}" data-t="${esc(it.t)}" data-href="${esc(it.href || "")}" aria-label="Inizia con la modalità concentrazione: ${esc(it.t)}" title="Inizia con la modalità concentrazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>Inizia</button>`}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" data-m="${it.m || 0}" data-t="${esc(it.t)}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
+            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${arrows ? `<span class="ss-ar"><button type="button" class="ss-up" data-iid="${esc(task.iid)}" data-date="${esc(date)}" data-dir="-1" aria-label="Sposta su: ${esc(it.t)}" ${arrows.up ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="ss-up" data-iid="${esc(task.iid)}" data-date="${esc(date)}" data-dir="1" aria-label="Sposta giù: ${esc(it.t)}" ${arrows.down ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span>` : ""}${arrows || it.done || date !== S.today() ? "" : `<button type="button" class="ss-conc" data-c="${esc(c.code || "")}" data-t="${esc(it.t)}" data-href="${esc(it.href || "")}" aria-label="Inizia con la modalità concentrazione: ${esc(it.t)}" title="Inizia con la modalità concentrazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>Inizia</button>`}${arrows || it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" data-m="${it.m || 0}" data-t="${esc(it.t)}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
         }
         // etichette "Consegna progetto" (segni a parte nel piano: vedi sessione.js) e "Arriva la traccia" per un giorno
         const dueTags = (st, date) =>
@@ -2445,9 +2519,17 @@
           const fx = S.fasceTextDate(st.cfg, d.date);
           const title =
             codes.length === 1 ? (courseOf(codes[0]) || { name: codes[0] }).name : codes.join(" · ");
+          // ordine: automatico (per materia, capitoli in ordine) o scelto a mano con «Riordina» (da oggi in poi)
+          const order = S.dayOrder(st, d.tasks, d.date),
+            canSort = d.date >= t && order.length > 1,
+            sorting = canSort && reorderDay === d.date,
+            custom = !!(st.order && st.order[d.date]);
           return `<section class="ss-day${d.date === t ? " today" : ""}${all ? " done" : ""}" ${d.date === t ? 'id="oggi"' : ""}>
             <div class="ss-dh">${head}<div>${tags}<h3>${esc(title)}</h3>${fx ? `<span class="ss-fx-t">${fx}</span>` : ""}</div><span class="ss-min">${all ? `fatto <b>✓</b>` : S.fmtMin(left)}</span></div>
-            <ul>${d.tasks.map(x => taskRow(st, x, d.date)).join("")}</ul></section>`;
+            ${canSort ? `<div class="ss-ord">${sorting ? `${custom ? `<button type="button" class="ss-ord-b" data-reset="${d.date}">Ordine automatico</button>` : ""}<button type="button" class="ss-ord-b on" data-ord="">Fatto</button>` : `<button type="button" class="ss-ord-b" data-ord="${d.date}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg>Riordina</button>`}</div>` : ""}
+            <ul>${order
+              .map((x, k) => taskRow(st, x, d.date, sorting ? { up: k > 0, down: k < order.length - 1 } : null))
+              .join("")}</ul></section>`;
         }
         function examCards(st) {
           const sm = S.summary(st);
@@ -2594,6 +2676,29 @@
               const ok = UaConc.avvia({ corso: b.dataset.c, cosa: b.dataset.t, link: b.dataset.href || location.href });
               // timer partito: si va subito al capitolo, nella stessa finestra (va bene anche nell'app installata)
               if (ok && b.dataset.href) location.href = b.dataset.href;
+            })
+          );
+          // «Riordina»: accende o spegne le frecce di un giorno; ↑ ↓ cambiano l'ordine (S.reorder, salvato in st.order)
+          const keep = fn => {
+            const cur = S.load() || st;
+            fn(cur);
+            S.save(cur);
+            const y = window.scrollY;
+            render();
+            window.scrollTo(0, y);
+          };
+          app.querySelectorAll(".ss-ord-b").forEach(b =>
+            b.addEventListener("click", () => {
+              if ("reset" in b.dataset) return keep(cur => S.resetOrder(cur, b.dataset.reset));
+              reorderDay = b.dataset.ord || null;
+              keep(() => {});
+            })
+          );
+          app.querySelectorAll(".ss-up").forEach(b =>
+            b.addEventListener("click", e => {
+              e.preventDefault();
+              e.stopPropagation();
+              keep(cur => S.reorder(cur, b.dataset.date, b.dataset.iid, +b.dataset.dir));
             })
           );
           // "Sposta" (era "Togli"): si sceglie il giorno o si lascia decidere al piano (moveSheet)
