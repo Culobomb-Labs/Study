@@ -889,6 +889,150 @@
         color: var(--ua-ink);
         background: color-mix(in srgb, var(--ua-muted) 14%, transparent);
       }
+      /* attività fissata da te in un giorno con «Sposta» */
+      .ss-pin {
+        white-space: nowrap;
+        color: var(--ua-ink);
+      }
+      .ss-pin svg {
+        width: 11px;
+        height: 11px;
+        margin-right: 3px;
+        vertical-align: -1px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      /* finestra di «Sposta»: in basso sul telefono, al centro su tablet e computer */
+      html.ss-mv-lock,
+      html.ss-mv-lock body {
+        overflow: hidden;
+      }
+      .ss-mv {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: color-mix(in srgb, #000 45%, transparent);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      .ss-mv.in {
+        opacity: 1;
+      }
+      .ss-mv-in {
+        display: flex;
+        flex-direction: column;
+        width: min(440px, 100%);
+        max-height: min(620px, 100%);
+        padding: 20px 18px 16px;
+        border: 1px solid var(--ua-line);
+        border-radius: 20px;
+        background: var(--ua-bg);
+        box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+      }
+      .ss-mv h2 {
+        margin: 0 0 12px;
+        font-size: 17px;
+        line-height: 1.3;
+      }
+      .ss-mv h2 span {
+        font:
+          500 12.5px/1 "IBM Plex Mono",
+          monospace;
+        color: var(--ua-muted);
+        white-space: nowrap;
+      }
+      .ss-mv-list {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        margin: 0 -6px;
+        padding: 0 6px;
+      }
+      .ss-mv-k {
+        margin: 14px 0 6px;
+        font:
+          400 11px/1.3 "IBM Plex Mono",
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ua-muted);
+      }
+      .ss-mv-o {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 12px;
+        border: 1px solid var(--ua-line);
+        border-radius: 12px;
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+      .ss-mv-o:has(input:checked) {
+        border-color: var(--ua-b1);
+        background: color-mix(in srgb, var(--ua-b1) 10%, transparent);
+      }
+      .ss-mv-o input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--ua-b1);
+      }
+      .ss-mv-o b {
+        display: block;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .ss-mv-o small {
+        display: block;
+        font-size: 13px;
+        color: var(--ua-muted);
+      }
+      .ss-mv-act {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .ss-mv-act button {
+        padding: 9px 18px;
+        border-radius: 999px;
+        font: inherit;
+        font-weight: 600;
+        font-size: 14.5px;
+        cursor: pointer;
+      }
+      .ss-mv-no {
+        border: 1px solid var(--ua-line);
+        background: transparent;
+        color: var(--ua-ink);
+      }
+      .ss-mv-ok {
+        border: 0;
+        background: var(--ua-ink);
+        color: var(--ua-bg);
+      }
+      .ss-mv-ok:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      @media (max-width: 560px) {
+        .ss-mv {
+          align-items: flex-end;
+          padding: 0;
+        }
+        .ss-mv-in {
+          width: 100%;
+          max-height: 85%;
+          border-radius: 20px 20px 0 0;
+          padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+        }
+      }
       /* "Inizia" (modalità concentrazione): solo sulle attività di oggi, col colore del corso */
       .ss-conc {
         display: inline-flex;
@@ -2135,7 +2279,75 @@
           }
         }
 
+        /* «Sposta»: finestra con "Decide il piano" (come prima: il piano la rimette nei prossimi giorni) e i prossimi
+           giorni in cui l'attività può andare, ognuno con il tempo libero. Un giorno scelto la fissa lì (S.moveTo):
+           se è pieno, le altre attività di quel giorno vanno nei giorni dopo. */
+        function moveSheet(btn, list, done) {
+          const m = +btn.dataset.m || 0,
+            t = S.today(),
+            tom = S.iso(S.addDays(S.parse(t), 1));
+          const name = d => (d === t ? "Oggi" : d === tom ? "Domani" : S.fmtDay(d));
+          const row = (v, title, note, extra) =>
+            `<label class="ss-mv-o${extra || ""}"><input type="radio" name="ss-mv" value="${v}"><span><b>${title}</b>${note ? `<small>${note}</small>` : ""}</span></label>`;
+          const rows = list
+            .map(d =>
+              row(
+                d.date,
+                name(d.date),
+                d.pin
+                  ? "qui adesso"
+                  : d.free >= m
+                    ? `libero ${S.fmtMin(d.free)}`
+                    : d.free > 0
+                      ? `libero ${S.fmtMin(d.free)} · le altre vanno dopo`
+                      : "pieno · le altre vanno dopo",
+                d.free >= m ? "" : " full"
+              )
+            )
+            .join("");
+          const ov = document.createElement("div");
+          ov.className = "ss-mv";
+          ov.setAttribute("role", "dialog");
+          ov.setAttribute("aria-modal", "true");
+          ov.setAttribute("aria-labelledby", "ss-mv-h");
+          ov.innerHTML = `<div class="ss-mv-in">
+              <h2 id="ss-mv-h">Sposta «${esc(btn.dataset.t || "attività")}»${m ? ` <span>${S.fmtMin(m)}</span>` : ""}</h2>
+              <div class="ss-mv-list">
+                ${row("", "Decide il piano", "nei prossimi giorni, dove c’è posto")}
+                ${rows ? `<p class="ss-mv-k">Un giorno preciso · resta fissa lì</p>${rows}` : `<p class="ss-mv-k">Prima della scadenza non ci sono altri giorni di studio.</p>`}
+              </div>
+              <div class="ss-mv-act"><button type="button" class="ss-mv-no">Annulla</button><button type="button" class="ss-mv-ok" disabled>Sposta</button></div>
+            </div>`;
+          document.body.append(ov);
+          document.documentElement.classList.add("ss-mv-lock");
+          const ok = ov.querySelector(".ss-mv-ok");
+          const close = () => {
+            document.removeEventListener("keydown", onKey);
+            document.documentElement.classList.remove("ss-mv-lock");
+            ov.remove();
+            btn.focus();
+          };
+          function onKey(e) {
+            if (e.key === "Escape") close();
+          }
+          document.addEventListener("keydown", onKey);
+          ov.addEventListener("click", e => e.target === ov && close());
+          ov.querySelectorAll('input[name="ss-mv"]').forEach(i => (i.onchange = () => (ok.disabled = false)));
+          ov.querySelector(".ss-mv-no").onclick = close;
+          ok.onclick = () => {
+            const v = ov.querySelector('input[name="ss-mv"]:checked');
+            if (!v) return;
+            close();
+            done(v.value);
+          };
+          requestAnimationFrame(() => ov.classList.add("in"));
+          ov.querySelector("input").focus();
+        }
+
         /* ---------- calendario ---------- */
+        // puntina delle attività fissate da te in un giorno con «Sposta»
+        const PIN_ICON =
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>';
         // icone delle pillole sotto le attività (capitolo, quiz, flashcard)
         const LK_ICON = {
           cap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.2.4 8 1.7 1.8-1.3 4.4-1.9 8-1.7V4.8c-3.6-.2-6.2.4-8 1.7zM12 6.5v13.4"/></svg>',
@@ -2184,8 +2396,8 @@
             .join(" · ");
           return `<li class="ss-task${it.done ? " done" : ""}" style="--c:${c.color || "var(--ua-muted)"}"><label>
             <input type="checkbox" data-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
-            <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")}${sub ? " · " + sub : ""}</small>${links ? `<span class="ss-lks">${links}</span>` : ""}</span>
-            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done || date !== S.today() ? "" : `<button type="button" class="ss-conc" data-c="${esc(c.code || "")}" data-t="${esc(it.t)}" data-href="${esc(it.href || "")}" aria-label="Inizia con la modalità concentrazione: ${esc(it.t)}" title="Inizia con la modalità concentrazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>Inizia</button>`}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
+            <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")}${sub ? " · " + sub : ""}${it.pin ? ` · <span class="ss-pin">${PIN_ICON}fissata da te</span>` : ""}</small>${links ? `<span class="ss-lks">${links}</span>` : ""}</span>
+            <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done || date !== S.today() ? "" : `<button type="button" class="ss-conc" data-c="${esc(c.code || "")}" data-t="${esc(it.t)}" data-href="${esc(it.href || "")}" aria-label="Inizia con la modalità concentrazione: ${esc(it.t)}" title="Inizia con la modalità concentrazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>Inizia</button>`}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" data-m="${it.m || 0}" data-t="${esc(it.t)}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
         }
         // etichette "Consegna progetto" (segni a parte nel piano: vedi sessione.js) e "Arriva la traccia" per un giorno
         const dueTags = (st, date) =>
@@ -2384,23 +2596,31 @@
               if (ok && b.dataset.href) location.href = b.dataset.href;
             })
           );
-          // "Sposta" (era "Togli"): l'attività lascia quel giorno e va nei prossimi
+          // "Sposta" (era "Togli"): si sceglie il giorno o si lascia decidere al piano (moveSheet)
           app.querySelectorAll(".ss-skip").forEach(b =>
             b.addEventListener("click", e => {
               e.preventDefault();
               e.stopPropagation();
-              // non si elimina: il piano la rimette nei prossimi giorni
               const cur = S.load() || st;
-              S.skip(cur, b.dataset.iid, b.dataset.date);
-              S.save(cur);
-              const y = window.scrollY;
-              render();
-              window.scrollTo(0, y);
+              const go = to => {
+                const now = S.load() || st;
+                S.moveTo(now, b.dataset.iid, b.dataset.date, to, +b.dataset.m || 0);
+                S.save(now);
+                const y = window.scrollY;
+                render();
+                window.scrollTo(0, y);
+              };
+              const list = S.moveDays(cur, b.dataset.iid, b.dataset.date);
+              // ripassi e simulazioni dei giorni dedicati: li rimette il piano, come prima
+              if (!list) return go("");
+              moveSheet(b, list, go);
             })
           );
           // la pillola "Flashcard" compare solo se quel capitolo (o parte) ha delle carte (assets/carte.js)
           app.querySelectorAll(".ss-lk[data-fc]").forEach(a => {
-            if (window.UaCarte && UaCarte.ha)
+            // carte.js vecchio ancora in cache (senza UaCarte.ha): la pillola si mostra comunque
+            if (!window.UaCarte || !UaCarte.ha) a.hidden = false;
+            else
               UaCarte.ha(a.dataset.fc, a.dataset.u).then(ok => {
                 if (ok) a.hidden = false;
               });

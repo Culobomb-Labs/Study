@@ -658,9 +658,10 @@
      3. se il tempo non basta, si riprova con le attività accorciate (compress), finché ci stanno. */
   /* pre = minuti già fatti per giorno ({ data: minuti }, pezzi spuntati da `start` in poi): quel giorno ha solo il
      tempo che resta, così rifacendo il piano a metà giornata non si supera il tempo del giorno. */
-  function schedule(cfg, itemsByExam, start, pre, away) {
+  function schedule(cfg, itemsByExam, start, pre, away, pin) {
     pre = pre || {};
-    away = away || {};
+    // copia: le attività fissate in un giorno (pin, qui sotto) si aggiungono a "away" di quel giorno
+    away = Object.fromEntries(Object.entries(away || {}).map(([d, l]) => [d, l.slice()]));
     const cap = Math.round(cfg.hours * 60);
     // minuti di un giorno: le ore al giorno o, con le fasce orarie, le fasce di quel giorno della settimana
     const capWd = s => dayMinDate(cfg, s);
@@ -718,7 +719,7 @@
        come all'esame), anche se va un po' oltre il ritmo del giorno */
     tracks.forEach(
       e =>
-        (queue[e.code] = (itemsByExam[e.code] || []).map(i => ({ iid: i.iid, left: i.m, whole: !!i.whole })))
+        (queue[e.code] = (itemsByExam[e.code] || []).map(i => ({ iid: i.iid, left: i.m, whole: !!i.whole, k: i.k })))
     );
     const remaining = code => queue[code].reduce((a, i) => a + i.left, 0);
     /* le parti di uno stesso capitolo (argomenti "… (parte k/n)" del programma d'esame, es. IS 09 System design
@@ -742,12 +743,38 @@
       used: 0,
       cap: Math.max(0, capOf(s) - (pre[s] || 0))
     }));
+    /* Attività fissate da te in un giorno («Sposta» → un giorno preciso, st.pin = { iid: { date, m } }, dal 15
+       dicembre 2026): vanno in quel giorno prima di tutto il resto, anche se il giorno è già pieno; le altre attività
+       usano il tempo che resta, e quelle che non ci stanno più vanno nei giorni dopo. Il resto dell'attività (se è
+       divisa su più giorni) non torna in quel giorno. Un giorno fuori dalla sua traccia (dopo l'esame, prima della
+       traccia del progetto, giorni di solo ripasso di un altro esame) non vale. */
+    Object.entries(pin || {}).forEach(([iid, p]) => {
+      const day = days.find(d => d.date === p.date);
+      if (!day) return;
+      const code = Object.keys(queue).find(c => queue[c].some(i => i.iid === iid));
+      if (!code) return;
+      const tr = tracks.find(t => t.code === code);
+      if (!fits(tr, day) || (day.ded && day.ded !== tr.exam)) return;
+      const q = queue[code],
+        k = q.findIndex(i => i.iid === iid),
+        m = Math.min(p.m || q[k].left, q[k].left);
+      if (m < 5) return;
+      day.tasks.push({ id: pid(iid, day.date), iid, m, pin: 1 });
+      day.used += m;
+      q[k].left -= m;
+      if (q[k].left < 5) q.splice(k, 1);
+      away[day.date] = (away[day.date] || []).concat(iid);
+    });
     /* "Togli" su un giorno (st.away = { data: [iid] }, dal 13 dicembre 2026): quell'attività non va più in quel giorno
        ma nei prossimi. La prima della coda che può andare in questo giorno: si salta quella tolta e, se è una parte,
        anche le parti dopo dello stesso capitolo (restano in ordine). -1 se nessuna. */
     const firstFree = (q, date) => {
       const no = away[date];
       if (!no) return q.length ? 0 : -1;
+      /* i capitoli restano in ordine (dal 15 dicembre 2026): se il prossimo capitolo è stato spostato da questo
+         giorno, quelli dopo non prendono il suo posto (prima il 6 e il 7 finivano prima del 5); quel tempo va agli
+         altri esami. I blocchi di progetto ed esercizio pratico sono tutti uguali: lì si passa al successivo. */
+      if (q.length && q[0].k === "top" && no.includes(q[0].iid)) return -1;
       const stop = new Set();
       for (let j = 0; j < q.length; j++) {
         const ch = partOf[q[j].iid];
@@ -923,7 +950,7 @@
   function generate(cfg, itemsByExam, opts) {
     const warnings = [];
     let work = itemsByExam,
-      s = schedule(cfg, work, opts.start, opts.pre, opts.away);
+      s = schedule(cfg, work, opts.start, opts.pre, opts.away, opts.pin);
     /* Se per qualche esame lo studio non finisce prima dei suoi giorni di ripasso, si accorciano le sue attività
        e si riprova (al massimo 4 volte, e mai sotto metà del tempo pieno): così il ripasso resta. */
     const cutFor = new Set(),
@@ -945,7 +972,7 @@
         }
       });
       if (!changed) break;
-      s = schedule(cfg, work, opts.start, opts.pre, opts.away);
+      s = schedule(cfg, work, opts.start, opts.pre, opts.away, opts.pin);
     }
     /* se ancora non basta (pochissimi giorni): l'avanzo va nei giorni dedicati o, se non ci sono, negli ultimi giorni
        utili. In `over` restano, per traccia, i minuti messi lì e i giorni (servono al resoconto del ricalcolo). */
@@ -1098,9 +1125,18 @@
     );
     st.done = Object.fromEntries(Object.entries(st.done || {}).filter(([id]) => ids.has(id)));
     // i giorni passati non servono più in st.away ("Togli" da un giorno)
-    if (st.away) {
-      const t = today();
-      st.away = Object.fromEntries(Object.entries(st.away).filter(([d]) => d >= t));
+    const t = today();
+    if (st.away) st.away = Object.fromEntries(Object.entries(st.away).filter(([d]) => d >= t));
+    /* attività fissate in un giorno (st.pin): restano finché quel giorno non passa (se non è spuntata, la riprende
+       il ricalcolo) o finché non la spunti; l'attività deve esistere ancora */
+    if (st.pin) {
+      const doneOnDay = (iid, date) =>
+        st.plan.days.some(d => d.date === date && d.tasks.some(x => x.iid === iid && st.done[x.id]));
+      st.pin = Object.fromEntries(
+        Object.entries(st.pin).filter(
+          ([iid, p]) => p && p.date >= t && st.plan.items[iid] && !doneOnDay(iid, p.date)
+        )
+      );
     }
   }
   /* Nuovo calendario = pezzi già fatti (anche quelli fatti in anticipo, nei giorni futuri) + piano nuovo.
@@ -1174,7 +1210,8 @@
       recap,
       sim,
       pre: doneOn(st, from),
-      away: st.away
+      away: st.away,
+      pin: st.pin
     });
     const old = (st.plan && st.plan.items) || {};
     const days = st.plan ? withDone(st, g.days) : g.days;
@@ -1255,7 +1292,8 @@
       recap: st.plan.recap || {},
       sim: st.plan.sim || {},
       pre: doneOn(st, from),
-      away: st.away
+      away: st.away,
+      pin: st.pin
     });
     st.plan.items = Object.assign({}, st.plan.items, g.items);
     st.plan.days = withDone(st, g.days);
@@ -1389,7 +1427,9 @@
       pieces.length > 1 && !already
         ? `${pieces.findIndex(x => x.id === task.id) + 1} di ${pieces.length}`
         : "";
-    return Object.assign({}, it, { id: task.id, m: task.m, part, done: !!(st.done || {})[task.id] });
+    // pin: pezzo fissato da te in quel giorno con «Sposta»
+    const pin = !!(task.pin && st.pin && st.pin[task.iid]);
+    return Object.assign({}, it, { id: task.id, m: task.m, part, pin, done: !!(st.done || {})[task.id] });
   }
   function summary(st) {
     if (!st || !st.plan || !st.cfg || !st.cfg.exams.length) return null;
@@ -1460,6 +1500,12 @@
     }
     st.away = st.away || {};
     st.away[date] = [...new Set((st.away[date] || []).concat(iid))];
+    // "decide il piano": se l'attività era fissata da te in un giorno, non lo è più
+    if (st.pin) delete st.pin[iid];
+    replanToday(st);
+  }
+  // rifà il piano da oggi con le attività che restano (spunte, "Sposta" e giorni fissati compresi), senza rete
+  function replanToday(st) {
     const from = today();
     const g = generate(st.cfg, leftByExam(st.plan.items, doneMinutes(st), st.skip), {
       start: from,
@@ -1467,7 +1513,8 @@
       recap: st.plan.recap || {},
       sim: st.plan.sim || {},
       pre: doneOn(st, from),
-      away: st.away
+      away: st.away,
+      pin: st.pin
     });
     st.plan.items = Object.assign({}, st.plan.items, g.items);
     st.plan.days = withDone(st, g.days);
@@ -1477,6 +1524,50 @@
     st.plan.over = g.over;
     st.plan.fuori = g.fuori;
     tidy(st);
+  }
+
+  /* «Sposta» in un giorno scelto da te (dal 15 dicembre 2026): il pezzo dell'attività di quel giorno (m minuti) va
+     nel giorno `to` e ci resta fisso (st.pin), anche ai ricalcoli; le altre attività di `to` che non ci stanno più
+     vanno nei giorni dopo. Non torna nel giorno da cui l'hai spostata (st.away). to vuoto = decide il piano. */
+  function moveTo(st, iid, from, to, m) {
+    if (!to) return skip(st, iid, from);
+    st.pin = st.pin || {};
+    st.pin[iid] = { date: to, m };
+    if (from && from !== to) {
+      st.away = st.away || {};
+      st.away[from] = [...new Set((st.away[from] || []).concat(iid))];
+    }
+    // nel giorno scelto non deve valere un vecchio "Sposta" della stessa attività
+    if (st.away && st.away[to]) st.away[to] = st.away[to].filter(x => x !== iid);
+    replanToday(st);
+  }
+  /* I giorni in cui si può spostare un'attività (per la scelta di «Sposta»), da oggi fino alla sua scadenza (esame,
+     consegna del progetto o arrivo della traccia), senza il giorno da cui parte: [{ date, cap, used, free, pin }]
+     (minuti del giorno, già messi, liberi; pin = è il giorno in cui l'hai fissata). null se l'attività non si può
+     fissare (ripassi e simulazioni dei giorni dedicati: li rifà il piano). */
+  function moveDays(st, iid, from, max) {
+    const it = st.plan.items[iid];
+    if (!it || !isWork(it)) return null;
+    const e = st.cfg.exams.find(x => x.code === it.c);
+    if (!e) return null;
+    const tr = it.tr || it.c;
+    const end = tr.endsWith(PRJ) ? prjDate(e) : tr.endsWith(PRA) ? prjFrom(e) : e.date;
+    const begin = tr.endsWith(PRJ) && prjFrom(e) ? prjFrom(e) : today();
+    const examDates = new Set(st.cfg.exams.map(x => x.date));
+    const out = [];
+    for (let d = parse(today()); iso(d) < end && out.length < (max || 21); d = addDays(d, 1)) {
+      const s = iso(d);
+      if (s < begin || s === from || examDates.has(s)) continue;
+      if (!(st.cfg.days.includes(d.getDay()) || fasceDay(st.cfg, s))) continue;
+      const cap = dayMinDate(st.cfg, s);
+      if (cap <= 0) continue;
+      const ds = st.plan.days.filter(x => x.date === s && !x.exam && !x.due);
+      // i giorni di solo ripasso di un altro esame non valgono
+      if (ds.some(x => x.ded && x.ded !== it.c)) continue;
+      const used = ds.flatMap(x => x.tasks).reduce((a, x) => a + x.m, 0);
+      out.push({ date: s, cap, used, free: Math.max(0, cap - used), pin: !!(st.pin && st.pin[iid] && st.pin[iid].date === s) });
+    }
+    return out;
   }
   /* quello che non ci sta nei giorni della sessione, per traccia: [{ c, k, m }] (k = top / prj / pra), dal più grande.
      Lo mostra il riquadro azzurro della pagina Sessione. */
@@ -1540,6 +1631,8 @@
     prjFromExact,
     toggle,
     skip,
+    moveTo,
+    moveDays,
     topicsOf,
     iso,
     parse,
