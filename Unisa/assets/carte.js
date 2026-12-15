@@ -27,6 +27,12 @@
   const RIPETI = 2; // in un giro una carta non saputa torna al massimo 2 volte
 
   const SCRIPT = document.currentScript;
+  /* l'indirizzo con cui è stata aperta la pagina, letto subito: quiz.js toglie #cap-… / #es-… dopo averlo usato,
+     e inQuiz (chiamato dopo) deve sapere che si voleva il quiz e non le flashcard */
+  const HASH0 = location.hash;
+  // lo stesso quando l'indirizzo cambia con la pagina già aperta (questo ascoltatore parte prima di quello di quiz.js)
+  let hashNow = HASH0;
+  window.addEventListener("hashchange", () => (hashNow = location.hash));
   const ASSETS = SCRIPT && SCRIPT.src ? SCRIPT.src.replace(/carte\.js(\?.*)?$/, "") : "assets/";
   const ROOT = ASSETS.replace(/assets\/$/, "");
 
@@ -621,6 +627,9 @@
     // #carte apre le flashcard; #carte-<id> (dalla Sessione, es. "sd-2") apre subito il giro di quel capitolo o di
     // quella parte, e "indietro" porta all'elenco delle flashcard
     const lk = location.hash.match(/^#carte(?:-([\w-]+))?$/);
+    // link a un capitolo, un esercizio o una traccia del quiz (es. "Quiz" dalla Sessione): si apre il quiz, anche
+    // se l'ultima volta in questa pagina era rimasta aperta la scheda Flashcard
+    if (/^#(cap|es|tr|trp)-/.test(HASH0)) v = "quiz";
     const lkUnit = lk && lk[1] && m.cap(lk[1].split("-")[0]) && unitCards(m, lk[1]).length ? lk[1] : "";
     if (lk) {
       v = "carte";
@@ -630,6 +639,10 @@
     }
     setMode(v);
     if (lkUnit) start(lkUnit, home);
+    // pagina già aperta sulle flashcard e link a un capitolo del quiz: si torna alle domande
+    window.addEventListener("hashchange", () => {
+      if (/^#(cap|es|tr|trp)-/.test(hashNow)) setMode("quiz");
+    });
     // ripassi arrivati da un altro dispositivo: ridisegno l'elenco (non durante un giro)
     window.addEventListener("ua-cloud-changed", () => {
       if (!fc.hidden && !document.body.classList.contains("fc-running")) home();

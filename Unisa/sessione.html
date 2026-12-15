@@ -772,6 +772,17 @@
         padding: 9px 8px;
         border-radius: 10px;
       }
+      /* niente lampo grigio su tutta la riga al tocco (Chrome e Safari su iPad e iPhone) e niente selezione del
+         testo tenendo premuto su pillole e pulsanti */
+      .ss-task label {
+        -webkit-tap-highlight-color: transparent;
+      }
+      .ss-lks,
+      .ss-tm button {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
       .ss-task label:hover {
         background: color-mix(in srgb, var(--ua-soft) 60%, transparent);
       }
@@ -844,6 +855,7 @@
         stroke-linejoin: round;
       }
       .ss-tx a.ss-lk:hover,
+      .ss-tx a.ss-lk:active,
       .ss-tx a.ss-lk:focus-visible {
         border-color: var(--c);
         background: color-mix(in srgb, var(--c) 18%, transparent);
@@ -2730,6 +2742,13 @@
                 if (ok) a.hidden = false;
               });
           });
+          // le pillole stanno dentro la riga (che è l'etichetta della casella): un tocco tra una pillola e l'altra
+          // non deve spuntare l'attività
+          app.querySelectorAll(".ss-lks").forEach(box =>
+            box.addEventListener("click", e => {
+              if (!e.target.closest("a")) e.preventDefault();
+            })
+          );
           app
             .querySelectorAll(".ss-tx a")
             .forEach(a => a.addEventListener("click", e => e.stopPropagation()));
