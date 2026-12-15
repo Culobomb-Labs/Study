@@ -109,7 +109,9 @@
         color: c ? `var(--ua-c-${c.color})` : ALTRI_COLORI[k++ % ALTRI_COLORI.length],
         piano: piano ? piano.path : null,
         quaderno: quad ? quad.path : null,
-        quiz: quiz ? quiz.path : null
+        quiz: quiz ? quiz.path : null,
+        // il quiz ha anche la scheda Flashcard (carteKey in corsi.js): nella Sessione compare il link "Flashcard"
+        carte: !!(quiz && quiz.carteKey)
       };
     });
   }

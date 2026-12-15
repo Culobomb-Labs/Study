@@ -146,21 +146,26 @@
     concPut(Object.assign({}, base, { fase, dur, stato: "via", fine: Date.now() + dur }));
     concSchedule();
   }
+  // true se il timer è partito (o aggiornato); false se serve l'accesso o la conferma è stata annullata
   function avvia(o) {
-    if (!concLogged()) return concGate();
+    if (!concLogged()) {
+      concGate();
+      return false;
+    }
     const s = concGet();
     if (s && s.stato !== "finita" && s.corso === o.corso) {
       // stesso corso: aggiorno solo cosa stai studiando
       concPut(Object.assign(s, { cosa: o.cosa || s.cosa, link: o.link || s.link }));
       concFlash();
-      return;
+      return true;
     }
     if (s && s.stato !== "finita") {
       const c = concCourse(s.corso);
-      if (!confirm(`Stai già studiando ${c ? c.name : s.cosa}. Vuoi passare a ${o.cosa || o.corso}?`)) return;
+      if (!confirm(`Stai già studiando ${c ? c.name : s.cosa}. Vuoi passare a ${o.cosa || o.corso}?`)) return false;
       concStop();
     }
     concStart("studio", { corso: o.corso || "", cosa: o.cosa || "", link: o.link || "", n: 0 });
+    return true;
   }
   // tempo di studio fatto nel blocco in corso (per fermarlo a metà)
   function concDone(s) {

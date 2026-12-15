@@ -499,7 +499,8 @@
 
   /* ---------------- scheda Flashcard nella pagina Quiz ----------------
      Selettore "Domande | Flashcard" sopra il quiz (nascosto durante un giro). La scelta resta finché si resta
-     nella pagina (sessionStorage) e il link Quiz XX.html#carte apre direttamente le flashcard. */
+     nella pagina (sessionStorage) e il link Quiz XX.html#carte apre direttamente le flashcard
+     (#carte-<id> apre il giro di un capitolo o di una parte, come #cap-<id> nel quiz). */
   function inQuiz(corso) {
     const m = MAZZI[corso],
       app = document.getElementById("app");
@@ -626,13 +627,18 @@
     try {
       v = sessionStorage.getItem(MODE) || "quiz";
     } catch (e) {}
-    if (location.hash === "#carte") {
+    // #carte apre le flashcard; #carte-<id> (dalla Sessione, es. "sd-2") apre subito il giro di quel capitolo o di
+    // quella parte, e "indietro" porta all'elenco delle flashcard
+    const lk = location.hash.match(/^#carte(?:-([\w-]+))?$/);
+    const lkUnit = lk && lk[1] && m.cap(lk[1].split("-")[0]) && unitCards(m, lk[1]).length ? lk[1] : "";
+    if (lk) {
       v = "carte";
       try {
         history.replaceState(history.state, "", location.pathname + location.search);
       } catch (e) {}
     }
     setMode(v);
+    if (lkUnit) start(lkUnit, home);
     // ripassi arrivati da un altro dispositivo: ridisegno l'elenco (non durante un giro)
     window.addEventListener("ua-cloud-changed", () => {
       if (!fc.hidden && !document.body.classList.contains("fc-running")) home();
@@ -667,6 +673,25 @@
           )
       );
     return loading;
+  }
+  /* Ci sono flashcard per questo capitolo o parte? (uid come "sd" o "sd-2"). Carica il mazzo del corso se
+     serve; lo usa la Sessione per mostrare la pillola "Flashcard" solo dove ci sono carte. */
+  const caricati = {};
+  function ha(corso, uid) {
+    const n = String(corso || "").toLowerCase();
+    if (!MAZZI_SITO[n]) return Promise.resolve(false);
+    if (!caricati[n])
+      caricati[n] = new Promise(ok => {
+        if (MAZZI[n.toUpperCase()] || document.querySelector(`script[src$="carte/${n}.js"]`)) return ok();
+        const s = document.createElement("script");
+        s.src = `${ASSETS}carte/${n}.js`;
+        s.onload = s.onerror = ok;
+        document.head.append(s);
+      });
+    return caricati[n].then(() => {
+      const m = MAZZI[n.toUpperCase()];
+      return !!(m && m.cap(uid.split("-")[0]) && unitCards(m, uid).length);
+    });
   }
   function riquadro(el) {
     if (!el) return;
@@ -749,7 +774,7 @@
     requestAnimationFrame(() => ov.classList.add("in"));
   }
 
-  window.UaCarte = { mazzo, inQuiz, riquadro, load, next };
+  window.UaCarte = { mazzo, inQuiz, riquadro, load, next, ha };
 
   // Home: il riquadro ha l'attributo data-carte-oggi (la Sessione lo disegna da sola, vedi sessione.html)
   const auto = () => document.querySelectorAll("[data-carte-oggi]").forEach(el => riquadro(el));

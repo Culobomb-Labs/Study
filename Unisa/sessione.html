@@ -807,6 +807,50 @@
         color: inherit;
         text-underline-offset: 3px;
       }
+      /* link dell'attività (Capitolo, Quiz, Flashcard): pillole col colore del corso, su una riga a parte */
+      .ss-lks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 7px;
+      }
+      .ss-tx a.ss-lk[hidden] {
+        display: none;
+      }
+      .ss-tx a.ss-lk {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px 3px 7px;
+        border: 1px solid color-mix(in srgb, var(--c) 40%, var(--ua-line));
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--c) 10%, transparent);
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: color-mix(in srgb, var(--c) 80%, var(--ua-ink));
+        text-decoration: none;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      .ss-lk svg {
+        width: 13px;
+        height: 13px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .ss-tx a.ss-lk:hover,
+      .ss-tx a.ss-lk:focus-visible {
+        border-color: var(--c);
+        background: color-mix(in srgb, var(--c) 18%, transparent);
+      }
+      .ss-task.done .ss-lks {
+        opacity: 0.6;
+      }
       .ss-tm {
         display: flex;
         flex-direction: column;
@@ -2092,6 +2136,12 @@
         }
 
         /* ---------- calendario ---------- */
+        // icone delle pillole sotto le attività (capitolo, quiz, flashcard)
+        const LK_ICON = {
+          cap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.2.4 8 1.7 1.8-1.3 4.4-1.9 8-1.7V4.8c-3.6-.2-6.2.4-8 1.7zM12 6.5v13.4"/></svg>',
+          quiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>',
+          carte: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="12" height="15" rx="2"/><path d="M5 7v11.5A2.5 2.5 0 0 0 7.5 21H15"/></svg>'
+        };
         const when = n => (n === 0 ? "oggi" : n === 1 ? "domani" : `tra ${n} giorni`);
         function taskRow(st, task, date) {
           const it = S.info(st, task),
@@ -2112,25 +2162,29 @@
                 )
                 .join(" · ")
             : "";
+          // link dell'attività come pillole con icona: capitolo, quiz (o traccia / esercizi) e, per i corsi che
+          // le hanno, le flashcard dello stesso capitolo (Quiz XX.html#carte-<cid>, vedi assets/carte.js)
+          const pill = (href, icon, label) =>
+            `<a class="ss-lk" href="${esc(href)}">${LK_ICON[icon]}<span>${label}</span></a>`;
           const links = [
-            it.href ? `<a href="${esc(it.href)}">apri il capitolo</a>` : "",
-            it.quiz
-              ? `<a href="${esc(it.quiz)}">${it.trc ? "apri la traccia" : it.es ? "apri gli esercizi" : "quiz"}</a>`
+            it.href ? pill(it.href, "cap", "Capitolo") : "",
+            it.quiz ? pill(it.quiz, "quiz", it.trc ? "Traccia" : it.es ? "Esercizi" : "Quiz") : "",
+            c.carte && it.quiz && it.quiz.includes("#cap-")
+              ? pill(it.quiz.replace("#cap-", "#carte-"), "carte", "Flashcard").replace(
+                  "<a ",
+                  `<a hidden data-fc="${esc(c.code)}" data-u="${esc(it.quiz.split("#cap-")[1])}" `
+                )
               : ""
           ]
             .filter(Boolean)
-            .join(" · ");
-          // sotto il titolo: cosa fare, cosa c'è dentro (se non è solo lettura) e i link
-          const sub = [
-            it.s ? esc(it.s) : "",
-            inside && inside.includes(" · ") ? "Dentro: " + inside : "",
-            links
-          ]
+            .join("");
+          // sotto il titolo: cosa fare e cosa c'è dentro (se non è solo lettura); i link vanno su una riga a parte
+          const sub = [it.s ? esc(it.s) : "", inside && inside.includes(" · ") ? "Dentro: " + inside : ""]
             .filter(Boolean)
             .join(" · ");
           return `<li class="ss-task${it.done ? " done" : ""}" style="--c:${c.color || "var(--ua-muted)"}"><label>
             <input type="checkbox" data-id="${esc(it.id)}" ${it.done ? "checked" : ""}>
-            <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")} · ${sub}</small></span>
+            <span class="ss-tx"><b>${esc(it.t)}${it.part ? ` (giorno ${it.part})` : ""}</b><small>${esc(c.code || "")}${sub ? " · " + sub : ""}</small>${links ? `<span class="ss-lks">${links}</span>` : ""}</span>
             <span class="ss-tm">${it.m ? S.fmtMin(it.m) : ""}${it.done || date !== S.today() ? "" : `<button type="button" class="ss-conc" data-c="${esc(c.code || "")}" data-t="${esc(it.t)}" data-href="${esc(it.href || "")}" aria-label="Inizia con la modalità concentrazione: ${esc(it.t)}" title="Inizia con la modalità concentrazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>Inizia</button>`}${it.done ? "" : `<button type="button" class="ss-skip" data-iid="${esc(task.iid)}" data-date="${esc(date || "")}" aria-label="Sposta a un altro giorno: ${esc(it.t)}" title="Spostala a un altro giorno"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h7.5M5.5 2l3 3-3 3"/></svg>Sposta</button>`}</span></label></li>`;
         }
         // etichette "Consegna progetto" (segni a parte nel piano: vedi sessione.js) e "Arriva la traccia" per un giorno
@@ -2319,13 +2373,15 @@
               window.scrollTo(0, y);
             })
           );
-          // "Inizia": modalità concentrazione su questa attività (assets/site/09b-concentrazione.js)
+          // "Inizia": modalità concentrazione su questa attività e poi il suo capitolo (assets/site/09b-concentrazione.js)
           app.querySelectorAll(".ss-conc").forEach(b =>
             b.addEventListener("click", e => {
               e.preventDefault();
               e.stopPropagation();
-              if (window.UaConc)
-                UaConc.avvia({ corso: b.dataset.c, cosa: b.dataset.t, link: b.dataset.href || location.href });
+              if (!window.UaConc) return;
+              const ok = UaConc.avvia({ corso: b.dataset.c, cosa: b.dataset.t, link: b.dataset.href || location.href });
+              // timer partito: si va subito al capitolo, nella stessa finestra (va bene anche nell'app installata)
+              if (ok && b.dataset.href) location.href = b.dataset.href;
             })
           );
           // "Sposta" (era "Togli"): l'attività lascia quel giorno e va nei prossimi
@@ -2342,6 +2398,13 @@
               window.scrollTo(0, y);
             })
           );
+          // la pillola "Flashcard" compare solo se quel capitolo (o parte) ha delle carte (assets/carte.js)
+          app.querySelectorAll(".ss-lk[data-fc]").forEach(a => {
+            if (window.UaCarte && UaCarte.ha)
+              UaCarte.ha(a.dataset.fc, a.dataset.u).then(ok => {
+                if (ok) a.hidden = false;
+              });
+          });
           app
             .querySelectorAll(".ss-tx a")
             .forEach(a => a.addEventListener("click", e => e.stopPropagation()));
