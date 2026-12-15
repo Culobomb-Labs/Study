@@ -218,15 +218,6 @@
     return { items: shuffle(rest.slice(0, GIRO)), extra: true };
   }
   // carte da ripassare oggi in tutti i mazzi caricati, mescolate tra i corsi
-  function dueAll() {
-    const t = today();
-    let out = [];
-    Object.values(MAZZI).forEach(m => {
-      const st = load(m);
-      out = out.concat(m.carte.filter(k => isDue(st.c[k.id], t, m)));
-    });
-    return shuffle(out).slice(0, OGGI_MAX);
-  }
   function dueOn(m, day) {
     const st = load(m);
     return m.carte.filter(k => isDue(st.c[k.id], day, m)).length;
@@ -693,13 +684,49 @@
       return !!(m && m.cap(uid.split("-")[0]) && unitCards(m, uid).length);
     });
   }
-  function riquadro(el) {
-    if (!el) return;
+  /* Il riquadro si ridisegna da solo quando cambiano le carte da ripassare: dopo un giro (anche in un'altra
+     scheda o pagina), al ritorno sulla pagina, con i ripassi arrivati dall'account e a mezzanotte. Un solo
+     gruppo di ascoltatori per tutta la pagina: la Sessione ridisegna il suo riquadro a ogni spunta. */
+  const riquadri = new Map(); // elemento → funzione che lo ridisegna
+  function ridisegna(ricarica) {
+    if (document.querySelector(".fc-ov")) return; // durante il ripasso: si aggiorna alla chiusura
+    riquadri.forEach((draw, el) => !el.isConnected && riquadri.delete(el));
+    if (!riquadri.size) return;
+    if (ricarica) loading = null; // può esserci un mazzo nuovo da scaricare
     loadAll().then(() => {
       // la Home ridisegna I tuoi progressi se il riepilogo di qualche mazzo è cambiato
       if (Object.values(MAZZI).filter(aggiorna).length) window.dispatchEvent(new Event("ua-carte-riepilogo"));
-      draw();
+      riquadri.forEach(draw => draw());
     });
+  }
+  let ascolta = false;
+  function ascoltaCambi() {
+    if (ascolta) return;
+    ascolta = true;
+    const negozi = Object.values(MAZZI_SITO);
+    window.addEventListener("ua-cloud-changed", () => ridisegna(true));
+    // ripassi fatti in un'altra scheda o finestra
+    window.addEventListener("storage", e => {
+      if (!e.key || negozi.includes(e.key)) ridisegna(true);
+    });
+    // ritorno sulla pagina (dalla pagina del quiz con "indietro", o riaprendo l'app installata)
+    window.addEventListener("pageshow", e => e.persisted && ridisegna(true));
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && ridisegna(true));
+    // a mezzanotte cambiano le carte di oggi
+    (function mezzanotte() {
+      const d = new Date(),
+        dopo = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 5);
+      setTimeout(() => {
+        ridisegna(false);
+        mezzanotte();
+      }, dopo - d);
+    })();
+  }
+  function riquadro(el) {
+    if (!el) return;
+    riquadri.set(el, draw);
+    ascoltaCambi();
+    ridisegna(false);
     function draw() {
       const t = today(),
         tom = addDays(t, 1),
@@ -709,7 +736,10 @@
         el.innerHTML = "";
         return;
       }
-      const per = decks.map(m => ({ m, n: dueOn(m, t) })).filter(x => x.n);
+      const per = decks
+        .map(m => ({ m, n: dueOn(m, t) }))
+        .filter(x => x.n)
+        .sort((a, b) => a.m.corso.localeCompare(b.m.corso)); // ordine fisso, non quello in cui arrivano i mazzi
       const due = per.reduce((a, x) => a + x.n, 0);
       const domani = decks.reduce((a, m) => a + dueOn(m, tom), 0) - due;
       el.hidden = false;
@@ -727,23 +757,19 @@
             <div><div class="fc-oggi-k">Flashcard · Ripasso di oggi</div><p>Fatto per oggi.${domani > 0 ? ` Domani ${domani === 1 ? "c’è" : "ci sono"} ${carte(domani)} da ripassare.` : ""}</p></div>
           </div>`;
       const b = el.querySelector(".fc-oggi-btn");
-      if (b) b.onclick = () => overlay(draw);
+      if (b) b.onclick = () => overlay(() => ridisegna(false));
     }
-    // ripassi arrivati dall'account: possono esserci mazzi nuovi da scaricare
-    window.addEventListener("ua-cloud-changed", () => {
-      if (!el.isConnected || document.querySelector(".fc-ov")) return;
-      loading = null;
-      loadAll().then(() => {
-      // la Home ridisegna I tuoi progressi se il riepilogo di qualche mazzo è cambiato
-      if (Object.values(MAZZI).filter(aggiorna).length) window.dispatchEvent(new Event("ua-carte-riepilogo"));
-      draw();
-    });
-    });
   }
-  // pannello sopra la pagina con il giro delle carte di oggi; ✕, Esc o "Fatto" lo chiudono
+  /* Pannello sopra la pagina con il ripasso di oggi. Con più materie da ripassare si sceglie prima quale
+     (o tutte insieme, mescolate); finito o chiuso un giro si torna alla scelta, con i numeri aggiornati.
+     Con una materia sola parte subito. ✕, Esc o "Fatto" chiudono. */
   function overlay(after) {
-    const items = dueAll();
-    if (!items.length) return after();
+    const per = () =>
+      Object.values(MAZZI)
+        .map(m => ({ m, n: dueOn(m, today()) }))
+        .filter(x => x.n)
+        .sort((a, b) => a.m.corso.localeCompare(b.m.corso));
+    if (!per().length) return after();
     const ov = document.createElement("div");
     ov.className = "fc-ov";
     ov.setAttribute("role", "dialog");
@@ -752,6 +778,7 @@
     ov.innerHTML = `<div class="fc-ov-in"><p class="fc-ov-k">Ripasso di oggi</p><div class="fc-ov-box"></div></div>`;
     document.body.append(ov);
     document.documentElement.classList.add("fc-lock");
+    const box = ov.querySelector(".fc-ov-box");
     const close = () => {
       document.removeEventListener("keydown", onKey);
       document.documentElement.classList.remove("fc-lock");
@@ -763,14 +790,56 @@
       if (e.key === "Escape") close();
     }
     document.addEventListener("keydown", onKey);
-    giro(ov.querySelector(".fc-ov-box"), {
-      items,
-      multi: true,
-      quaderno: false,
-      backLabel: "✕ Chiudi",
-      doneLabel: "Fatto",
-      onExit: close
-    });
+    let scelta = false; // la scelta della materia è stata mostrata almeno una volta
+    function scegli() {
+      const list = per();
+      if (!list.length) return close();
+      if (list.length === 1 && !scelta) return start([list[0].m]);
+      scelta = true;
+      const tot = list.reduce((a, x) => a + x.n, 0);
+      box.innerHTML = `
+        <div class="fc-top"><button type="button" class="fc-back fc-ov-x">✕ Chiudi</button></div>
+        <h2 class="fc-ov-q">Quale materia vuoi ripassare?</h2>
+        <div class="fc-mat">
+          ${list
+            .map(
+              x => `<button type="button" class="fc-mat-b" data-c="${esc(x.m.corso)}" style="--c:${x.m.colore}">
+                <i></i><span class="fc-mat-t"><b>${esc(x.m.nome)}</b><small>${esc(x.m.corso)}</small></span><span class="fc-mat-n">${carte(x.n)}</span>
+              </button>`
+            )
+            .join("")}
+          ${
+            list.length > 1
+              ? `<button type="button" class="fc-mat-b fc-mat-all" data-c="*"><span class="fc-mat-ic">${ICON.carte}</span><span class="fc-mat-t"><b>Tutte le materie</b><small>mescolate</small></span><span class="fc-mat-n">${carte(tot)}</span></button>`
+              : ""
+          }
+        </div>`;
+      box.querySelector(".fc-ov-x").onclick = close;
+      box.querySelectorAll(".fc-mat-b").forEach(
+        b =>
+          (b.onclick = () =>
+            start(b.dataset.c === "*" ? list.map(x => x.m) : [MAZZI[b.dataset.c]]))
+      );
+      ov.scrollTo({ top: 0 });
+    }
+    function start(mazzi) {
+      const t = today();
+      let items = [];
+      mazzi.forEach(m => {
+        const st = load(m);
+        items = items.concat(m.carte.filter(k => isDue(st.c[k.id], t, m)));
+      });
+      giro(box, {
+        items: shuffle(items).slice(0, OGGI_MAX),
+        multi: mazzi.length > 1,
+        quaderno: false,
+        backLabel: scelta ? "← Tutte le materie" : "✕ Chiudi",
+        doneLabel: scelta ? "Torna alle materie" : "Fatto",
+        onExit: () => (scelta ? scegli() : close())
+      });
+      ov.scrollTo({ top: 0 });
+    }
+    scegli();
     requestAnimationFrame(() => ov.classList.add("in"));
   }
 

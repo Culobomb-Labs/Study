@@ -804,6 +804,82 @@ html.fc-lock body {
   line-height: 1.1;
   color: var(--ua-b1);
 }
+/* scelta della materia nel ripasso di oggi: una riga per materia, col colore del corso, più "Tutte le materie" */
+.fc-ov-q {
+  margin: 6px 0 16px;
+  font-family: var(--f-display, "Schibsted Grotesk", system-ui, sans-serif);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.fc-mat {
+  display: grid;
+  gap: 10px;
+}
+.fc-mat-b {
+  appearance: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--ua-muted)) 35%, var(--ua-line, #dde1e6));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--c, var(--ua-muted)) 7%, var(--ua-bg, #fff));
+  color: var(--ua-ink, #111418);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.2s var(--ua-ease, ease);
+}
+.fc-mat-b:hover,
+.fc-mat-b:focus-visible {
+  border-color: var(--c, var(--ua-ink, #111418));
+  background: color-mix(in srgb, var(--c, var(--ua-muted)) 13%, var(--ua-bg, #fff));
+  transform: translateY(-1px);
+}
+.fc-mat-b > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.fc-mat-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fc-mat-t b {
+  font-weight: 600;
+  font-size: 15.5px;
+  line-height: 1.3;
+}
+.fc-mat-t small {
+  font: 400 12px/1.4 var(--ua-mono, ui-monospace, monospace);
+  color: var(--ua-muted, #5b6370);
+}
+.fc-mat-n {
+  font: 500 13px/1.2 var(--ua-mono, ui-monospace, monospace);
+  white-space: nowrap;
+  color: var(--ua-muted, #5b6370);
+}
+.fc-mat-ic {
+  display: inline-flex;
+  color: var(--ua-muted, #5b6370);
+}
+.fc-mat-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.fc-mat-all {
+  margin-top: 4px;
+  border-style: dashed;
+}
 @media (prefers-reduced-motion: reduce) {
   .fc-stage,
   .fc-inner,
