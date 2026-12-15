@@ -652,34 +652,32 @@
               return false;
             }
           })
-          .map(
-            n =>
-              new Promise(ok => {
-                if (document.querySelector(`script[src$="carte/${n}.js"]`)) return ok();
-                const s = document.createElement("script");
-                s.src = `${ASSETS}carte/${n}.js`;
-                s.onload = s.onerror = ok;
-                document.head.append(s);
-              })
-          )
+          .map(carica)
       );
     return loading;
   }
-  /* Ci sono flashcard per questo capitolo o parte? (uid come "sd" o "sd-2"). Carica il mazzo del corso se
-     serve; lo usa la Sessione per mostrare la pillola "Flashcard" solo dove ci sono carte. */
+  /* Carica il mazzo di un corso (assets/carte/<n>.js) una volta sola; la promessa si risolve quando il mazzo
+     è arrivato davvero (o non si è potuto scaricare). Riquadro "Ripasso di oggi" e pillole della Sessione lo
+     chiedono insieme: prima il secondo trovava lo script già aggiunto ma non ancora arrivato e vedeva un mazzo
+     vuoto, così le pillole "Flashcard" restavano nascoste (15 dicembre 2026). */
   const caricati = {};
-  function ha(corso, uid) {
-    const n = String(corso || "").toLowerCase();
-    if (!MAZZI_SITO[n]) return Promise.resolve(false);
+  function carica(n) {
     if (!caricati[n])
       caricati[n] = new Promise(ok => {
-        if (MAZZI[n.toUpperCase()] || document.querySelector(`script[src$="carte/${n}.js"]`)) return ok();
+        if (MAZZI[n.toUpperCase()]) return ok();
         const s = document.createElement("script");
         s.src = `${ASSETS}carte/${n}.js`;
         s.onload = s.onerror = ok;
         document.head.append(s);
       });
-    return caricati[n].then(() => {
+    return caricati[n];
+  }
+  /* Ci sono flashcard per questo capitolo o parte? (uid come "sd" o "sd-2"). Carica il mazzo del corso se
+     serve; lo usa la Sessione per mostrare la pillola "Flashcard" solo dove ci sono carte. */
+  function ha(corso, uid) {
+    const n = String(corso || "").toLowerCase();
+    if (!MAZZI_SITO[n]) return Promise.resolve(false);
+    return carica(n).then(() => {
       const m = MAZZI[n.toUpperCase()];
       return !!(m && m.cap(uid.split("-")[0]) && unitCards(m, uid).length);
     });
