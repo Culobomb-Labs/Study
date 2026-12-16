@@ -1232,13 +1232,17 @@ const Q = [
 
 /* Tre simulazioni con il punteggio d'esame: "sim" = prima prova (15 domande: 5 uscite alla prova del 5 novembre,
    almeno 1 per capitolo della prova), "sim2" = seconda prova (15 domande sui capitoli che
-   non erano nella prima, senza il 10: 05, 09 e 11–19, più il ripasso UML 06–08; almeno 1 per capitolo), "simtutto" = tutto il corso tranne il 10 (25 domande).
+   non erano nella prima, senza il 10: 05, 09 e 11–19, più il ripasso UML 06–08; a caso, da 0 a 3 per capitolo),
+   "simtutto" = tutto il corso tranne il 10 (25 domande).
    Nella seconda prova ci sono sempre le "possibili domande" segnalate (s2: driver, fault/failure, scaffolding), 1 per argomento.
    Le domande con d: n vengono dal "Deposito domande" del corso (le più probabili all'esame): ogni simulazione
    ne contiene almeno metà; "dep" usa solo quelle. Le domande aperte non entrano nelle simulazioni. */
 const SIMS = {
   sim: { title: "Simulazione prima prova", tot: 15, min: 1, x: 5, dep: 0.5, chaps: () => CHAPTERS.filter(c => c.p) },
-  sim2: { title: "Simulazione seconda prova", tot: 15, min: 1, s2: ["driver", "fault", "scaffolding"], dep: 0.5, chaps: () => CHAPTERS.filter(c => (!c.p && !c.fuori) || c.r2) },
+  // casuale (16 dicembre 2026, scelta dell'utente): ogni domanda viene da un capitolo a caso (il ripasso UML 06–08
+  // conta come uno), al massimo maxCap per capitolo; un capitolo può anche mancare. Le domande del deposito
+  // pesano di più nella scelta dentro il capitolo, ma non c'è la quota fissa.
+  sim2: { title: "Simulazione seconda prova", tot: 15, casuale: true, maxCap: 3, s2: ["driver", "fault", "scaffolding"], dep: 0.5, chaps: () => CHAPTERS.filter(c => (!c.p && !c.fuori) || c.r2) },
   simtutto: { title: "Simulazione prova completa", tot: 25, min: 1, dep: 0.5, chaps: () => CHAPTERS.filter(c => !c.fuori) },
   dep: { title: "Domande del deposito", tot: 30, min: 0, dep: 1, chaps: () => CHAPTERS.filter(c => !c.fuori) }
 };
@@ -1252,6 +1256,20 @@ function simRun(a, key) {
   if (S.x) out = a.pick(pool.filter(q => q.x), S.x, last);
   // possibili domande della seconda prova (s2): sempre 1 per argomento (per fault/failure una delle due, a caso)
   if (S.s2) S.s2.forEach(g => (out = out.concat(a.pick(pool.filter(q => q.s2 === g), 1, last))));
+  if (S.casuale) {
+    const unitOf = q => (CHAPTERS.find(c => c.id === q.c) || {}).r2 ? "r2" : q.c;
+    const units = [...new Set(S.chaps().map(c => (c.r2 ? "r2" : c.id)))];
+    while (out.length < S.tot) {
+      const used0 = new Set(out.map(q => q.id));
+      const free = units.filter(
+        u => out.filter(q => unitOf(q) === u).length < S.maxCap && pool.some(q => unitOf(q) === u && !used0.has(q.id))
+      );
+      if (!free.length) break;
+      const u = free[Math.floor(Math.random() * free.length)];
+      out = out.concat(a.pick(pool.filter(q => unitOf(q) === u && !used0.has(q.id)), 1, last, 4));
+    }
+    return a.shuffle(out);
+  }
   if (S.min)
     S.chaps().forEach(c => {
       const have = out.filter(q => q.c === c.id).length,
@@ -1291,7 +1309,7 @@ UaQuiz.avvia({
     top: `
       <section class="sim">
         <h2>Simulazione</h2>
-        <p><b>Prima prova</b> · 15 domande sui capitoli della prova intercorso (02, 03, 04, 06, 07, 08 e 20), 30 minuti.<br><b>Seconda prova</b> · 15 domande sui capitoli 05, 09 e 11–19, più qualche domanda di ripasso UML (06–08), 30 minuti.<br><b>Prova completa</b> · 25 domande su tutto il corso, senza limite di tempo.<br>Punteggio d'esame: +1 per risposta giusta, −0,25 per sbagliata, 0 se non rispondi. Puoi muoverti tra le domande e le correzioni le vedi alla fine.</p>
+        <p><b>Prima prova</b> · 15 domande sui capitoli della prova intercorso (02, 03, 04, 06, 07, 08 e 20), 30 minuti.<br><b>Seconda prova</b> · 15 domande a caso sui capitoli 05, 09 e 11–19 e sul ripasso UML (06–08), da 0 a 3 per capitolo, 30 minuti.<br><b>Prova completa</b> · 25 domande su tutto il corso, senza limite di tempo.<br>Punteggio d'esame: +1 per risposta giusta, −0,25 per sbagliata, 0 se non rispondi. Puoi muoverti tra le domande e le correzioni le vedi alla fine.</p>
         <p class="tot">Domande che sai già: <b>${q.totKnown}</b> su ${q.total}</p>
         <div class="actions"><button class="btn" type="button" data-run="sim">Prima prova →</button>
         <button class="btn" type="button" data-run="sim2">Seconda prova →</button>

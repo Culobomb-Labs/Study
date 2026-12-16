@@ -32,6 +32,17 @@ UaCarte.mazzo({
     { id: "scrum", n: "19", t: "Scrum" },
     { id: "review", n: "20", t: "Pull-based e code review" }
   ],
+  // pulsanti "Seconda prova" e "Prova completa" nella scheda Flashcard (16 dicembre 2026), con gli stessi capitoli
+  // delle simulazioni del quiz: la seconda prova ha 05, 09, 11–19 e il ripasso UML (06–08)
+  prove: [
+    {
+      id: "seconda",
+      t: "Seconda prova",
+      desc: "dei capitoli 05, 09 e 11–19, più il ripasso UML (06–08)",
+      cap: ["cvs", "uml", "state", "dyn", "sd", "riuso", "dp", "map", "test", "bb", "cp", "wb", "its", "scrum"]
+    },
+    { id: "completa", t: "Prova completa", desc: "del corso" }
+  ],
   carte: [
     // 02 · Requisiti ed elicitation
     { c: "req", f: "\"Il sistema deve essere scritto in Java\": che tipo di requisito è?", r: "Un vincolo (pseudo-requisito), di tipo implementativo." },

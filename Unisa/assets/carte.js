@@ -223,6 +223,22 @@
     const rest = list.slice().sort((a, b) => (st.c[a.id].d < st.c[b.id].d ? -1 : 1));
     return { items: shuffle(rest.slice(0, GIRO)), extra: true };
   }
+  /* giro di una prova (m.prove, es. "Seconda prova" e "Prova completa" di IS; dal 16 dicembre 2026): tutte le carte
+     dei suoi capitoli (cap = elenco di id; senza cap tutto il mazzo). Prima quelle da ripassare (mescolate), poi le
+     nuove in ordine di quaderno, poi tutte le altre, da quella che tornerebbe prima. extra = niente da ripassare né
+     di nuovo: è un giro in più */
+  const proveCards = (m, p) => (p.cap ? m.carte.filter(k => p.cap.includes(k.c)) : m.carte.slice());
+  function makeProva(m, p) {
+    const st = load(m),
+      t = today(),
+      list = proveCards(m, p);
+    const due = shuffle(list.filter(k => isDue(st.c[k.id], t, m)));
+    const nuove = list.filter(k => !st.c[k.id]);
+    const rest = list
+      .filter(k => st.c[k.id] && !isDue(st.c[k.id], t, m))
+      .sort((a, b) => (st.c[a.id].d < st.c[b.id].d ? -1 : 1));
+    return { items: due.concat(nuove, rest), extra: !due.length && !nuove.length, prova: true };
+  }
   // carte da ripassare oggi in tutti i mazzi caricati, mescolate tra i corsi
   function dueOn(m, day) {
     const st = load(m);
@@ -557,6 +573,20 @@
         : v === t
           ? `<p class="fc-exam" style="--c:${m.colore}"><b>Domani c’è l’esame.</b> Oggi è il ripasso finale: tornano tutte le carte che hai già visto.</p>`
           : `<p class="fc-exam" style="--c:${m.colore}"><b>Esame il ${giorno(ex)}.</b> Le carte tornano al massimo entro il ${giorno(v)}, e quel giorno c’è il ripasso finale di tutte quelle che hai già visto.</p>`;
+      // pulsanti delle prove, come le simulazioni del quiz: un giro con tutte le carte della prova
+      const riga = p => {
+        const x = stats(proveCards(m, p), st, t);
+        const oggi = x.due ? `, ${x.due} da ripassare oggi` : "";
+        return `<b>${esc(p.t)}</b> · tutte le ${x.n} carte ${esc(p.desc)}. Le sai: ${x.sai}/${x.n}${oggi}.`;
+      };
+      const tasto = p => `<button class="btn" type="button" data-prova="${p.id}">${esc(p.t)} →</button>`;
+      const prove = !m.prove
+        ? ""
+        : `<section class="sim fc-prove">
+          <h2>Ripasso per la prova</h2>
+          <p>${m.prove.map(riga).join("<br>")}<br>Prima le carte da ripassare, poi le nuove in ordine di quaderno, poi tutte le altre.</p>
+          <div class="actions">${m.prove.map(tasto).join("")}</div>
+        </section>`;
       const list = m.capitoli
         .map(c => {
           const head = chip(c.id, c.t, c.n, st, t);
@@ -571,10 +601,15 @@
       fc.innerHTML = `
         ${due ? `<div class="fc-today" style="--c:${m.colore}"><p><b>Ripasso di oggi</b> · ${carte(due)} di ${esc(m.nome)} da ripassare.</p><button class="btn" type="button" id="fc-go-due">Ripassa →</button></div>` : ""}
         ${exNote}
+        ${prove}
         <p class="label">Un capitolo alla volta</p>
         <div class="chaps">${list}</div>
         <p class="note">Come funzionano: leggi la domanda, rispondi a mente e gira la carta. Poi di’ com’è andata: le carte che non sapevi tornano presto, quelle che sai tornano dopo qualche giorno e poi dopo settimane. Ogni giro di un capitolo ha fino a ${GIRO} carte, prima quelle da ripassare e poi le nuove.<br>Le carte da ripassare di tutti i corsi le trovi ogni giorno anche in Home e nella Sessione.</p>`;
       bindChips(home);
+      fc.querySelectorAll("[data-prova]").forEach(b => {
+        const p = m.prove.find(x => x.id === b.dataset.prova);
+        b.onclick = () => run(makeProva(m, p), home);
+      });
       const go = fc.querySelector("#fc-go-due");
       if (go)
         go.onclick = () => {
@@ -613,8 +648,9 @@
       if (g.extra) {
         const p = document.createElement("p");
         p.className = "fc-extra";
-        p.textContent =
-          "Per oggi qui non c’è niente da ripassare: questo è un giro in più, con le carte che tornerebbero prima.";
+        p.textContent = g.prova
+          ? "Per oggi qui non c’è niente da ripassare né di nuovo: questo è un giro in più su tutte le carte, da quelle che tornerebbero prima."
+          : "Per oggi qui non c’è niente da ripassare: questo è un giro in più, con le carte che tornerebbero prima.";
         fc.querySelector(".fc-bar").after(p);
       }
       window.scrollTo({ top: 0 });
