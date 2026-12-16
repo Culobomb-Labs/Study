@@ -146,8 +146,22 @@
     concPut(Object.assign({}, base, { fase, dur, stato: "via", fine: Date.now() + dur }));
     concSchedule();
   }
+  /* Il link si salva intero (https://…): la barra lo mostra in tutte le pagine, e un indirizzo relativo
+     (es. "Ingenieria%20del%20Software/Quaderno….html" preso nella Sessione) da una pagina in una cartella puntava
+     al file sbagliato (404, corretto il 16 dicembre 2026). I link relativi già salvati partono tutti dalla radice
+     del sito (ROOT + percorso): tolti i "../" e "./" iniziali, si risolvono rispetto alla radice. */
+  function concAbs(link) {
+    if (!link) return "";
+    if (/^[a-z]+:/i.test(link)) return link;
+    try {
+      return new URL(link.replace(/^(\.\.?\/)+/, ""), new URL(ROOT, location.href)).href;
+    } catch (e) {
+      return link;
+    }
+  }
   // true se il timer è partito (o aggiornato); false se serve l'accesso o la conferma è stata annullata
   function avvia(o) {
+    o = Object.assign({}, o, { link: concAbs(o.link) });
     if (!concLogged()) {
       concGate();
       return false;
@@ -323,7 +337,7 @@
     concBar.style.setProperty("--c", pausa ? "var(--ua-conc-relax)" : concColor(s.corso));
     const what = `${c ? `<em>${esc(c.code)}</em>` : ""}${esc(s.cosa || (c ? c.name : ""))}`;
     const label = s.link
-      ? `<a class="ua-conc-t" href="${esc(s.link)}">`
+      ? `<a class="ua-conc-t" href="${esc(concAbs(s.link))}">`
       : `<span class="ua-conc-t">`;
     const labelEnd = s.link ? "</a>" : "</span>";
     const btn = (a, ic, t, cls = "") =>
