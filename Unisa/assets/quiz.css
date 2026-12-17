@@ -1176,6 +1176,12 @@ body.running .lede {
   letter-spacing: 0.04em;
   font-size: 11px;
 }
+/* capitolo fuori programma (es. IS 10, approfondimento del prof): stessa forma, in grigio */
+.chap .s.fp {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 11px;
+}
 .sim .actions {
   grid-row: 1 / span 3;
   grid-column: 2;
@@ -1199,6 +1205,30 @@ body.running .lede {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
+}
+/* domanda del deposito di IS: materiale ufficioso (nei giri dei capitoli vale 0 punti) */
+.tag.uff {
+  margin-left: 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+/* IS: riga "Ripasso del deposito" sotto le simulazioni, senza tempo e senza voto */
+.sim .dep-rip {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--bg) 22%, transparent);
+}
+.sim .dep-rip .btn {
+  background: transparent;
+  color: var(--bg);
+  border-color: color-mix(in srgb, var(--bg) 50%, transparent);
 }
 .opt.sel {
   border-color: var(--ink);
