@@ -98,11 +98,17 @@
     const loadStats = () => readJson(localStorage, STATS);
     /* insieme alle statistiche si salva un riepilogo (_riepilogo: s = domande sapute, n = domande del quiz), che la
        Home legge per la barra "Quiz" de I tuoi progressi senza dover scaricare le domande */
-    const riepilogo = st => ({ s: Q.filter(q => known(st, q.id)).length, n: Q.length });
+    const riepilogo = st => ({
+      s: Q.filter(q => vale(q) && known(st, q.id)).length,
+      n: Q.filter(vale).length
+    });
     const saveStats = d => {
       d._riepilogo = riepilogo(d);
       writeJson(localStorage, STATS, d);
     };
+    /* Domande a 0 punti (cfg.zero, es. il deposito di IS, materiale ufficioso): escono nei giri e tornano se le
+       sbagli, ma non contano nel risultato dei giri dei capitoli né in "ne sai"; nelle simulazioni contano. */
+    const vale = q => !(cfg.zero && cfg.zero(q));
     const known = (st, id) => {
       const x = st[id];
       return !!x && x.s >= SAPUTA;
@@ -176,6 +182,9 @@
     const api = { Q, CHAPTERS, pick, shuffle, lastOf, loadStats, esc, isOpen };
     const simRun = key => SIMS[key].make(api);
     const examOf = r => r && r.key && SIMS[r.key] && SIMS[r.key].exam; // prova come all'esame
+    // la simulazione da cui viene il giro (anche "Rifai solo gli errori" di una simulazione), altrimenti null
+    const simOf = r =>
+      (r && r.key && !r.chapterId && SIMS[r.key]) || (r && r.from && !r.from.cid && SIMS[r.from.key]) || null;
 
     let run = null; // giro in corso: { title, chapterId, key, from, i, answers, items: [{ q, opts }] }
 
@@ -188,7 +197,9 @@
         list = unitQs(u),
         n = list.length,
         s = saved[u.id];
-      const k = list.filter(q => known(st, q.id)).length,
+      const conta = list.filter(vale),
+        nv = conta.length,
+        k = conta.filter(q => known(st, q.id)).length,
         rip = list.filter(q => toRecover(st, q)).length;
       const pct = s ? Math.round((100 * s.best) / s.total) : null;
       const best = s
@@ -205,7 +216,7 @@
             ? `<span class="s parte">${c.parts.length} parti · scegli su quale esercitarti</span>`
             : "";
       const line = pick ? `${n} domande` : `${Math.min(PER_GIRO, n)} a giro su ${n} · ${best}`;
-      return `<button class="chap" type="button" data-c="${u.id}"${pick ? ` aria-haspopup="true"` : ""}><span class="n">${c.n}</span><span class="t">${esc(title)}</span>${part}${cfg.chipExtra ? cfg.chipExtra(c) : ""}<span class="s">${line}</span><span class="s">ne sai <b class="${k === n ? "" : "mid"}">${k}/${n}</b>${rip ? ` · ${rip} da recuperare` : ""}</span><span class="m"><i style="width:${(100 * k) / n}%"></i></span></button>`;
+      return `<button class="chap" type="button" data-c="${u.id}"${pick ? ` aria-haspopup="true"` : ""}><span class="n">${c.n}</span><span class="t">${esc(title)}</span>${part}${cfg.chipExtra ? cfg.chipExtra(c) : ""}<span class="s">${line}</span><span class="s">ne sai <b class="${k === nv ? "" : "mid"}">${k}/${nv}</b>${rip ? ` · ${rip} da recuperare` : ""}</span><span class="m"><i style="width:${nv ? (100 * k) / nv : 0}%"></i></span></button>`;
     }
     /* Scelta della parte di un capitolo diviso in parti: una scheda per parte più "Tutto il capitolo".
        "← Tutti i quiz" e il tasto indietro riportano all'elenco. */
@@ -249,8 +260,8 @@
         old = st._riepilogo;
       if (Object.keys(st).length && (!old || old.s !== r.s || old.n !== r.n)) saveStats(st);
       const ctx = {
-        totKnown: Q.filter(q => known(st, q.id)).length,
-        total: Q.length,
+        totKnown: r.s,
+        total: r.n,
         traces: tracesHtml(saved),
         exercises: ESERCIZI.length ? exList(saved) : "",
         perGiro: PER_GIRO,
@@ -342,7 +353,9 @@
       if (cfg.kindTag === "multipla" && !isOpen(q)) kind = `<span class="tag kind">risposta multipla</span>`;
       if (cfg.kindTag === "aperta" && isOpen(q)) kind = `<span class="tag dep">risposta aperta</span>`;
       const u = unitOfQ(q);
-      return `<span class="tag">${c.n} · ${esc(c.t)}${u.k ? ` · ${partTxt(u)}` : ""}</span>${cfg.tags ? cfg.tags(q) : ""}${kind}`;
+      // ctx.zero: in questo giro la domanda vale 0 punti (giri dei capitoli e ripasso degli errori, non le simulazioni)
+      const ctx = { zero: !vale(q) && !simOf(run) };
+      return `<span class="tag">${c.n} · ${esc(c.t)}${u.k ? ` · ${partTxt(u)}` : ""}</span>${cfg.tags ? cfg.tags(q, ctx) : ""}${kind}`;
     }
     function ask() {
       if (examOf(run)) return askExam();
@@ -534,21 +547,25 @@
       stopTimer();
       run.done = true;
       if (run.deadline && run.used === undefined) run.used = Math.min(Date.now(), run.deadline) - run.t0;
-      const n = run.items.length,
-        good = run.answers.filter(a => a && a.ok).length,
-        pct = Math.round((100 * good) / n);
-      if (run.chapterId && !restored) {
+      // fuori dalle simulazioni le domande a 0 punti (cfg.zero) non contano nel risultato
+      const S = simOf(run),
+        conta = run.items.map((it, i) => ({ it, a: run.answers[i] })).filter(x => S || vale(x.it.q)),
+        zeri = run.items.length - conta.length;
+      const n = conta.length,
+        good = conta.filter(x => x.a && x.a.ok).length,
+        pct = n ? Math.round((100 * good) / n) : 0;
+      if (run.chapterId && !restored && n) {
         const saved = load(),
           prev = saved[run.chapterId];
         saved[run.chapterId] = { best: Math.max(good, prev ? prev.best : 0), last: good, total: n };
         store(saved);
       }
       const by = {};
-      run.items.forEach((it, i) => {
+      conta.forEach(({ it, a }) => {
         const c = it.q.c;
         by[c] = by[c] || { ok: 0, n: 0 };
         by[c].n++;
-        if (run.answers[i] && run.answers[i].ok) by[c].ok++;
+        if (a && a.ok) by[c].ok++;
       });
       const rows = CHAPTERS.filter(c => by[c.id])
         .map(
@@ -584,28 +601,38 @@
             : pct >= 50
               ? "Ci sei quasi: rileggi i capitoli segnati e riprova domani."
               : "Da ripassare: riprendi il quaderno e poi rifai il quiz.";
-      let score = `<div class="score"><b>${good}/${n}</b><span>${pct}% di risposte giuste</span></div>`;
+      const zeroTxt = zeri
+        ? ` · ${zeri === 1 ? "1 domanda del deposito" : zeri + " domande del deposito"} a 0 punti`
+        : "";
+      let score = n
+        ? `<div class="score"><b>${good}/${n}</b><span>${pct}% di risposte giuste${zeroTxt}</span></div>`
+        : `<div class="score"><b>0 punti</b><span>In questo giro c'erano solo domande del deposito, che valgono 0 punti</span></div>`;
       const ex = examOf(run);
       if (ex) {
         const nw = run.answers.filter((a, i) => a && !a.ok && !a.skipped && !isOpen(run.items[i].q)).length,
           ns = run.answers.filter(a => a && a.skipped).length;
         score = `<div class="score"><b>${fmtPt(good - 0.25 * nw)}/${n}</b><span>punti · ${good} giuste, ${nw} sbagliate, ${ns} non risposte${run.deadline ? ` · tempo ${fmtT(run.used)} su ${ex.minutes}:00${run.timeUp ? " (tempo scaduto)" : ""}` : ""}</span></div>`;
       }
+      // ripasso senza voto (IS: Ripasso del deposito): niente punteggio né giudizio, solo quante ne hai azzeccate
+      const senzaVoto = !!(S && S.senzaVoto);
+      if (senzaVoto)
+        score = `<div class="score"><b>Ripasso finito</b><span>${good} giuste su ${n} · materiale ufficioso, senza voto</span></div>`;
       const showTime = run.key && SIMS[run.key] && SIMS[run.key].showTime && run.t0 && !restored;
       const minutes = m => (m === 1 ? "1 minuto" : `${m} minuti`);
       const chapBar = () => {
         const st = loadStats(),
           u = unit(from.cid),
           all = unitQs(u),
-          k = all.filter(q => known(st, q.id)).length;
-        return `<p class="label">Capitolo ${u.c.n}${u.k ? `, ${partTxt(u)}` : ""}: ne sai ${k} su ${all.length}</p><div class="bar"><i style="width:${(100 * k) / all.length}%"></i></div>`;
+          vl = all.filter(vale),
+          k = vl.filter(q => known(st, q.id)).length;
+        return `<p class="label">Capitolo ${u.c.n}${u.k ? `, ${partTxt(u)}` : ""}: ne sai ${k} su ${vl.length}</p><div class="bar"><i style="width:${vl.length ? (100 * k) / vl.length : 0}%"></i></div>`;
       };
       app.innerHTML = `
         ${backLink}
         <p class="label">${esc(run.title)}</p>
         ${score}
         ${showTime ? `<p class="label">Tempo: ${minutes(Math.max(1, Math.round((Date.now() - run.t0) / 60000)))}</p>` : ""}
-        <p class="verdict">${verdict}</p>
+        ${n && !senzaVoto ? `<p class="verdict">${verdict}</p>` : ""}
         ${from && from.cid ? chapBar() : ""}
         ${Object.keys(by).length > 1 ? `<p class="label">Per capitolo</p><ul class="byc">${rows}</ul>` : ""}
         ${wrong.length ? `<p class="label">Da rivedere (${wrong.length})</p><div class="errs">${errs}</div>` : ""}
@@ -1187,8 +1214,7 @@
     function openLink() {
       const m = location.hash.match(/^#(es|tr|trp|cap)-([\w-]+)$/);
       if (!m) return false;
-      const ok =
-        m[1] === "cap" ? linkUnit(m[2]) : m[1] === "es" ? esercizio(m[2]) : traccia(m[2]);
+      const ok = m[1] === "cap" ? linkUnit(m[2]) : m[1] === "es" ? esercizio(m[2]) : traccia(m[2]);
       if (!ok) return false;
       try {
         history.replaceState(null, "", location.pathname + location.search);

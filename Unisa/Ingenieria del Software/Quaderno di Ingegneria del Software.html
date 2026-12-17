@@ -1971,8 +1971,9 @@ static final ArchRule entityIndipendenti =
   </div>
 </section>
 
-<section class="ch" id="agenti" data-t="Agenti e modelli" data-part="Agenti e modelli">
+<section class="ch" id="agenti" data-t="Agenti e modelli" data-part="Agenti e modelli" data-fuori="1">
   <div class="ch-head"><span class="ch-num">10</span><h2>Agenti e modelli</h2><span class="ch-sub">Usare i modelli UML per guidare gli agenti di programmazione durante l'implementazione (Palomba)</span></div>
+  <div class="fp-box"><b class="lbl">Approfondimento del prof · fuori programma</b>Questo capitolo raccoglie l'approfondimento fatto dal prof a lezione: <b>non fa parte del programma d'esame</b>. Non entra nelle prove (prima, seconda e completa) né nelle simulazioni del quiz. Leggilo se ti interessa.</div>
   <div class="def"><b class="lbl">In una frase</b>Un agente di programmazione sa del progetto <b>solo quello che c'è nel suo contesto</b>: i <mark>modelli</mark> (casi d'uso, sequence, class, component, deployment, category partition) sono il modo più preciso per darglielo, e il gruppo decide il <b>workflow</b> e i punti in cui una persona controlla.</div>
 
   <h3>Da dove si parte: una PR scritta da un agente</h3>
@@ -3265,6 +3266,7 @@ static final ArchRule entityIndipendenti =
     a.href = '#' + id;
     a.innerHTML = '<span class="n">' + n + '</span><span class="t"></span><span class="cnt"></span><span class="ok" aria-hidden="true">✓</span>';
     a.querySelector('.t').textContent = t;
+    if (sec.hasAttribute('data-fuori')) { var fp = document.createElement('span'); fp.className = 'fp'; fp.textContent = 'Fuori programma'; a.querySelector('.t').appendChild(fp); }
     li.appendChild(a); toc.appendChild(li); links[id] = a; cntEls[id] = a.querySelector('.cnt');
     var lab = document.createElement('label'); lab.className = 'check';
     var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'done-' + id; cb.checked = !!done[id];

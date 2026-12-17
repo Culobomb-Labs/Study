@@ -748,6 +748,44 @@ mark.ua-hl.ua-hl-flash {
   }
 }
 
+/* ---------------- capitoli fuori programma ----------------
+   Un capitolo con data-fuori="1" (es. IS 10, approfondimento del prof) ha la targhetta grigia
+   "Fuori programma" nell'indice e un riquadro tratteggiato all'inizio (.fp-box). */
+.idx a .fp {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--q-line);
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft, #6b7280);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.fp-box {
+  max-width: 68ch;
+  margin: 16px 0;
+  padding: 14px 18px;
+  border: 1.5px dashed color-mix(in srgb, var(--ink-soft, #6b7280) 45%, transparent);
+  border-radius: 14px;
+  color: var(--ink-soft, #6b7280);
+}
+.fp-box b.lbl {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft, #6b7280);
+}
+.fp-box b:not(.lbl) {
+  color: var(--ink);
+}
+
 /* ---------------- velocità: capitoli fuori schermo ----------------
    Il browser non impagina e non disegna i capitoli finché non si avvicinano allo schermo (content-visibility),
    e intanto tiene il loro posto con l'ultima altezza vista (auto) o una stima. Nei quaderni lunghi (IS, PD) è il
